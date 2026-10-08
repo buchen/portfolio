@@ -25,7 +25,7 @@ public class CheckValidTypesAction implements ImportAction
             case TRANSFER_IN:
             case TRANSFER_OUT:
                 return new Status(Status.Code.ERROR, MessageFormat.format(Messages.MsgCheckInvalidTransactionType,
-                                transaction.getType().toString()));
+                                transaction.getType().toString()), "invalid-type", "type"); //$NON-NLS-1$ //$NON-NLS-2$
             case DEPOSIT:
             case DIVIDENDS:
             case INTEREST:
@@ -54,7 +54,8 @@ public class CheckValidTypesAction implements ImportAction
                             .collect(MoneyCollectors.sum(transaction.getCurrencyCode()));
             if (!taxes.isZero())
                 return new Status(Status.Code.ERROR, MessageFormat.format(
-                                Messages.MsgCheckTransactionTypeCannotHaveTaxes, type, Values.Money.format(taxes)));
+                                Messages.MsgCheckTransactionTypeCannotHaveTaxes, type, Values.Money.format(taxes)),
+                                "taxes-not-allowed", "units"); //$NON-NLS-1$ //$NON-NLS-2$
         }
 
         if (type != AccountTransaction.Type.DIVIDENDS)
@@ -63,7 +64,8 @@ public class CheckValidTypesAction implements ImportAction
                             .collect(MoneyCollectors.sum(transaction.getCurrencyCode()));
             if (!fees.isZero())
                 return new Status(Status.Code.ERROR, MessageFormat.format(
-                                Messages.MsgCheckTransactionTypeCannotHaveFees, type, Values.Money.format(fees)));
+                                Messages.MsgCheckTransactionTypeCannotHaveFees, type, Values.Money.format(fees)),
+                                "fees-not-allowed", "units"); //$NON-NLS-1$ //$NON-NLS-2$
         }
 
         return Status.OK_STATUS;
@@ -79,7 +81,7 @@ public class CheckValidTypesAction implements ImportAction
             case TRANSFER_IN:
             case TRANSFER_OUT:
                 return new Status(Status.Code.ERROR, MessageFormat.format(Messages.MsgCheckInvalidTransactionType,
-                                transaction.getType().toString()));
+                                transaction.getType().toString()), "invalid-type", "type"); //$NON-NLS-1$ //$NON-NLS-2$
             case DELIVERY_INBOUND:
             case DELIVERY_OUTBOUND:
                 return Status.OK_STATUS;
