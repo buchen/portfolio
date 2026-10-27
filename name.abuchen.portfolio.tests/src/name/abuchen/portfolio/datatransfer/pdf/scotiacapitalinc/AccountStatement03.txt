@@ -1,0 +1,492 @@
+PDFBox Version: 3.0.8
+Portfolio Performance Version: 0.90.0
+System: macosx | x86_64 | 21.0.5+11-LTS | Azul Systems, Inc.
+-----------------------------------------
+Investment Account Statement
+Account Number: 057-04458-36
+TrTCV - 836066
+tcYci06287_2693584_499 E S 42463 Account Type: Registered Retirement Savings Plan
+For the Period: July 1 to 31, 2026
+Last Statement: June 30, 2026
+BXfQUx L CvbvHy 59* Address Information
+636 sJjXYM Ei 44 King Street West
+TORONTO ON Q4V 0h3
+Concourse Level
+Toronto, Ontario
+M5H 1H1
+Phone: (888) 872-3388
+Website: www.scotiaitrade.com
+Email: service@scotiaitrade.com
+Order-Execution Only Account
+The Bank of Nova Scotia Trust Company acting as Trustee
+Account Summary
+FX Rate
+Investments by Currency Market Value (As of July 31, 2026) Total Canadian Equivalent
+Canadian Dollar 88,999 88,999
+U.S. Dollar 218,063 1 USD = 1.4030 CAD 305,942
+Total Value of Account $394,941
+Total Value on Last Statement $415,576
+Scotia iTRADE ® (Order-Execution Only) is a division of Scotia Capital Inc. ("SCI"). SCI is regulated by the Canadian Investment Regulatory Organization Page 1 of 10
+and is a member of the Canadian Investor Protection Fund. Scotia iTRADE does not provide investment advice or recommendations and investors are
+responsible for their own investment decisions. This transaction is subject to the Agreement on the reverse side.
+®Registered trademark of The Bank of Nova Scotia, used under license.
+aFYXK71781_8946999_546 - 1980699 HRI- -4857-7116-25- - 776379
+Account Number: 445-16377-92
+Statement for July 1 to 31, 2026
+Portfolio Overview Account Currency: CAD
+..Test
+Account Summary
+100,000
+Date Net Asset Value
+75,000
+Jun. 30, 2026 $99,699
+50,000
+Jul. 31, 2026 $88,999
+25,000
+Change in the value of your account $-10,700
+0
+xxxx Jun. 30 Jul. 31
+Jul. 31, 2026 % of
+Asset Class Summary
+Market Value Total Assets
+Cash 85 0.09 0.09%
+Equity 88,914 99.91
+Total Value of Portfolio $88,999 100.00
+99.91%
+Details of Your Account Holdings
+-
+Average Adjusted Market
+Security Description Quantity Market Value
+Cost Book Value Price
+Cash $85
+-
+Equity
+-
+BROOKFIELD INFRASTRUCTURE 177 35.966 6,366 58.620 10,376
+PARTNERS L P UNITS
+(176 SEG)
+-
+FORTIS INC 152 53.721 8,165 79.800 12,130
+(151 SEG)
+-
+NATIONAL BANK OF CANADA 103 68.024 7,006 226.750 23,355
+(102 SEG)
+-
+RICHARDS GROUP INC 154 31.000 4,774 30.220 4,654
+COM
+(153 SEG)
+Page 2 of 10
+RQcDG04208_6140255_760 - 2026148 HRI- -9032-5105-26- - 072025
+Account Number: 312-45264-98
+Statement for July 1 to 31, 2026
+Details of Your Account Holdings - continued
+-
+Average Adjusted Market
+Security Description Quantity Market Value
+Cost Book Value Price
+-
+-
+SHOPIFY INC 151 41.232 6,226 164.180 24,791
+CL A
+-
+VANGUARD FTSE CDA ALL CAP 187 45.187 8,450 71.660 13,400
+INDEX ETF TR UNIT
+(186 SEG)
+-
+WTS CONSTELLATION SOFTWARE 2 0.000 0 UNPRICED UNPRICED
+INC EXP 03/31/2040
+EXP 03/31/2040
+See Endnote 3,6
+Subtotal Equity $88,706
+Pending Dividend(s):
+NATIONAL BANK OF CANADA 191
+-
+RICHARDS GROUP INC COM 17
+Total Equity $40,987 $88,914
+-
+Total Account Holdings $41,072 $88,999
+Top Space
+The adjusted cost displayed on this statement incorporates the original cost of your investments as well as any reinvested dividends and/or
+mutual fund distributions. Please note that where you have purchased securities through a PAC plan the cost displayed does not necessarily
+reflect your original purchase price.
+Bottom Space
+Monthly Activity
+-
+Date Activity Description Quantity Price Credit/Debit(-)
+xxxx
+Opening Cash Balance $135.36
+xxx
+Jul. 08 TRANSFER GLOBAL X US DLR CURRENCY 544
+ETF UNIT CL A
+U$ - C$
+BOOK VALUE $ 5,504.39
+Jul. 08 SELL GLOBAL X US DLR CURRENCY -544 14.3300 7,785.53
+ETF UNIT CL A
+STP PET
+Jul. 08 SELL NATIONAL BANK OF CANADA -42 225.7700 9,472.35
+STP PET
+Jul. 08 SELL SHOPIFY INC -20 174.5400 3,480.81
+CL A
+Page 3 of 10
+KIwMn74987_6772931_474 - 7908684 HRI- -5567-1140-27- - 044918
+Account Number: 116-03372-86
+Statement for July 1 to 31, 2026
+Monthly Activity - continued
+-
+Date Activity Description Quantity Price Credit/Debit(-)
+-
+STP PET
+Jul. 09 WITHDRAW conf#30933370 Scotia Online -14,520.45
+WITHDRAWAL
+Jul. 09 FEE conf#30933370 Scotia Online -50.00
+FEE CHARGE
+Jul. 09 HST conf#30933370 Scotia Online -6.50
+HST# R104752415
+Jul. 09 TAX conf#30933370 Scotia Online -6,223.05
+FEDERAL TAX
+Jul. 14 DIVIDEND RICHARDS GROUP INC 0.1100 16.94
+COM
+CASH DIV ON 154 SHS
+REC 06/30/26 PAY 07/14/26
+Jul. 29 TRANSFER GLOBAL X US DLR CURRENCY 400
+ETF UNIT CL A
+U$ - C$
+BOOK VALUE $ 4,057.99
+Jul. 29 SELL GLOBAL X US DLR CURRENCY -400 14.2600 5,694.01
+ETF UNIT CL A
+STP PET
+Jul. 30 WITHDRAW conf#83689984 Scotia Online -3,950.45
+WITHDRAWAL
+Jul. 30 FEE conf#83689984 Scotia Online -50.00
+FEE CHARGE
+Jul. 30 HST conf#83689984 Scotia Online -6.50
+HST# R104752415
+Jul. 30 TAX conf#83689984 Scotia Online -1,693.05
+FEDERAL TAX
+f kjfkufkufkgfhgf
+Closing Cash Balance $85.00
+Summary
+-
+Contribution Summary
+Personal Total
+First 60 Days 11,988 11,988
+Remainder of Year 0 0
+Year-to-Date $11,988 $11,988
+Page 4 of 10
+FzbjW14446_6741222_044 - 9312604 UoL- -7406-8677-01- - 258183
+Account Number: 464-78007-83
+Statement for July 1 to 31, 2026
+Portfolio Overview Account Currency: USD
+Test
+Account Summary
+250,000
+Date Net Asset Value
+187,500
+Jun. 30, 2026 $221,902
+125,000
+Jul. 31, 2026 $218,063
+62,500
+Change in the value of your account $-3,839
+0
+xxxx Jun. 30 Jul. 31
+Jul. 31, 2026 % of
+Asset Class Summary Market Value Total Assets
+Cash 10 0.00
+Equity 218,053 100.00
+Total Value of Portfolio $218,063 100.00
+100.00%
+Details of Your Account Holdings
+-
+Average Adjusted Market
+Security Description Quantity Market Value
+Cost Book Value Price
+Cash $10
+-
+Equity
+-
+ADOBE INC 10 430.519 4,305 250.410 2,504
+COMMON STOCK
+-
+ALPHABET INC 79 132.043 10,431 356.130 28,134
+CLASS A COMMON STOCK
+-
+AMAZON.COM INC 87 94.800 8,247 271.580 23,627
+-
+AUTODESK INC 18 297.483 5,354 234.200 4,216
+-
+AXON ENTERPRISE INC 12 375.432 4,505 527.760 6,333
+COMMON STOCK
+-
+BLOCK INC 35 104.164 3,645 81.240 2,843
+Page 5 of 10
+Xvbwi75130_2574995_966 - 7673741 ClX- -2614-6295-53- - 995640
+Account Number: 903-34972-84
+Statement for July 1 to 31, 2026
+Details of Your Account Holdings - continued
+-
+Average Adjusted Market
+Security Description Quantity Market Value
+Cost Book Value Price
+-
+CLASS A COMMON STOCK
+-
+BROADCOM INC 8 384.271 3,074 389.280 3,114
+COMMON STOCK
+-
+BWX TECHNOLOGIES INC 15 170.206 2,553 168.700 2,531
+COM
+-
+CELESTICA INC 10 350.044 3,500 331.440 3,314
+COM
+-
+CHEWY INC 125 22.836 2,854 22.600 2,825
+CLASS A COMMON STOCK PAR VALUE
+$0.01 PER SHARE
+-
+CROWDSTRIKE HOLDINGS INC 40 91.204 3,648 190.860 7,634
+CLASS A COMMON STOCK
+-
+EMCOR GROUP INC 15 573.831 8,607 797.430 11,961
+-
+INVESCO QQQ TR 16 474.443 7,591 687.990 11,008
+UNIT SER 1
+-
+KINIKSA PHARMACEUTICALS 16 64.030 1,024 74.340 1,189
+INTERNATIONAL PLC CLASS A
+ORDINARY SHARES
+-
+LUMENTUM HOLDINGS INC 2 1,052.985 2,105 713.940 1,428
+COM
+-
+MASTERCARD INCORPORATED 44 231.570 10,189 573.100 25,216
+(43 SEG)
+-
+MERCADOLIBRE INC 4 1,850.200 7,400 1,877.950 7,512
+-
+MICROSOFT CORP 15 376.716 5,650 464.720 6,971
+-
+MODERNA INC 66 68.731 4,536 54.820 3,618
+COMMON STOCK
+-
+NINTENDO CO LTD-ADR NEW 175 15.175 2,655 12.057 2,110
+-
+NVIDIA CORP 124 12.780 1,584 200.750 24,893
+-
+ROCKET LAB CORPORATION 39 103.891 4,051 64.950 2,533
+COMMON STOCK
+-
+SNOWFLAKE INC 5 227.948 1,139 293.280 1,466
+COMMON STOCK
+-
+SYMBOTIC INC 23 44.064 1,013 43.050 990
+CLASS A COMMON STOCK
+-
+TRADE DESK INC (THE) 250 29.443 7,360 18.040 4,510
+CLASS A COMMON STOCK
+-
+TWILIO INC 40 137.660 5,506 197.350 7,894
+CL A
+-
+UNION PACIFIC CORP 50 168.936 8,446 292.130 14,607
+Page 6 of 10
+Xvyac57418_4225719_874 - 8983987 Mxy- -4718-9676-21- - 778327
+Account Number: 626-38659-39
+Statement for July 1 to 31, 2026
+Details of Your Account Holdings - continued
+-
+Average Adjusted Market
+Security Description Quantity Market Value
+Cost Book Value Price
+-
+(49 SEG)
+-
+UPSTART HOLDINGS INC 15 115.598 1,733 27.440 412
+COMMON STOCK
+-
+VANGUARD STAR FD 31 59.899 1,856 84.590 2,622
+VANGUARD TOTAL INTL STOCK
+INDEX FD ETF SHS
+(30 SEG)
+Subtotal Equity $218,015
+Pending Dividend(s):
+MASTERCARD INCORPORATED 38
+Total Equity $134,561 $218,053
+-
+Total Account Holdings $134,571 $218,063
+TopSpace
+The adjusted cost displayed on this statement incorporates the original cost of your investments as well as any reinvested dividends and/or
+mutual fund distributions. Please note that where you have purchased securities through a PAC plan the cost displayed does not necessarily
+reflect your original purchase price.
+Bottom Space
+Monthly Activity
+-
+Date Activity Description Quantity Price Credit/Debit(-)
+xxxx
+Opening Cash Balance $6,436.10
+xxx
+Jul. 03 EXCHANGE CROWDSTRIKE HOLDINGS INC 30
+CLASS A COMMON STOCK
+STK SPLIT ON 10 SHS
+REC 07/02/26 PAY 07/03/26
+Jul. 08 TRANSFER GLOBAL X US DLR CURRENCY -544
+ETF UNIT CL A
+U$ - C$
+Jul. 08 BUY GLOBAL X US DLR CURRENCY 544 10.1000 -5,504.39
+ETF UNIT CL A
+STP PET
+Jul. 10 INVESCO QQQ TR 0.8134 13.02
+UNIT SER 1
+DIST ON 16 SHS
+REC 06/22/26 PAY 07/10/26
+Jul. 13 SELL ALPHABET INC -10 356.5271 3,555.20
+Page 7 of 10
+zzorC31887_8742939_492 - 0307256 ujF- -3697-0777-83- - 896764
+Account Number: 658-75298-97
+Statement for July 1 to 31, 2026
+Monthly Activity - continued
+-
+Date Activity Description Quantity Price Credit/Debit(-)
+-
+CLASS A COMMON STOCK
+STP PET
+Jul. 13 SELL CELESTICA INC -10 356.9045 3,558.98
+COM
+STP PET
+Jul. 13 BUY KINIKSA PHARMACEUTICALS 16 63.4059 -1,024.48
+INTERNATIONAL PLC CLASS A
+ORDINARY SHARES
+STP PET
+Jul. 13 BUY MODERNA INC 66 68.5800 -4,536.27
+COMMON STOCK
+STP PET
+Jul. 13 BUY SYMBOTIC INC 23 43.6300 -1,013.48
+CLASS A COMMON STOCK
+WE ARE ACTING AS PRINCIPAL
+STP PET
+Jul. 20 DIVIDEND NINTENDO CO LTD-ADR NEW 0.2019 29.92
+CASH DIV ON 175 SHS
+REC 03/31/26 PAY 07/20/26
+NON-RES TAX WITHHELD
+Amount Withheld -5.41
+Jul. 28 SELL NVIDIA CORP -26 196.5850 5,101.11
+STP PET
+Jul. 29 BUY BWX TECHNOLOGIES INC 15 169.5400 -2,553.09
+COM
+STP PET
+Jul. 29 TRANSFER GLOBAL X US DLR CURRENCY -400
+ETF UNIT CL A
+U$ - C$
+Jul. 29 BUY GLOBAL X US DLR CURRENCY 400 10.1200 -4,057.99
+ETF UNIT CL A
+WE ARE ACTING AS PRINCIPAL
+STP PET
+Jul. 31 DIVIDEND EMCOR GROUP INC 0.4000 6.00
+CASH DIV ON 15 SHS
+REC 07/15/26 PAY 07/31/26
+f kjfkufkufkgfhgf
+Closing Cash Balance $10.63
+Page 8 of 10
+GeZJy03633_8168318_905 - 9735653 zlV- -4683-6639-78- - 396731
+Account Number: 542-91342-74
+Statement for July 1 to 31, 2026
+A Note From Scotia iTRADE
+Knowledge doesn't just happen. Make it happen.
+Visit our Scotia iTRADE® YouTube channel for regularly updated How-To videos, on-demand webinars, and more!
+Subscribe to get the latest insights delivered straight to you.
+www.youtube.com/@ScotiaiTRADE.
+New Issues & IPOs
+Scotia iTRADE® participates in hundreds of Canadian new issues annually. Our sector coverage is vast and includes technology, agriculture,
+commodities and healthcare.
+To review available new issues and IPOs log in to Scotia® online, from the iTRADE tab select Trade, and then New Issues & IPOs.
+........
+Page 9 of 10
+uceal17525_9123185_278 - 5210879 WkH- -2167-6948-60- - 608466
+Account Number: 434-57123-94
+Statement for July 1 to 31, 2026
+Terms and Conditions by the issuer and payable on a security, not taking into account any withholding taxes that
+Terms and Conditions are applicable to your account(s). For further details of these terms may be incurred by a security holder after the payment of such dividends/distributions.
+and conditions go to http://www.scotiaitrade.com/.
+Segregated Quantity
+Order-Execution Only Account Securities regulations stipulate that all fully paid and excess margin securities must be
+Only Account means that Scotia iTRADE does not provide recommendations or accept any promptly segregated and are not available for use in the general conduct of our business. All
+responsibility to advise clients on the suitability of investment decisions or transactions. security positions displayed under the account holdings section are segregated unless
+otherwise indicated under the security description column. Securities registered in your
+Statement Frequency name are also indicated under the security description column.
+Statements are issued monthly whenever there has been activity in the account, or when
+you held an unexpired or unexercised option contract during the past month; otherwise Remuneration for Order Flow
+statements are issued on a quarterly basis. In connection with certain trades in securities of U.S. issuers, Scotia Capital Inc. will receive
+remuneration for directing orders to a particular broker-dealer or market centre for
+Leverage / Margin Risk Disclosure Statement execution. The source and amount of any such remuneration received by Scotia iTRADE in
+The use of leverage may not be suitable for all investors. Using borrowed money (whether connection with any transaction executed on your behalf will be disclosed to you upon
+through a margin account or any other method of borrowing) to finance the purchase of request.
+securities involves greater risk than using cash resources only. If you borrow money to
+purchase securities, your responsibility to repay the loan and pay interest as required by its Member-Canadian Investor Protection Fund
+terms remains the same even if the value of the securities purchased declines. Customers' accounts are protected by the Canadian Investor Protection Fund within
+specified limits. A brochure describing the nature and limits of coverage is available upon
+Account Summary and Portfolio Overview request.
+"Net Asset Value" refers to the total market value of priced securities within your account, Endnotes
+by currency, including cash balances, accrued interest and pending dividends/payments at 1. There has been an adjustment made to this book value during the statement period.
+the close of the date indicated on the statement. 2. There is no active market for this investment, and therefore the market value has been
+estimated.
+Adjusted Average Cost and Adjusted Book Value 3. There is no active market for this investment, and the market value cannot be
+Adjusted average cost represents the average cost of acquiring one share/unit of a security determined.
+including commissions, fees, reinvested dividends and/or mutual fund distributions. This has 4. If this position is sold, a sales charge may be applied to the proceeds.
+been calculated to the best of our ability. Adjusted book value is the total cost of acquiring a 5. Some or all of the book value of this position has been determined using a market value
+security - the total of your adjusted average cost times the number of shares/units you hold calculation.
+of a security. 6. The book value of this position cannot be determined.
+Cash Balances Other Information:
+This section shows the balance in your account, including all transactions that have settled. Employees of The Bank of Nova Scotia ('Scotia Capital') and/or Scotia iTRADE are not
+A debit balance is indicated by '-' and represents an amount owed to Scotia iTRADE. A authorized to provide tax or legal advice. Please consult your accountant or lawyer on such
+credit balance in a Regular account represents an amount owed to you, whereas a credit matters.
+balance in a Registered account indicates the cash portion of your assets.
+The financial statement of Scotia Capital and Scotia Capital Inc. as at the close of the last
+Free credit balances in Regular accounts represent funds payable on demand which, financial year and a current list of directors and officers will be furnished upon request.
+although properly recorded in our books, are not segregated and may be used in the Clients in British Columbia are entitled to certain additional information about Scotia
+conduct of our business. Cash balances in Registered accounts are held in trust by the iTRADE, including information about commissions and fees that we charge, and about any
+trustee. administrative proceedings that may relate to the firm or our staff.
+Asset Class Summary This statement constitutes a complete record of your transactions. Please examine this
+Asset classes you hold will be displayed under the Asset Class Summary section in the statement of account promptly. If you do not agree with the information hereon, please
+statement. Only the asset classes of securities you hold in your account will be displayed in advise us in writing within thirty days at: Scotia iTRADE, Compliance Department, 4 King
+your statement. The "Multi-Asset" category includes Balanced funds, Diversified funds and Street West, 12th Floor, Toronto, Ontario, M5H 1H1 or you will be precluded from asserting
+other securities that hold assets from different asset classes. "Alternative Investments" that errors or omissions have occurred.
+include the securities that do not fall into conventional equity/fixed income/cash categories,
+including but not limited to commodities, precious metals, private equity and hedge funds.
+Securities that do not fall in any of the defined asset classes will be classified as "Others".
+Principal Protected Notes will be categorized as "Fixed Income" and Principal at Risk Notes
+will be categorized as "Equity". Please note that "Market Value" and "% of Total Assets"
+against each asset class represent market value of priced securities within the asset class,
+including accrued interest and pending dividends/payments.
+Payment Information (RRIF and LIF Accounts Only)
+The information displayed reflects our records as of the statement date. The Selected
+Payment Frequency indicates the payment frequency as of the statement date. Minimum
+Annual Payment refers to the minimum annual amount required by Canada Revenue
+Agency from your RRIF account. If, according to our records, you have elected to receive an
+annual amount greater than the minimum payment, then this amount will be displayed as
+the Elected Payment Amount. Withholding tax will be applied to amounts withdrawn in
+excess of the Minimum Annual Payment. The Year to Date Payment amount displayed is the
+total amount of the payments paid to you, after withholding tax has been deducted, if
+applicable.
+New Activity in Your Account
+This section shows all the activity in your account during the month. The Date column refers
+to the settlement date in the case of executed trades, or processing date in the case of other
+entries. Transfers of funds made to your account on the last business day of the month may
+not appear on your month end statement until the following month.
+Short Account
+Proceeds from declared short sales have been segregated into a SHORT account and market
+increases and/or decreases from the original sale price are marked to the market. Such
+increases and or decreases are transferred to your margin account weekly. Transfers are
+reflected with the description 'Mark to Market.'
+Your Account Holdings
+The market valuation information has been obtained from sources believed to be reliable;
+however, we cannot guarantee their accuracy. Our best efforts have been made to price all
+securities; however, in some circumstances, we may be unable to obtain valuations. A
+current market quotation can be made available upon request. Details of your account
+holdings will also include accrued Interest, pending dividends/payments associated with the
+securities held in the account, against each asset class.
+Accrued Interest/Pending Dividends/Pending Payments
+Accrued interest is the amount of interest earned on a fixed income security but not yet paid
+to the account. Pending dividends/payments are estimated dividends/distributions declared
+Code Information Page 10 of 10
+Code: Nonvot Resvot Subvot
+Definition: Non-voting Restricted Voting Subordinate voting
+DfzRX51630_8555559_587 - 0327671 iKa- -5684-7179-00- - 003594

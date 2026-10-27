@@ -1,0 +1,384 @@
+PDFBox Version: 3.0.8
+Portfolio Performance Version: 0.90.0
+System: macosx | x86_64 | 21.0.5+11-LTS | Azul Systems, Inc.
+-----------------------------------------
+Investment Account Statement
+Account Number: 332-30689-78
+TryCZ - 041512
+uflez09695_8343594_260 R I 70953 Account Type: fhRbdaxqcp PrYfrEtcR VPEEmzq OWee
+For the Period: August 1 to 31, 2026
+Last Statement: July 31, 2026
+awZrV W Ryqp 3t* Address Information
+6939 qreOFVhZ vWO y ctQ 1 07 PUHT BmVhZu UXmU
+whbYRIJ VK v9s 7Y1
+Concourse Level
+Toronto, Ontario
+p8K 7n9
+Phone: (888) 872-3388
+Website: www.scotiaitrade.com
+Email: service@scotiaitrade.com
+Order-Execution Only Account
+The Bank of Nova Scotia Trust Company acting as Trustee
+Scotia iTRADE ® (Order-Execution Only) is a division of Scotia Capital Inc. ("SCI"). SCI is regulated by the Canadian Investment Regulatory Organization Page 1 of 8
+and is a member of the Canadian Investor Protection Fund. Scotia iTRADE does not provide investment advice or recommendations and investors are
+responsible for their own investment decisions. This transaction is subject to the Agreement on the reverse side.
+®Registered trademark of The Bank of Nova Scotia, used under license.
+PzAgS60765_7566589_766 - 3620142 Bci- -6006-0001-08- - 016892
+Account Number: 429-40411-86
+Statement for August 1 to 31, 2026
+Portfolio Overview Account Currency: CAD
+..Test
+Account Summary
+45,000
+Date Net Asset Value
+33,750
+Jul. 31, 2026 $43,155
+22,500
+Aug. 31, 2026 $44,136
+11,250
+Change in the value of your account $981
+0
+xxxx Jul. 31 Aug. 31
+Aug. 31, 2026 % of
+Asset Class Summary
+Market Value Total Assets
+0.99%
+Cash 438 0.99 3.18% 1.66%
+Preferreds 735 1.66
+Equity 41,566 94.17
+Alternative Investments 1,397 3.18
+Total Value of Portfolio $44,136 100.00
+94.17%
+Details of Your Account Holdings
+-
+Average Adjusted Market
+Security Description Quantity Market Value
+Cost Book Value Price
+Cash $438
+-
+Preferreds
+-
+META PLATFORMS INC CDR 95 8.915 846 7.740 735
+CDR CAD HEDGED REG SEG S
+Total Preferreds $846 $735
+Equity
+-
+ALPHABET INC 5 156.866 784 470.274 2,351
+CLASS A COMMON STOCK
+Page 2 of 8
+Khtqb52210_3423581_785 - 1359671 Vea- -8074-1626-58- - 493520
+Account Number: 265-32916-91
+Statement for August 1 to 31, 2026
+Details of Your Account Holdings - continued
+-
+Average Adjusted Market
+Security Description Quantity Market Value
+Cost Book Value Price
+-
+-
+AMAZON.COM CDR CAD HEDGED 55 12.361 679 29.650 1,631
+CIBC DEPOSITARY RECEIPTS REG S
+-
+AMENTUM HOLDINGS INC 18 29.816 536 27.702 499
+COMMON STOCK
+-
+APPLE INC 5 51.842 259 439.094 2,195
+-
+AXON ENTERPRISE INC 1 626.600 626 785.144 785
+COMMON STOCK
+-
+BILLIONTOONE INC 5 148.042 740 125.651 628
+CLASS A COMMON STOCK
+-
+BMO COVERED CALL US BKS ETF 40 25.472 1,018 28.720 1,149
+CAD UNITS
+(39 SEG)
+-
+BMO EQUAL WEIGHT BANKS INDX 40 40.916 1,636 73.720 2,949
+ETF CAD UNITS
+-
+BROADCOM INC CDR 27 15.060 406 14.110 381
+CIBC CDN DEPOSITARY RCPTS
+(CAD HEDGED) REG S
+-
+CANADIAN NATIONAL RAILWAY 4 127.265 509 173.050 692
+CO
+-
+CELESTICA INC 2 489.485 978 415.840 832
+COM
+-
+CROWDSTRIKE HLDGS INC CDR 21 36.171 759 71.610 1,504
+CIBC CDN DEPOSITARY RCPTS
+(CAD HEDGED) REG S
+-
+DOLLARAMA INC 5 189.408 947 175.070 875
+-
+EMCOR GROUP INC 1 1,234.250 1,234 1,017.932 1,018
+-
+ISHARES NASDAQ 100 INDEX 30 22.769 683 71.560 2,147
+ETF CAD HEDGED
+(29 SEG)
+-
+KINIKSA PHARMACEUTICALS 3 96.000 288 108.966 327
+INTERNATIONAL PLC CLASS A
+ORDINARY SHARES
+-
+MASTERCARD CDR CAD HEDGED 25 33.969 849 35.580 890
+CIBC DEPOSITARY RECEIPTS REG S
+-
+MICROSOFT CORP CDR CAD 30 30.793 923 35.450 1,064
+HEDGED CIBC DEPOSITARY RECEIPT
+REG S
+-
+MODERNA INC 8 90.608 724 194.484 1,556
+COMMON STOCK
+-
+NETFLIX INC CDR CAD HEDGED 19 30.345 576 30.390 577
+Page 3 of 8
+XVRnd34120_7037917_426 - 5127206 wkg- -7972-8983-49- - 310612
+Account Number: 496-78037-91
+Statement for August 1 to 31, 2026
+Details of Your Account Holdings - continued
+-
+Average Adjusted Market
+Security Description Quantity Market Value
+Cost Book Value Price
+-
+CIBC DEPOSITARY RECEIPTS REG S
+-
+NU HOLDINGS LTD 29 21.564 625 20.164 585
+CLASS A ORDINARY SHARES
+-
+NVIDIA CORP CDR CAD HEDGED 50 5.403 270 49.300 2,465
+CIBC DEPOSITARY RECEIPTS REG S
+-
+ROCKET LAB CORPORATION 5 153.950 769 88.581 443
+COMMON STOCK
+-
+SHOPIFY INC 10 92.397 923 204.270 2,043
+CL A
+-
+STERLING INFRASTRUCTURE INC 1 1,230.180 1,230 651.427 651
+COMMON STOCK
+-
+SYMBOTIC INC 10 62.361 623 54.975 550
+CLASS A COMMON STOCK
+-
+TAKE TWO INTERACTIVE SOFTWARE 2 255.635 511 304.462 609
+INC
+-
+TESLA INC CDR CAD HEDGED 20 35.839 716 31.860 637
+CIBC DEPOSITARY RECEIPTS REG S
+-
+TRANSMEDICS GROUP INC 4 113.740 454 117.614 470
+COMMON STOCK
+-
+VANGUARD MORNINGSTAR U.S. 50 99.787 4,989 142.520 7,126
+TOTAL MARKET INDEX ETF
+-
+VIKING HOLDINGS LTD 8 136.181 1,089 119.374 955
+ORDINARY SHARES
+-
+WALT DISNEY CO 2 203.565 407 149.044 298
+-
+ZOOM COMMUNICATIONS INC 5 307.362 1,536 133.980 670
+CLASS A COMMON STOCK
+Subtotal Equity $41,552
+Pending Dividend(s):
+BMO COVERED CALL US BKS ETF 6
+CAD UNITS
+-
+BMO EQUAL WEIGHT BANKS INDX 6
+ETF CAD UNITS
+-
+MICROSOFT CORP CDR CAD 2
+HEDGED CIBC DEPOSITARY RECEIPT
+REG S
+Total Equity $29,296 $41,566
+Page 4 of 8
+bXHOl70835_4107148_146 - 5273000 xZg- -8548-1959-55- - 979018
+Account Number: 002-71418-90
+Statement for August 1 to 31, 2026
+Details of Your Account Holdings - continued
+-
+Average Adjusted Market
+Security Description Quantity Market Value
+Cost Book Value Price
+-
+Alternative Investments
+-
+ISHARES BITCOIN ETF 16 51.576 825 32.260 516
+UNIT CAD
+-
+PURPOSE GOLD BULLION FUND 14 59.353 830 62.920 881
+ETF UNITS
+Total Alternative Investments $1,655 $1,397
+-
+Total Account Holdings $32,235 $44,136
+Top Space
+The adjusted cost displayed on this statement incorporates the original cost of your investments as well as any reinvested dividends and/or
+mutual fund distributions. Please note that where you have purchased securities through a PAC plan the cost displayed does not necessarily
+reflect your original purchase price.
+Bottom Space
+Monthly Activity
+-
+Date Activity Description Quantity Price Credit/Debit(-)
+xxxx
+Opening Cash Balance $37.59
+xxx
+Aug. 04 DEPOSIT BENE: 01 yjcz, AxOagM 50.00
+RESP CONTRIBUTION
+BILL PAYMENT TO 55281977
+FROM ACCOUNT 813-73741-98
+Aug. 05 BMO EQUAL WEIGHT BANKS INDX 0.1480 5.92
+ETF CAD UNITS
+DIST ON 40 SHS
+REC 07/30/26 PAY 08/05/26
+Aug. 05 BMO COVERED CALL US BKS ETF 0.1600 6.40
+CAD UNITS
+DIST ON 40 SHS
+REC 07/30/26 PAY 08/05/26
+Aug. 07 DIVIDEND DOLLARAMA INC 0.1200 0.60
+CASH DIV ON 5 SHS
+REC 07/10/26 PAY 08/07/26
+Aug. 13 DIVIDEND APPLE INC 0.2700 1.59
+CASH DIV ON 5 SHS
+REC 08/10/26 PAY 08/13/26
+NON-RES TAX WITHHELD
+Amount Withheld -.28
+Page 5 of 8
+SAUqi30058_7949837_507 - 2784543 TGv- -7586-2405-95- - 409533
+Account Number: 549-77306-57
+Statement for August 1 to 31, 2026
+Monthly Activity - continued
+-
+Date Activity Description Quantity Price Credit/Debit(-)
+-
+Aug. 14 DEPOSIT BENE: 01 rxRC, eNPnwO 50.00
+RESP CONTRIBUTION
+BILL PAYMENT TO 40651197
+FROM ACCOUNT 865-26993-94
+Aug. 14 DIVIDEND MASTERCARD CDR CAD HEDGED 0.0517 1.10
+CIBC DEPOSITARY RECEIPTS REG S
+CASH DIV ON 25 SHS
+REC 07/09/26 PAY 08/14/26
+NON-RES TAX WITHHELD
+Amount Withheld -.19
+Aug. 19 BUY AMENTUM HOLDINGS INC 18 20.6287 -536.69
+COMMON STOCK
+STP PET
+EXCHANGE RATE 1.40750000
+Aug. 19 SELL TRADE DESK INC (THE) -30 13.4100 536.47
+CLASS A COMMON STOCK
+WE ARE ACTING AS PRINCIPAL
+STP PET
+EXCHANGE RATE 1.36750000
+Aug. 28 SELL CROWDSTRIKE HLDGS INC CDR -4 68.9100 265.65
+CIBC CDN DEPOSITARY RCPTS
+(CAD HEDGED) REG S
+STP PET
+Aug. 31 RECEIVED AS OF 08/31/2026 BENE: 01 20.00
+Jlvibw YsVz
+GRANT RECEIVED FOR YEAR:2026
+f kjfkufkufkgfhgf
+Closing Cash Balance $438.63
+A Note From Scotia iTRADE
+We're winding down classic Scotia online
+Page 6 of 8
+BeWLS35540_8241697_872 - 3122412 Loe- -8370-1161-66- - 111983
+Account Number: 413-77429-78
+Statement for August 1 to 31, 2026
+Starting August 26 through October 7, access to classic Scotia® online will be phased out and the new Scotia online will
+become your primary web platform. Start exploring the new experience today:www.scotiaitrade.com/newexperience
+.................
+Page 7 of 8
+PQjGZ23737_3995375_458 - 1603723 doW- -1932-7952-55- - 736404
+Account Number: 566-91456-49
+Statement for August 1 to 31, 2026
+Terms and Conditions by the issuer and payable on a security, not taking into account any withholding taxes that
+Terms and Conditions are applicable to your account(s). For further details of these terms may be incurred by a security holder after the payment of such dividends/distributions.
+and conditions go to http://www.scotiaitrade.com/.
+Segregated Quantity
+Order-Execution Only Account Securities regulations stipulate that all fully paid and excess margin securities must be
+Only Account means that Scotia iTRADE does not provide recommendations or accept any promptly segregated and are not available for use in the general conduct of our business. All
+responsibility to advise clients on the suitability of investment decisions or transactions. security positions displayed under the account holdings section are segregated unless
+otherwise indicated under the security description column. Securities registered in your
+Statement Frequency name are also indicated under the security description column.
+Statements are issued monthly whenever there has been activity in the account, or when
+you held an unexpired or unexercised option contract during the past month; otherwise Remuneration for Order Flow
+statements are issued on a quarterly basis. In connection with certain trades in securities of U.S. issuers, Scotia Capital Inc. will receive
+remuneration for directing orders to a particular broker-dealer or market centre for
+Leverage / Margin Risk Disclosure Statement execution. The source and amount of any such remuneration received by Scotia iTRADE in
+The use of leverage may not be suitable for all investors. Using borrowed money (whether connection with any transaction executed on your behalf will be disclosed to you upon
+through a margin account or any other method of borrowing) to finance the purchase of request.
+securities involves greater risk than using cash resources only. If you borrow money to
+purchase securities, your responsibility to repay the loan and pay interest as required by its Member-Canadian Investor Protection Fund
+terms remains the same even if the value of the securities purchased declines. Customers' accounts are protected by the Canadian Investor Protection Fund within
+specified limits. A brochure describing the nature and limits of coverage is available upon
+Account Summary and Portfolio Overview request.
+"Net Asset Value" refers to the total market value of priced securities within your account, Endnotes
+by currency, including cash balances, accrued interest and pending dividends/payments at 1. There has been an adjustment made to this book value during the statement period.
+the close of the date indicated on the statement. 2. There is no active market for this investment, and therefore the market value has been
+estimated.
+Adjusted Average Cost and Adjusted Book Value 3. There is no active market for this investment, and the market value cannot be
+Adjusted average cost represents the average cost of acquiring one share/unit of a security determined.
+including commissions, fees, reinvested dividends and/or mutual fund distributions. This has 4. If this position is sold, a sales charge may be applied to the proceeds.
+been calculated to the best of our ability. Adjusted book value is the total cost of acquiring a 5. Some or all of the book value of this position has been determined using a market value
+security - the total of your adjusted average cost times the number of shares/units you hold calculation.
+of a security. 6. The book value of this position cannot be determined.
+Cash Balances Other Information:
+This section shows the balance in your account, including all transactions that have settled. Employees of The Bank of Nova Scotia ('Scotia Capital') and/or Scotia iTRADE are not
+A debit balance is indicated by '-' and represents an amount owed to Scotia iTRADE. A authorized to provide tax or legal advice. Please consult your accountant or lawyer on such
+credit balance in a Regular account represents an amount owed to you, whereas a credit matters.
+balance in a Registered account indicates the cash portion of your assets.
+The financial statement of Scotia Capital and Scotia Capital Inc. as at the close of the last
+Free credit balances in Regular accounts represent funds payable on demand which, financial year and a current list of directors and officers will be furnished upon request.
+although properly recorded in our books, are not segregated and may be used in the Clients in British Columbia are entitled to certain additional information about Scotia
+conduct of our business. Cash balances in Registered accounts are held in trust by the iTRADE, including information about commissions and fees that we charge, and about any
+trustee. administrative proceedings that may relate to the firm or our staff.
+Asset Class Summary This statement constitutes a complete record of your transactions. Please examine this
+Asset classes you hold will be displayed under the Asset Class Summary section in the statement of account promptly. If you do not agree with the information hereon, please
+statement. Only the asset classes of securities you hold in your account will be displayed in advise us in writing within thirty days at: Scotia iTRADE, Compliance Department, 4 King
+your statement. The "Multi-Asset" category includes Balanced funds, Diversified funds and Street West, 12th Floor, Toronto, Ontario, M5H 1H1 or you will be precluded from asserting
+other securities that hold assets from different asset classes. "Alternative Investments" that errors or omissions have occurred.
+include the securities that do not fall into conventional equity/fixed income/cash categories,
+including but not limited to commodities, precious metals, private equity and hedge funds.
+Securities that do not fall in any of the defined asset classes will be classified as "Others".
+Principal Protected Notes will be categorized as "Fixed Income" and Principal at Risk Notes
+will be categorized as "Equity". Please note that "Market Value" and "% of Total Assets"
+against each asset class represent market value of priced securities within the asset class,
+including accrued interest and pending dividends/payments.
+Payment Information (RRIF and LIF Accounts Only)
+The information displayed reflects our records as of the statement date. The Selected
+Payment Frequency indicates the payment frequency as of the statement date. Minimum
+Annual Payment refers to the minimum annual amount required by Canada Revenue
+Agency from your RRIF account. If, according to our records, you have elected to receive an
+annual amount greater than the minimum payment, then this amount will be displayed as
+the Elected Payment Amount. Withholding tax will be applied to amounts withdrawn in
+excess of the Minimum Annual Payment. The Year to Date Payment amount displayed is the
+total amount of the payments paid to you, after withholding tax has been deducted, if
+applicable.
+New Activity in Your Account
+This section shows all the activity in your account during the month. The Date column refers
+to the settlement date in the case of executed trades, or processing date in the case of other
+entries. Transfers of funds made to your account on the last business day of the month may
+not appear on your month end statement until the following month.
+Short Account
+Proceeds from declared short sales have been segregated into a SHORT account and market
+increases and/or decreases from the original sale price are marked to the market. Such
+increases and or decreases are transferred to your margin account weekly. Transfers are
+reflected with the description 'Mark to Market.'
+Your Account Holdings
+The market valuation information has been obtained from sources believed to be reliable;
+however, we cannot guarantee their accuracy. Our best efforts have been made to price all
+securities; however, in some circumstances, we may be unable to obtain valuations. A
+current market quotation can be made available upon request. Details of your account
+holdings will also include accrued Interest, pending dividends/payments associated with the
+securities held in the account, against each asset class.
+Accrued Interest/Pending Dividends/Pending Payments
+Accrued interest is the amount of interest earned on a fixed income security but not yet paid
+to the account. Pending dividends/payments are estimated dividends/distributions declared
+Code Information Page 8 of 8
+Code: Nonvot Resvot Subvot
+Definition: Non-voting Restricted Voting Subordinate voting
+aGjSI85583_7012879_150 - 1022269 VFh- -5208-4754-46- - 104838
