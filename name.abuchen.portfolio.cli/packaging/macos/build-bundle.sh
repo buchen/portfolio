@@ -83,7 +83,7 @@ cp "$here/pp-cli" "$here/install.sh" "$here/uninstall.sh" "$here/smoke-check.sh"
 chmod 755 "$bundle_dir/pp-cli" "$bundle_dir/install.sh" "$bundle_dir/uninstall.sh" "$bundle_dir/smoke-check.sh"
 cp -R "$cli_dir/skills" "$bundle_dir/skills"
 mkdir "$bundle_dir/sample"
-cp "$repo_root/name.abuchen.portfolio.cli.tests/src/name/abuchen/portfolio/cli/historic/client69.xml" "$bundle_dir/sample/sample-client.xml"
+cp "$repo_root/name.abuchen.portfolio.cli.tests/src/name/abuchen/portfolio/cli/file/historic/client69.xml" "$bundle_dir/sample/sample-client.xml"
 
 echo "Bundle ready: $bundle_dir ($(printf '%s\n' "$jars" | wc -l | tr -d ' ') jars, modules: $modules)"
 echo "Install it with: $bundle_dir/install.sh"
