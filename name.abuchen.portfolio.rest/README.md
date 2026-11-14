@@ -68,8 +68,10 @@ carries an `Origin` header is rejected — a web page cannot reach this API, by 
 
 ## The MCP endpoint
 
-`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering sixteen of the
-operations above as named tools. Point a client at `http://127.0.0.1:5712/mcp` and give it an
+`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering a named tool for
+every operation above but a few deliberate absences — the version endpoint, the OpenAPI document
+and the pairing flow, which a model must neither pull into its context nor drive. Point a client
+at `http://127.0.0.1:5712/mcp` and give it an
 `Authorization: Bearer …` header — **Add client** assembles both, at the one moment the token
 exists. Same switch, same port, same tokens; there is nothing extra to install.
 
