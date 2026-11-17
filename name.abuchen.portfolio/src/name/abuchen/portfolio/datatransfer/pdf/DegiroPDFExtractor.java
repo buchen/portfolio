@@ -133,7 +133,8 @@ public class DegiroPDFExtractor extends AbstractPDFExtractor
                         + "|Rekeningoverzicht"
                         + "|Estratto conto"
                         + "|Estado de cuenta"
-                        + "|Přehled účtu)", (context, lines) -> {
+                        + "|Přehled účtu"
+                        + "|Relev. de compte)", (context, lines) -> {
 
             // @formatter:off
             // Formatting:
@@ -1583,10 +1584,11 @@ public class DegiroPDFExtractor extends AbstractPDFExtractor
      */
     private void addDepotStatementTransactions()
     {
+        // French statement: its TTF tax line must not match "Transactions"
         final var type = new DocumentType("(Transaktions.bersicht"
                         + "|Transacciones"
                         + "|Transacties"
-                        + "|Transactions"
+                        + "|Transactions(?! Financ.)"
                         + "|Transakcje"
                         + "|Operazioni"
                         + "|Transakce"
