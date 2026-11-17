@@ -43,6 +43,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.collection.IsEmptyCollection.empty;
 import static org.junit.Assert.assertNull;
 
+import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -4595,6 +4596,31 @@ public class DegiroPDFExtractorTest
                         hasIsin("FI0009003727"), hasWkn(null), hasTicker(null), //
                         hasName("WARTSILA OYJ ABP"), //
                         hasCurrencyCode("EUR"))));
+    }
+
+    @Test
+    public void testAccountStatement_french03()
+    {
+        // trades and fees are in the transaction report; TTF is unsupported
+        var extractor = new DegiroPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "AccountStatement_french03.txt"), errors);
+
+        assertThat(countSecurities(results), is(0L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(0));
+        assertThat(errors.size(), is(1));
+
+        var firstError = errors.get(0);
+        assertThat(firstError instanceof UnsupportedOperationException, is(true));
+        assertThat(firstError.getMessage(), is(MessageFormat.format(Messages.PDFdbMsgCannotDetermineFileType, "DEGIRO",
+                        "AccountStatement_french03.txt")));
     }
 
     @Test
