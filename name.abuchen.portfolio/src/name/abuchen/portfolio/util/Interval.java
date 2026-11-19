@@ -44,6 +44,15 @@ public final class Interval
         return end;
     }
 
+    /** If both start and end are after {@code latest}, the result is empty. */
+    public Interval capEnd(LocalDate latest)
+    {
+        if (!end.isAfter(latest))
+            return this;
+
+        return Interval.of(start.isAfter(latest) ? latest : start, latest);
+    }
+
     public boolean isLongerThan(Interval other)
     {
         return getDays() > other.getDays();
