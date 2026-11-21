@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 
 import org.eclipse.jface.action.Action;
 import org.eclipse.jface.action.IMenuManager;
+import org.eclipse.swt.widgets.Shell;
 
 import name.abuchen.portfolio.model.Account;
 import name.abuchen.portfolio.model.Portfolio;
@@ -78,7 +79,15 @@ public class OpenDialogAction extends Action
     {
         Objects.requireNonNull(type);
 
-        AbstractTransactionDialog dialog = owner.make(type, parameters);
+        // the action can run after the user switched to another view (#620)
+        if (owner.isDisposed())
+            return;
+
+        Shell parentShell = owner.getControl().getShell();
+        if (parentShell.isDisposed())
+            return;
+
+        AbstractTransactionDialog dialog = owner.make(type, parentShell, parameters);
 
         if (prepare != null)
             ((Consumer<AbstractTransactionDialog>) prepare).accept(dialog);
