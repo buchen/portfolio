@@ -709,6 +709,41 @@ public class McpToolCallTest
         assertThat(text(result), containsString("`metrics` must be `array`, not the string `risk`"));
     }
 
+    /** the one argument that becomes one query parameter per key: it narrows the list like the route does */
+    @Test
+    public void testAnAttributesFilterNarrowsTheList()
+    {
+        var vendor = client.getSettings().getAttributeTypes().filter(type -> "vendor".equals(type.getId()))
+                        .findFirst().orElseThrow();
+        security.getAttributes().put(vendor, "ACME Corp");
+
+        var hit = text(call("pp_list_instruments",
+                        "{\"file\":\"sample\",\"attributes\":{\"vendor\":\"ACME Corp\"}}"));
+        assertThat(hit, containsString("ACME"));
+
+        var miss = text(call("pp_list_instruments",
+                        "{\"file\":\"sample\",\"attributes\":{\"vendor\":\"Nobody\"}}"));
+        assertThat(miss, not(containsString("ACME")));
+    }
+
+    /**
+     * A value that is not one of the scalar types the schema declares for the
+     * attributes object would travel as its JSON spelling: a numeric attribute
+     * the route refuses, but a text one it would answer with an empty list -
+     * data for a question nobody asked.
+     */
+    @Test
+    public void testAnAttributesValueOfTheWrongShapeIsRefusedBeforeTheRoute()
+    {
+        var result = call("pp_list_instruments",
+                        "{\"file\":\"sample\",\"attributes\":{\"vendor\":{\"nested\":1}}}");
+
+        assertThat(isError(result), is(true));
+        assertThat(text(result), containsString("`attributes` values must be"));
+        assertThat(text(result), containsString("not an object"));
+        assertThat(text(result), containsString("reasonCode: misshapen-argument"));
+    }
+
     // ── helpers ─────────────────────────────────────────────────────────────
 
     /** a REST read through the same routing table, as parsed JSON */

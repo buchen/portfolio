@@ -857,6 +857,23 @@ public final class McpEndpoint
             return "`" + argument + "` must hold at least " + minItems.getAsInt()
                     + " value" + (minItems.getAsInt() == 1 ? "" : "s") + "; an empty list names nothing";
 
+        // An object argument behind a QUERY_PREFIX binding has every value turned
+        // into wire text on its own. A value the schema does not declare scalar
+        // would travel as its JSON spelling - and a text attribute would even be
+        // answered with an empty list rather than a refusal, data for a question
+        // nobody asked.
+        var additional = schema.get("additionalProperties");
+        if (additional != null && additional.isJsonObject() && value.isJsonObject() && binding != null
+                        && binding.where() == McpTool.Where.QUERY_PREFIX)
+        {
+            var allowed = additional.getAsJsonObject().get("type");
+            if (allowed != null)
+                for (var entry : value.getAsJsonObject().entrySet())
+                    if (!matchesType(entry.getValue(), allowed))
+                        return "`" + argument + "` values must be " + typesOf(allowed) + ", not "
+                                        + shapeOf(entry.getValue());
+        }
+
         if (binding != null && binding.where() == McpTool.Where.PATH)
         {
             var text = value.isJsonPrimitive() ? value.getAsString() : value.toString();
