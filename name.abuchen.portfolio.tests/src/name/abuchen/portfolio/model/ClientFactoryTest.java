@@ -14,6 +14,8 @@ import java.text.MessageFormat;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import org.eclipse.core.runtime.NullProgressMonitor;
@@ -286,5 +288,88 @@ public class ClientFactoryTest
     {
         return Stream.of(client.getSecurities().get(0).getUpdatedAt(), client.getAccounts().get(0).getUpdatedAt(),
                         client.getPortfolios().get(0).getUpdatedAt()).toList();
+    }
+
+    @Test
+    public void testMigrationAddsPartialExemptionAttribute() throws IOException
+    {
+        var client = loadClientWithVersion(70, "<attributeTypes/>", Locale.GERMANY);
+
+        var attribute = client.getSettings().getOptionalPartialExemptionAttributeType();
+        assertTrue("partial exemption attribute must exist for files of version 70", attribute.isPresent());
+        assertTrue(attribute.get().supports(Security.class));
+        assertEquals("partialExemption", attribute.get().getId());
+        assertEquals(AttributeType.PercentConverter.class.getName(),
+                        attribute.get().getConverter().getClass().getName());
+    }
+
+    @Test
+    public void testMigrationSkipsPartialExemptionAttributeOutsideGermany() throws IOException
+    {
+        var client = loadClientWithVersion(70, "<attributeTypes/>", Locale.forLanguageTag("de-AT"));
+
+        assertFalse(client.getSettings().getOptionalPartialExemptionAttributeType().isPresent());
+        assertEquals(Client.CURRENT_VERSION, client.getVersion());
+    }
+
+    @Test
+    public void testPartialExemptionDefaultFollowsGermanLocale()
+    {
+        var defaultLocale = Locale.getDefault();
+        try
+        {
+            var expectations = Map.of(Locale.GERMANY, true, Locale.GERMAN, true, Locale.forLanguageTag("en-DE"), true,
+                            Locale.forLanguageTag("de-AT"), false, Locale.US, false);
+            expectations.forEach((locale, expected) -> {
+                Locale.setDefault(locale);
+                assertEquals(locale.toLanguageTag(), expected.booleanValue(),
+                                new Client().getSettings().getOptionalPartialExemptionAttributeType().isPresent());
+            });
+        }
+        finally
+        {
+            Locale.setDefault(defaultLocale);
+        }
+    }
+
+    @Test
+    public void testMigrationDoesNotDuplicateExistingPartialExemptionAttribute() throws IOException
+    {
+        var client = loadClientWithVersion(70, "<attributeTypes><attribute-type>"
+                        + "<id>partialExemption</id><name>Partial Exemption</name>"
+                        + "<target>name.abuchen.portfolio.model.Security</target>"
+                        + "<type>java.lang.Double</type>"
+                        + "<converterClass>name.abuchen.portfolio.model.AttributeType$PercentConverter</converterClass>"
+                        + "</attribute-type></attributeTypes>", Locale.GERMANY);
+
+        assertEquals(1L, countAttributes(client, ClientSettings.PARTIAL_EXEMPTION_ATTRIBUTE_ID));
+    }
+
+    private Client loadClientWithVersion(int version, String settings, Locale locale) throws IOException
+    {
+        var xmlFile = tempFolder.newFile("old" + version + ".portfolio");
+
+        try (var out = new FileOutputStream(xmlFile))
+        {
+            out.write(("<client><version>" + version + "</version><baseCurrency>EUR</baseCurrency>"
+                            + "<settings><bookmarks/>" + settings + "</settings></client>")
+                                            .getBytes(StandardCharsets.UTF_8));
+        }
+
+        var defaultLocale = Locale.getDefault();
+        try
+        {
+            Locale.setDefault(locale);
+            return ClientFactory.load(xmlFile, null, new NullProgressMonitor());
+        }
+        finally
+        {
+            Locale.setDefault(defaultLocale);
+        }
+    }
+
+    private long countAttributes(Client client, String id)
+    {
+        return client.getSettings().getAttributeTypes().filter(t -> id.equals(t.getId())).count();
     }
 }
