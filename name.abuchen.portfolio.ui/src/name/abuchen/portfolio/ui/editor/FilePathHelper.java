@@ -4,6 +4,8 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Paths;
 
+import name.abuchen.portfolio.ui.util.FlatpakDocumentPortal;
+
 public class FilePathHelper
 {
     private final PortfolioPart part;
@@ -38,21 +40,21 @@ public class FilePathHelper
         if (qualifier != null)
         {
             String path = part.getPreferenceStore().getString(getKeyWithQualifier());
-            if (isExistingDirectory(path))
+            if (isUsableDirectory(path))
                 return path;
         }
 
         // second, check file-specific preferences
         String path = part.getPreferenceStore().getString(key);
 
-        if (!isExistingDirectory(path))
+        if (!isUsableDirectory(path))
             path = null;
 
         // third, check application-wide preferences
         if (path == null)
         {
             String p = part.getEclipsePreferences().get(key, null);
-            if (isExistingDirectory(p))
+            if (isUsableDirectory(p))
                 path = p;
         }
 
@@ -65,6 +67,9 @@ public class FilePathHelper
 
     public void savePath(String path)
     {
+        if (FlatpakDocumentPortal.isPortalPath(path))
+            return;
+
         if (qualifier != null)
         {
             part.getPreferenceStore().setValue(getKeyWithQualifier(), path);
@@ -84,9 +89,12 @@ public class FilePathHelper
      * directory can have been removed meanwhile, and it can be malformed on
      * this platform if the client file was last used on another one.
      */
-    private static boolean isExistingDirectory(String path)
+    private static boolean isUsableDirectory(String path)
     {
         if (path == null || path.isEmpty())
+            return false;
+
+        if (FlatpakDocumentPortal.isPortalPath(path))
             return false;
 
         try

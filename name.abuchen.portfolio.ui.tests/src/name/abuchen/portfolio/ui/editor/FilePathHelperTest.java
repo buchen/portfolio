@@ -188,6 +188,25 @@ public class FilePathHelperTest
         assertThat(new FilePathHelper(part, KEY).getPath(), is(defaultDir.getAbsolutePath()));
     }
 
+    @Test
+    public void testSavePathIgnoresDocumentPortalPath() throws IOException
+    {
+        File defaultDir = folder.newFolder("defaultDir");
+        var portalDir = "/run/user/1000/doc/1a2b3c4d";
+
+        var helper = new FilePathHelper(part, KEY);
+        helper.savePath(defaultDir.getAbsolutePath());
+        helper.savePath(portalDir);
+
+        assertThat(preferenceStore.getString(KEY), is(defaultDir.getAbsolutePath()));
+        verify(eclipsePreferences, never()).put(KEY, portalDir);
+
+        var account = new Account();
+        new FilePathHelper(part, KEY, account.getUUID()).savePath(portalDir);
+
+        assertThat(preferenceStore.getString(KEY + "." + account.getUUID()), is(""));
+    }
+
     /**
      * A depot that has no entry of its own yet - a newly created one - starts in
      * the default directory.
