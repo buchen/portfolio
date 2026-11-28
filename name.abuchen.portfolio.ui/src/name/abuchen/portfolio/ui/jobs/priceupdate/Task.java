@@ -6,6 +6,7 @@ import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.MultiStatus;
 import org.eclipse.core.runtime.Status;
 
+import name.abuchen.portfolio.PortfolioLog;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.model.SecurityProperty;
 import name.abuchen.portfolio.online.QuoteFeed.HistoricalUpdatePolicy;
@@ -38,9 +39,13 @@ abstract class Task
 
         private IStatus createErrorStatus(String label, List<Exception> exceptions)
         {
-            MultiStatus status = new MultiStatus(PortfolioPlugin.PLUGIN_ID, IStatus.ERROR, label, null);
+            // the error log shows only the top-level message: add the first
+            // reason so that a failed download can be told without expanding
+            var message = label + ": " + PortfolioLog.describe(exceptions.getFirst()); //$NON-NLS-1$
+
+            MultiStatus status = new MultiStatus(PortfolioPlugin.PLUGIN_ID, IStatus.ERROR, message, null);
             for (Exception exception : exceptions)
-                status.add(new Status(IStatus.ERROR, PortfolioPlugin.PLUGIN_ID, exception.getMessage(),
+                status.add(new Status(IStatus.ERROR, PortfolioPlugin.PLUGIN_ID, PortfolioLog.describe(exception),
                                 exception instanceof WebAccessException ? null : exception));
 
             return status;
