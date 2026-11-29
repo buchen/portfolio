@@ -65,6 +65,23 @@ public class TransactionEntryRulesTest
     }
 
     @Test
+    public void testUnitRestrictionsAlongsideOtherErrorsAndCurrencies()
+    {
+        var account = account("EUR");
+
+        var undated = cash(AccountTransaction.Type.DEPOSIT);
+        undated.setDateTime(null);
+        undated.addUnit(new Unit(Unit.Type.FEE, Money.of("EUR", 10)));
+        var errors = rules.validate(undated, account);
+        assertError(errors, "date-required", "dateTime");
+        assertError(errors, "fees-not-allowed", "units");
+
+        var interest = cash(AccountTransaction.Type.INTEREST);
+        interest.addUnit(new Unit(Unit.Type.FEE, Money.of("USD", 10)));
+        assertError(rules.validate(interest, account), "fees-not-allowed", "units");
+    }
+
+    @Test
     public void testExDateUsesLocalDateAndAllowsOptionalSecurity()
     {
         var transaction = cash(AccountTransaction.Type.TAXES);

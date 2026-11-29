@@ -1,6 +1,8 @@
 package name.abuchen.portfolio.datatransfer.actions;
 
 import java.text.MessageFormat;
+import java.util.LinkedHashMap;
+import java.util.stream.Collectors;
 
 import name.abuchen.portfolio.Messages;
 import name.abuchen.portfolio.datatransfer.ImportAction;
@@ -10,7 +12,7 @@ import name.abuchen.portfolio.model.BuySellEntry;
 import name.abuchen.portfolio.model.Portfolio;
 import name.abuchen.portfolio.model.PortfolioTransaction;
 import name.abuchen.portfolio.model.Transaction.Unit;
-import name.abuchen.portfolio.money.MoneyCollectors;
+import name.abuchen.portfolio.money.Money;
 import name.abuchen.portfolio.money.Values;
 
 public class CheckValidTypesAction implements ImportAction
@@ -50,25 +52,38 @@ public class CheckValidTypesAction implements ImportAction
 
         if (type != AccountTransaction.Type.DIVIDENDS && type != AccountTransaction.Type.INTEREST)
         {
-            var taxes = transaction.getUnits().filter(u -> u.getType() == Unit.Type.TAX).map(Unit::getAmount)
-                            .collect(MoneyCollectors.sum(transaction.getCurrencyCode()));
-            if (!taxes.isZero())
+            var taxes = nonZeroTotals(transaction, Unit.Type.TAX);
+            if (!taxes.isEmpty())
                 return new Status(Status.Code.ERROR, MessageFormat.format(
-                                Messages.MsgCheckTransactionTypeCannotHaveTaxes, type, Values.Money.format(taxes)),
+                                Messages.MsgCheckTransactionTypeCannotHaveTaxes, type, taxes),
                                 "taxes-not-allowed", "units"); //$NON-NLS-1$ //$NON-NLS-2$
         }
 
         if (type != AccountTransaction.Type.DIVIDENDS)
         {
-            var fees = transaction.getUnits().filter(u -> u.getType() == Unit.Type.FEE).map(Unit::getAmount)
-                            .collect(MoneyCollectors.sum(transaction.getCurrencyCode()));
-            if (!fees.isZero())
+            var fees = nonZeroTotals(transaction, Unit.Type.FEE);
+            if (!fees.isEmpty())
                 return new Status(Status.Code.ERROR, MessageFormat.format(
-                                Messages.MsgCheckTransactionTypeCannotHaveFees, type, Values.Money.format(fees)),
+                                Messages.MsgCheckTransactionTypeCannotHaveFees, type, fees),
                                 "fees-not-allowed", "units"); //$NON-NLS-1$ //$NON-NLS-2$
         }
 
         return Status.OK_STATUS;
+    }
+
+    /**
+     * Totals per currency, because units in a currency other than the
+     * transaction's must be reported here, not make the check throw.
+     */
+    private static String nonZeroTotals(AccountTransaction transaction, Unit.Type type)
+    {
+        var totals = transaction.getUnits().filter(u -> u.getType() == type).map(Unit::getAmount)
+                        .collect(Collectors.groupingBy(Money::getCurrencyCode, LinkedHashMap::new,
+                                        Collectors.summingLong(Money::getAmount)));
+
+        return totals.entrySet().stream().filter(e -> e.getValue() != 0)
+                        .map(e -> Values.Money.format(Money.of(e.getKey(), e.getValue())))
+                        .collect(Collectors.joining(", ")); //$NON-NLS-1$
     }
 
     @Override
