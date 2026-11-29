@@ -52,6 +52,12 @@ public class OpenApiSpecDriftTest
     // TransactionInput.error forwards these literal codes to FieldError.
     private static final Pattern TRANSACTION_ERROR_CODE = Pattern.compile("error\\(\\s*[^,]+,\\s*\"([a-z-]+)\"");
 
+    // TransactionInput.statuses forwards the rule codes of the core transaction
+    // validation, whose only hyphenated literals are those codes.
+    private static final Pattern RULE_CODE = Pattern.compile("\"([a-z]+(?:-[a-z]+)+)\"");
+    private static final Pattern RULE_SOURCE = Pattern
+                    .compile("datatransfer/(TransactionEntryRules|TransactionEditor|actions/Check\\w+Action)\\.java");
+
     private static final Pattern STATUS_CODE = Pattern.compile("[1-5][0-9][0-9]");
 
     /**
@@ -490,7 +496,7 @@ public class OpenApiSpecDriftTest
     /** Every FieldError code the production handlers actually emit. */
     private Set<String> emittedFieldErrorCodes() throws IOException
     {
-        var srcRoot = locateSourceRoot();
+        var srcRoot = locateSourceRoot("name.abuchen.portfolio.rest");
 
         List<Path> javaFiles;
         try (var stream = Files.walk(srcRoot))
@@ -514,6 +520,21 @@ public class OpenApiSpecDriftTest
 
         if (codes.isEmpty())
             throw new IllegalStateException("no FieldError codes found under " + srcRoot);
+
+        var coreRoot = locateSourceRoot("name.abuchen.portfolio");
+        List<Path> ruleFiles;
+        try (var stream = Files.walk(coreRoot))
+        {
+            ruleFiles = stream.filter(p -> RULE_SOURCE.matcher(p.toString().replace('\\', '/')).find()).toList();
+        }
+        if (ruleFiles.isEmpty())
+            throw new IllegalStateException("no transaction rule sources found under " + coreRoot);
+        for (var path : ruleFiles)
+        {
+            var matcher = RULE_CODE.matcher(Files.readString(path));
+            while (matcher.find())
+                codes.add(matcher.group(1));
+        }
 
         return codes;
     }
@@ -606,18 +627,18 @@ public class OpenApiSpecDriftTest
         return result;
     }
 
-    /** Locates {@code name.abuchen.portfolio.rest/src} by walking up from the working directory. */
-    private Path locateSourceRoot() throws IOException
+    /** Locates {@code <bundle>/src} by walking up from the working directory. */
+    private Path locateSourceRoot(String bundle) throws IOException
     {
         var dir = Path.of("").toAbsolutePath();
         for (var d = dir; d != null; d = d.getParent())
         {
-            var candidate = d.resolve("name.abuchen.portfolio.rest").resolve("src");
+            var candidate = d.resolve(bundle).resolve("src");
             if (Files.isDirectory(candidate))
                 return candidate;
         }
 
-        throw new IOException("rest plugin source not found from working directory " + dir);
+        throw new IOException(bundle + " source not found from working directory " + dir);
     }
 
     private static int indentOf(String line)

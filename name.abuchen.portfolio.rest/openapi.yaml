@@ -3382,6 +3382,42 @@ components:
             - unknown-attribute
             - attribute-not-applicable
             - unsupported-attribute-type
+            - amount-mismatch
+            - amount-out-of-range
+            - amount-required
+            - currency-mismatch
+            - date-mismatch
+            - date-required
+            - duplicate-gross-value
+            - ex-date-after-date
+            - ex-date-not-allowed
+            - exchange-rate-mismatch
+            - exchange-rate-required
+            - fees-and-taxes-exceed-amount
+            - fees-not-allowed
+            - forex-amount-mismatch
+            - forex-currency-mismatch
+            - forex-mismatch
+            - forex-not-allowed
+            - forex-required
+            - gross-value-mismatch
+            - gross-value-not-allowed
+            - gross-value-required
+            - instrument-currency-required
+            - instrument-mismatch
+            - instrument-not-allowed
+            - instrument-required
+            - negative-value
+            - owner-required
+            - reference-account-required
+            - same-owner
+            - shares-mismatch
+            - shares-not-allowed
+            - shares-required
+            - taxes-not-allowed
+            - type-required
+            - units-not-allowed
+            - use-outbound-delivery
         message:
           type: string
           description: Human-readable explanation of this one violation.
