@@ -228,6 +228,15 @@ public class DeltaCalculationTest
     }
 
     /**
+     * Whether the trail, or any of its inputs, has the given label.
+     */
+    private boolean containsLabel(TrailRecord trail, String label)
+    {
+        return label.equals(trail.getLabel())
+                        || trail.getInputs().stream().anyMatch(input -> containsLabel(input, label));
+    }
+
+    /**
      * A transfer between two portfolios moves the shares but neither adds to
      * nor takes from the delta, so the trail must not contain it (the
      * TRANSFER_OUT and TRANSFER_IN legs would otherwise skew the total).
@@ -266,6 +275,14 @@ public class DeltaCalculationTest
                         .create(client, new TestCurrencyConverter(), interval).getRecord(security)
                         .orElseThrow(IllegalArgumentException::new);
         assertThat(record.getDelta(), is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(1200 - 1000))));
+
+        // the two legs of a transfer would cancel out in the totals, so check
+        // the trail itself (and that the purchase is found by its label)
+        TrailRecord trail = record.explain(Trails.ABSOLUTE_PERFORMANCE).orElseThrow(IllegalArgumentException::new)
+                        .getRecord();
+        assertThat(containsLabel(trail, PortfolioTransaction.Type.BUY.toString()), is(true));
+        assertThat(containsLabel(trail, PortfolioTransaction.Type.TRANSFER_IN.toString()), is(false));
+        assertThat(containsLabel(trail, PortfolioTransaction.Type.TRANSFER_OUT.toString()), is(false));
     }
 
     /**
