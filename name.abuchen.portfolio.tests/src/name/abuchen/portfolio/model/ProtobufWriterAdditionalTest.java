@@ -104,6 +104,51 @@ public class ProtobufWriterAdditionalTest
     }
 
     @Test
+    public void testTransferInvestmentPlan() throws IOException
+    {
+        var client = new Client();
+
+        var source = new Account("Source");
+        source.setCurrencyCode(CurrencyUnit.EUR);
+        client.addAccount(source);
+
+        var target = new Account("Target");
+        target.setCurrencyCode(CurrencyUnit.EUR);
+        client.addAccount(target);
+
+        var plan = new InvestmentPlan("Transfer");
+        plan.setType(InvestmentPlan.Type.TRANSFER);
+        plan.setAccount(source);
+        plan.setTargetAccount(target);
+        plan.setStart(LocalDate.now().minusMonths(2));
+        plan.setInterval(1);
+        plan.setAmount(Values.Amount.factorize(100));
+        client.addPlan(plan);
+
+        plan.generateTransactions(null);
+
+        // convert to binary format and back
+
+        var protobufWriter = new ProtobufWriter();
+        var stream = new ByteArrayOutputStream();
+        protobufWriter.save(client, stream);
+        stream.close();
+
+        var in = new ByteArrayInputStream(stream.toByteArray());
+        Client reloadedClient = protobufWriter.load(in);
+
+        assertThat(ClientTestUtilities.toString(reloadedClient), is(ClientTestUtilities.toString(client)));
+
+        var reloadedPlan = reloadedClient.getPlans().get(0);
+        assertThat(reloadedPlan.getPlanType(), is(InvestmentPlan.Type.TRANSFER));
+        assertThat(reloadedPlan.getAccount().getName(), is("Source"));
+        assertThat(reloadedPlan.getTargetAccount().getName(), is("Target"));
+        assertThat(reloadedPlan.getTransactions().size(), is(plan.getTransactions().size()));
+        assertThat(reloadedPlan.getAccount().getTransactions().contains(reloadedPlan.getTransactions().get(0)),
+                        is(true));
+    }
+
+    @Test
     public void testDividendWithoutSecurityConvertedToInterest() throws IOException
     {
         // This test verifies that when loading a file with a dividend

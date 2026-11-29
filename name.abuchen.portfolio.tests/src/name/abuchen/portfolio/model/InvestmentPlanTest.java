@@ -237,6 +237,112 @@ public class InvestmentPlanTest
                         is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(10))));
     }
 
+    private Account setupTransferPlan(String targetCurrencyCode)
+    {
+        var targetAccount = new AccountBuilder(targetCurrencyCode).addTo(client);
+
+        investmentPlan.setType(InvestmentPlan.Type.TRANSFER);
+        investmentPlan.setAccount(account);
+        investmentPlan.setTargetAccount(targetAccount);
+        investmentPlan.setStart(LocalDateTime.parse("2016-01-31T00:00"));
+        client.addPlan(investmentPlan);
+
+        return targetAccount;
+    }
+
+    @Test
+    public void testGenerationOfTransferTransaction() throws IOException
+    {
+        var targetAccount = setupTransferPlan(CurrencyUnit.EUR);
+
+        investmentPlan.generateTransactions(new TestCurrencyConverter());
+
+        assertThat(investmentPlan.getPlanType(), is(InvestmentPlan.Type.TRANSFER));
+
+        var tx = investmentPlan.getTransactions().stream()
+                        .filter(t -> t.getDateTime().getYear() == 2016 && t.getDateTime().getMonth() == Month.MAY)
+                        .collect(Collectors.toList());
+
+        // May 2016 should contain two transactions:
+        // one "spilled over" from April as 30 April is a Saturday
+        // and the regular one from 31 May
+
+        assertThat(tx.size(), is(2));
+        assertThat(tx.get(0).getDateTime(), is(LocalDateTime.parse("2016-05-02T00:00")));
+        assertThat(tx.get(1).getDateTime(), is(LocalDateTime.parse("2016-05-31T00:00")));
+
+        // the plan keeps the outbound transaction of the source account
+
+        var outbound = (AccountTransaction) tx.get(0);
+        assertThat(outbound.getType(), is(AccountTransaction.Type.TRANSFER_OUT));
+        assertThat(outbound.getMonetaryAmount(), is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(100))));
+        assertThat(account.getTransactions().contains(outbound), is(true));
+
+        var entry = (AccountTransferEntry) outbound.getCrossEntry();
+        assertThat(entry.getSourceAccount(), is(account));
+        assertThat(entry.getTargetAccount(), is(targetAccount));
+
+        var inbound = entry.getTargetTransaction();
+        assertThat(inbound.getType(), is(AccountTransaction.Type.TRANSFER_IN));
+        assertThat(inbound.getDateTime(), is(outbound.getDateTime()));
+        assertThat(inbound.getMonetaryAmount(), is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(100))));
+        assertThat(inbound.getNote(), is(outbound.getNote()));
+        assertThat(targetAccount.getTransactions().contains(inbound), is(true));
+
+        // one transfer per execution on each account
+
+        assertThat(account.getTransactions().size(), is(investmentPlan.getTransactions().size()));
+        assertThat(targetAccount.getTransactions().size(), is(investmentPlan.getTransactions().size()));
+
+        assertThat(investmentPlan.getTransactions(client).get(0).getOwner(), is(account));
+    }
+
+    @Test
+    public void testTransferRequiresAccountsWithSameCurrency()
+    {
+        var targetAccount = setupTransferPlan(CurrencyUnit.USD);
+
+        assertThrows(IllegalArgumentException.class,
+                        () -> investmentPlan.generateTransactions(new TestCurrencyConverter()));
+
+        assertThat(investmentPlan.getTransactions().isEmpty(), is(true));
+        assertThat(account.getTransactions().isEmpty(), is(true));
+        assertThat(targetAccount.getTransactions().isEmpty(), is(true));
+    }
+
+    @Test
+    public void testDeletingTransferRemovesItFromPlan() throws IOException
+    {
+        var targetAccount = setupTransferPlan(CurrencyUnit.EUR);
+
+        investmentPlan.generateTransactions(new TestCurrencyConverter());
+
+        var count = investmentPlan.getTransactions().size();
+        var outbound = (AccountTransaction) investmentPlan.getTransactions().get(0);
+        var inbound = ((AccountTransferEntry) outbound.getCrossEntry()).getTargetTransaction();
+
+        // delete via the target account to check that the cross entry also
+        // removes the outbound transaction from the plan
+        targetAccount.deleteTransaction(inbound, client);
+
+        assertThat(investmentPlan.getTransactions().size(), is(count - 1));
+        assertThat(investmentPlan.getTransactions().contains(outbound), is(false));
+        assertThat(account.getTransactions().contains(outbound), is(false));
+    }
+
+    @Test
+    public void testRemovingTargetAccountRemovesTransferPlan() throws IOException
+    {
+        var targetAccount = setupTransferPlan(CurrencyUnit.EUR);
+
+        investmentPlan.generateTransactions(new TestCurrencyConverter());
+
+        client.removeAccount(targetAccount);
+
+        assertThat(client.getPlans().isEmpty(), is(true));
+        assertThat(account.getTransactions().isEmpty(), is(true));
+    }
+
     @Test
     public void testNoGenerationWithStartInFuture() throws IOException
     {

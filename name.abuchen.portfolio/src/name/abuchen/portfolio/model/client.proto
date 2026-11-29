@@ -198,6 +198,7 @@ message PInvestmentPlan {
     DEPOSIT = 1;
     REMOVAL = 2;
     INTEREST = 3;
+    TRANSFER = 4;
   }
 
   string name = 1;
@@ -217,6 +218,8 @@ message PInvestmentPlan {
 
   int64 taxes = 13;
   Type type = 14;
+
+  optional string targetAccount = 15;
 }
 
 message PTaxonomy {

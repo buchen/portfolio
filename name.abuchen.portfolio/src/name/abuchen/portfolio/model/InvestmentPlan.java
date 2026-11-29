@@ -21,7 +21,7 @@ public class InvestmentPlan implements Named, Adaptable, Attributable
 {
     public enum Type
     {
-        PURCHASE_OR_DELIVERY, DEPOSIT, REMOVAL, INTEREST
+        PURCHASE_OR_DELIVERY, DEPOSIT, REMOVAL, INTEREST, TRANSFER
     }
 
     /**
@@ -34,6 +34,13 @@ public class InvestmentPlan implements Named, Adaptable, Attributable
     private Security security;
     private Portfolio portfolio;
     private Account account;
+
+    /**
+     * The account receiving the money of a transfer plan. Only used for plans
+     * of type {@link Type#TRANSFER}, in which case {@link #account} is the
+     * source account.
+     */
+    private Account targetAccount;
 
     private Attributes attributes;
 
@@ -139,6 +146,16 @@ public class InvestmentPlan implements Named, Adaptable, Attributable
     public void setAccount(Account account)
     {
         this.account = account;
+    }
+
+    public Account getTargetAccount()
+    {
+        return targetAccount;
+    }
+
+    public void setTargetAccount(Account targetAccount)
+    {
+        this.targetAccount = targetAccount;
     }
 
     public boolean isAutoGenerate()
@@ -447,6 +464,8 @@ public class InvestmentPlan implements Named, Adaptable, Attributable
             return createSecurityTx(converter, tDate);
         else if (planType == Type.DEPOSIT || planType == Type.REMOVAL || planType == Type.INTEREST)
             return createAccountTx(converter, tDate);
+        else if (planType == Type.TRANSFER)
+            return createTransferTx(tDate);
         else
             throw new IllegalArgumentException("unsupported plan type " + planType.name()); //$NON-NLS-1$
     }
@@ -573,6 +592,23 @@ public class InvestmentPlan implements Named, Adaptable, Attributable
 
         account.addTransaction(transaction);
         return new TransactionPair<>(account, transaction);
+    }
+
+    private TransactionPair<?> createTransferTx(LocalDate tDate)
+    {
+        // transfer plans support accounts with the same currency only;
+        // AccountTransferEntry#insert rejects a target account with a
+        // different currency
+        AccountTransferEntry entry = new AccountTransferEntry(account, targetAccount);
+        entry.setDate(tDate.atStartOfDay());
+        entry.setCurrencyCode(account.getCurrencyCode());
+        entry.setAmount(amount);
+        entry.setNote(MessageFormat.format(Messages.InvestmentPlanAutoNoteLabel,
+                        Values.DateTime.format(LocalDateTime.now()), name));
+        entry.insert();
+
+        // the plan keeps the outbound transaction of the source account
+        return new TransactionPair<>(account, entry.getSourceTransaction());
     }
 
     @Override

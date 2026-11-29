@@ -25,6 +25,7 @@ private static final long serialVersionUID = 0L;
     transactions_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
     type_ = 0;
+    targetAccount_ = "";
   }
 
   @java.lang.Override
@@ -68,6 +69,10 @@ private static final long serialVersionUID = 0L;
      * <code>INTEREST = 3;</code>
      */
     INTEREST(3),
+    /**
+     * <code>TRANSFER = 4;</code>
+     */
+    TRANSFER(4),
     UNRECOGNIZED(-1),
     ;
 
@@ -87,6 +92,10 @@ private static final long serialVersionUID = 0L;
      * <code>INTEREST = 3;</code>
      */
     public static final int INTEREST_VALUE = 3;
+    /**
+     * <code>TRANSFER = 4;</code>
+     */
+    public static final int TRANSFER_VALUE = 4;
 
 
     public final int getNumber() {
@@ -117,6 +126,7 @@ private static final long serialVersionUID = 0L;
         case 1: return DEPOSIT;
         case 2: return REMOVAL;
         case 3: return INTEREST;
+        case 4: return TRANSFER;
         default: return null;
       }
     }
@@ -579,6 +589,53 @@ private static final long serialVersionUID = 0L;
     return result == null ? name.abuchen.portfolio.model.proto.v1.PInvestmentPlan.Type.UNRECOGNIZED : result;
   }
 
+  public static final int TARGETACCOUNT_FIELD_NUMBER = 15;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object targetAccount_ = "";
+  /**
+   * <code>optional string targetAccount = 15;</code>
+   * @return Whether the targetAccount field is set.
+   */
+  @java.lang.Override
+  public boolean hasTargetAccount() {
+    return ((bitField0_ & 0x00000010) != 0);
+  }
+  /**
+   * <code>optional string targetAccount = 15;</code>
+   * @return The targetAccount.
+   */
+  @java.lang.Override
+  public java.lang.String getTargetAccount() {
+    java.lang.Object ref = targetAccount_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      targetAccount_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>optional string targetAccount = 15;</code>
+   * @return The bytes for targetAccount.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getTargetAccountBytes() {
+    java.lang.Object ref = targetAccount_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      targetAccount_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -634,6 +691,9 @@ private static final long serialVersionUID = 0L;
     }
     if (type_ != name.abuchen.portfolio.model.proto.v1.PInvestmentPlan.Type.PURCHASE_OR_DELIVERY.getNumber()) {
       output.writeEnum(14, type_);
+    }
+    if (((bitField0_ & 0x00000010) != 0)) {
+      com.google.protobuf.GeneratedMessageV3.writeString(output, 15, targetAccount_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -699,6 +759,9 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeEnumSize(14, type_);
     }
+    if (((bitField0_ & 0x00000010) != 0)) {
+      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(15, targetAccount_);
+    }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -753,6 +816,11 @@ private static final long serialVersionUID = 0L;
     if (getTaxes()
         != other.getTaxes()) return false;
     if (type_ != other.type_) return false;
+    if (hasTargetAccount() != other.hasTargetAccount()) return false;
+    if (hasTargetAccount()) {
+      if (!getTargetAccount()
+          .equals(other.getTargetAccount())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -809,6 +877,10 @@ private static final long serialVersionUID = 0L;
         getTaxes());
     hash = (37 * hash) + TYPE_FIELD_NUMBER;
     hash = (53 * hash) + type_;
+    if (hasTargetAccount()) {
+      hash = (37 * hash) + TARGETACCOUNT_FIELD_NUMBER;
+      hash = (53 * hash) + getTargetAccount().hashCode();
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -959,6 +1031,7 @@ private static final long serialVersionUID = 0L;
           com.google.protobuf.LazyStringArrayList.emptyList();
       taxes_ = 0L;
       type_ = 0;
+      targetAccount_ = "";
       return this;
     }
 
@@ -1049,6 +1122,10 @@ private static final long serialVersionUID = 0L;
       }
       if (((from_bitField0_ & 0x00002000) != 0)) {
         result.type_ = type_;
+      }
+      if (((from_bitField0_ & 0x00004000) != 0)) {
+        result.targetAccount_ = targetAccount_;
+        to_bitField0_ |= 0x00000010;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -1146,6 +1223,11 @@ private static final long serialVersionUID = 0L;
       }
       if (other.type_ != 0) {
         setTypeValue(other.getTypeValue());
+      }
+      if (other.hasTargetAccount()) {
+        targetAccount_ = other.targetAccount_;
+        bitField0_ |= 0x00004000;
+        onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -1252,6 +1334,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00002000;
               break;
             } // case 112
+            case 122: {
+              targetAccount_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00004000;
+              break;
+            } // case 122
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2285,6 +2372,85 @@ private static final long serialVersionUID = 0L;
     public Builder clearType() {
       bitField0_ = (bitField0_ & ~0x00002000);
       type_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object targetAccount_ = "";
+    /**
+     * <code>optional string targetAccount = 15;</code>
+     * @return Whether the targetAccount field is set.
+     */
+    public boolean hasTargetAccount() {
+      return ((bitField0_ & 0x00004000) != 0);
+    }
+    /**
+     * <code>optional string targetAccount = 15;</code>
+     * @return The targetAccount.
+     */
+    public java.lang.String getTargetAccount() {
+      java.lang.Object ref = targetAccount_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        targetAccount_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>optional string targetAccount = 15;</code>
+     * @return The bytes for targetAccount.
+     */
+    public com.google.protobuf.ByteString
+        getTargetAccountBytes() {
+      java.lang.Object ref = targetAccount_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        targetAccount_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>optional string targetAccount = 15;</code>
+     * @param value The targetAccount to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTargetAccount(
+        java.lang.String value) {
+      if (value == null) { throw new NullPointerException(); }
+      targetAccount_ = value;
+      bitField0_ |= 0x00004000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional string targetAccount = 15;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTargetAccount() {
+      targetAccount_ = getDefaultInstance().getTargetAccount();
+      bitField0_ = (bitField0_ & ~0x00004000);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional string targetAccount = 15;</code>
+     * @param value The bytes for targetAccount to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTargetAccountBytes(
+        com.google.protobuf.ByteString value) {
+      if (value == null) { throw new NullPointerException(); }
+      checkByteStringIsUtf8(value);
+      targetAccount_ = value;
+      bitField0_ |= 0x00004000;
       onChanged();
       return this;
     }

@@ -198,4 +198,21 @@ public interface PInvestmentPlanOrBuilder extends
    * @return The type.
    */
   name.abuchen.portfolio.model.proto.v1.PInvestmentPlan.Type getType();
+
+  /**
+   * <code>optional string targetAccount = 15;</code>
+   * @return Whether the targetAccount field is set.
+   */
+  boolean hasTargetAccount();
+  /**
+   * <code>optional string targetAccount = 15;</code>
+   * @return The targetAccount.
+   */
+  java.lang.String getTargetAccount();
+  /**
+   * <code>optional string targetAccount = 15;</code>
+   * @return The bytes for targetAccount.
+   */
+  com.google.protobuf.ByteString
+      getTargetAccountBytes();
 }
