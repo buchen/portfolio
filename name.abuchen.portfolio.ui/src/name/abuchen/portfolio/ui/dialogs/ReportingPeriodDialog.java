@@ -72,7 +72,17 @@ public class ReportingPeriodDialog extends Dialog
     public ReportingPeriodDialog(Shell parentShell, ReportingPeriod template)
     {
         super(parentShell);
-        this.template = template != null ? template : new ReportingPeriod.LastX(1, 0);
+        this.template = template != null && canPresetFrom(template) ? template : new ReportingPeriod.LastX(1, 0);
+    }
+
+    /**
+     * Returns false for periods the dialog has no option for (in the past, in
+     * the future). They can be used by dashboard widgets and could be restored
+     * from a file, but they cannot preset the dialog.
+     */
+    private static boolean canPresetFrom(ReportingPeriod template)
+    {
+        return !(template instanceof ReportingPeriod.Past) && !(template instanceof ReportingPeriod.Future);
     }
 
     @Override
