@@ -10621,6 +10621,42 @@ public class TradeRepublicPDFExtractorTest
                         hasTaxes("EUR", 0.55), hasFees("EUR", 0.00))));
     }
 
+
+    @Test
+    public void testDividend_pt01()
+    {
+        var extractor = new TradeRepublicPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Dividend_pt01.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("NL0010273215"), hasWkn(null), hasTicker(null), //
+                        hasName("ASML"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check dividends transaction
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2026-11-04"), hasExDate("2026-10-26"), //
+                        hasShares(0.017686), //
+                        hasSource("Dividend_pt01.txt"), //
+                        hasNote(null), //
+                        hasAmount("EUR", 0.02), hasGrossValue("EUR", 0.03), //
+                        hasTaxes("EUR", 0.01), hasFees("EUR", 0.00))));
+    }
+
     @Test
     public void testDividendo01()
     {
@@ -11707,6 +11743,41 @@ public class TradeRepublicPDFExtractorTest
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
     }
 
+
+    @Test
+    public void testSavingsPlan_pt01()
+    {
+        var extractor = new TradeRepublicPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "SavingsPlan_pt01.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(1L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("IE00BK5BQT80"), hasWkn(null), hasTicker(null), //
+                        hasName("FTSE All-World USD (Acc)"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-11-02"), hasShares(1.766573), //
+                        hasSource("SavingsPlan_pt01.txt"), //
+                        hasNote("Plano de poupança: ntF0-4T83 | Execução: TI13-846r"), //
+                        hasAmount("EUR", 300.00), hasGrossValue("EUR", 300.00), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+    }
+
     @Test
     public void testFusion01()
     {
@@ -12702,6 +12773,35 @@ public class TradeRepublicPDFExtractorTest
                         hasNote(null), //
                         hasAmount("EUR", 7.10 + 11.56), hasGrossValue("EUR", 7.10 + 11.56), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+    }
+
+
+    @Test
+    public void testInterestInvoice_pt01()
+    {
+        var extractor = new TradeRepublicPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "InterestInvoice_pt01.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(0L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(1));
+        new AssertImportActions().check(results, "EUR");
+
+        // check interest transaction
+        assertThat(results, hasItem(interest( //
+                        hasDate("2026-11-01"), //
+                        hasSource("InterestInvoice_pt01.txt"), //
+                        hasNote(null), //
+                        hasAmount("EUR", 1.20), hasGrossValue("EUR", 1.66), //
+                        hasTaxes("EUR", 0.46), hasFees("EUR", 0.00))));
     }
 
     @Test

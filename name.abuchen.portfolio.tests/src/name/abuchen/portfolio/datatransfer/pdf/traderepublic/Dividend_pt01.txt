@@ -1,0 +1,37 @@
+PDFBox Version: 3.0.8
+Portfolio Performance Version: 0.90.0
+System: macosx | aarch64 | 21.0.5+11-LTS | Azul Systems, Inc.
+-----------------------------------------
+TRADE REPUBLIC BANK GMBH, SUCURSAL EM PORTUGAL  AV. DA REPÚBLICA 50, 1050-196 LISBOA, PORTUGAL
+zXAMi wSdpLS AddYCe
+DATA 04.11.2026
+uxL 1 xY kOCho 89
+CONTA DE TÍTULOS 9902765746
+0856-913 fZmmJVKX
+DIVIDENDO EM DINHEIRO
+RESUMO
+Dividendo em dinheiro com Ex-Date 26.10.2026
+POSIÇÃO QUANTIDADE RENDIMENTO MONTANTE
+ASML 0.03 EUR
+0.017686 Uni. 1.88 EUR
+NL0010273215
+TOTAL 0.03 EUR
+FATURA
+POSIÇÃO MONTANTE
+Subtotal 0.03 EUR
+Imposto retido na fonte em Portugal -0.01 EUR
+TOTAL 0.02 EUR
+REGISTO
+CONTA DE LIQUIDAÇÃO DATA DE PAGAMENTO MONTANTE
+ye42473010697333789695701 04.11.2026 0.02 EUR
+NL0010273215 em custódia coletiva na Alemanha
+Esta declaração é gerada automaticamente e, por conseguinte, não é assinada.
+Se não for indicado qualquer imposto sobre as vendas, trata-se de um serviço isento de impostos sobre as vendas, em conformidade 
+com o § 4 Nr. 8 UStG
+Trade Republic Bank GmbH, Sucursal em Portugal www.traderepublic.pt Sede da empresa: Trade Republic Bank GmbH Diretores
+Av. da República 50 VAT ID No. DE307510626 Brunnenstrasse 19-21, 10119 Berlin, Germany Andreas Torner
+1050-196 Lisboa AG Charlottenburg, HRB 244347 B Gernot Mittendorfer
+NIPC number: 980876311 Christian Hecker
+Thomas Pischke
+Pablo López Gil-Albarellos
+Página 1 de 1

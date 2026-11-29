@@ -63,6 +63,7 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
         final var type = new DocumentType("(WERTPAPIERABRECHNUNG" //
                         + "|WERTPAPIERABRECHNUNG SPARPLAN" //
                         + "|PIANO D.INVESTIMENTO" //
+                        + "|PLANO DE POUPANÇA PARA LIQUIDAÇÃO DE TÍTULOS" //
                         + "|WERTPAPIERABRECHNUNG ROUND UP" //
                         + "|WERTPAPIERABRECHNUNG SAVEBACK" //
                         + "|SECURITIES SETTLEMENT SAVINGS PLAN" //
@@ -257,7 +258,7 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                         // @formatter:on
                                         section -> section //
                                                         .attributes("name", "currency", "isin", "nameContinued") //
-                                                        .match("^(?<name>.*) [\\.,\\d]+ (Stk\\.|titre\\(s\\)|Pcs\\.|Pz\\.|t.t\\.) [\\.,\\d]+ (?<currency>[A-Z]{3}) [\\.,\\d\\s]+ [A-Z]{3}$") //
+                                                        .match("^(?<name>.*) [\\.,\\d]+ (Stk\\.|titre\\(s\\)|Pcs\\.|Pz\\.|t.t\\.|Uni\\.) [\\.,\\d]+ (?<currency>[A-Z]{3}) [\\.,\\d\\s]+ [A-Z]{3}$") //
                                                         .match("^(?<nameContinued>.*) [\\w]{4} [\\w]{3,4} [\\.,\\d]+$") //
                                                         .match("^(ISIN[\\s]*:[\\s]*)?(?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
                                                         .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
@@ -272,7 +273,7 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                         // @formatter:on
                                         section -> section //
                                                         .attributes("name", "currency", "isin", "nameContinued") //
-                                                        .match("^(?<name>.*) [\\.,\\d]+ (Stk\\.|titre\\(s\\)|Pcs\\.|Pz\\.|t.t\\.) [\\.,\\d]+ (?<currency>[A-Z]{3}) [\\.,\\d\\s]+ [A-Z]{3}$") //
+                                                        .match("^(?<name>.*) [\\.,\\d]+ (Stk\\.|titre\\(s\\)|Pcs\\.|Pz\\.|t.t\\.|Uni\\.) [\\.,\\d]+ (?<currency>[A-Z]{3}) [\\.,\\d\\s]+ [A-Z]{3}$") //
                                                         .match("^(?<nameContinued>.*)$") //
                                                         .match("^(ISIN[\\s]*:[\\s]*)?(?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
                                                         .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
@@ -282,7 +283,7 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                         // @formatter:on
                                         section -> section //
                                                         .attributes("name", "currency", "isin") //
-                                                        .match("^(?<name>.*) [\\.,\\d]+ (Stk\\.|titre\\(s\\)|Pcs\\.|Pz\\.|t.t\\.) [\\.,\\d]+ (?<currency>[A-Z]{3}) [\\.,\\d\\s]+ [A-Z]{3}$") //
+                                                        .match("^(?<name>.*) [\\.,\\d]+ (Stk\\.|titre\\(s\\)|Pcs\\.|Pz\\.|t.t\\.|Uni\\.) [\\.,\\d]+ (?<currency>[A-Z]{3}) [\\.,\\d\\s]+ [A-Z]{3}$") //
                                                         .match("^(ISIN[\\s]*:[\\s]*)?(?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
                                                         .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
                                         // @formatter:off
@@ -291,7 +292,7 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                         // @formatter:on
                                         section -> section //
                                                         .attributes("name", "currency", "isin") //
-                                                        .match("^(?<name>.*) [\\.,\\d]+ (Stk\\.|titre\\(s\\)|Pcs\\.|Pz\\.|t.t\\.) [\\.,\\d]+ (?<currency>[A-Z]{3})$") //
+                                                        .match("^(?<name>.*) [\\.,\\d]+ (Stk\\.|titre\\(s\\)|Pcs\\.|Pz\\.|t.t\\.|Uni\\.) [\\.,\\d]+ (?<currency>[A-Z]{3})$") //
                                                         .match("^(ISIN[\\s]*:[\\s]*)?(?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
                                                         .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
                                         // @formatter:off
@@ -325,11 +326,12 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                         // Tencent Holdings Ltd. 0,3773 titre(s) 53,00 EUR 20,00 EUR
                                         // zjBAM Corp. 125 Pz. 29,75 EUR 3.718,75 EUR
                                         // Vonovia SE 0,781379 tít. 24,06 EUR 18,80 EUR
+                                        // FTSE All-World USD (Acc) 1,766573 Uni. 169,8203 EUR 300,00 EUR
                                         // Lev MSCI USA EUR (Acc) 200 Stk. 26 EUR
                                         // @formatter:on
                                         section -> section //
                                                         .attributes("shares", "sample") //
-                                                        .match("^.* (?<shares>[\\.,\\d]+) (Stk\\.|titre\\(s\\)|Pz\\.|t.t\\.) (.*? )?(?<sample>[\\d]{1,3}([\\s][\\d]{3})+([\\.,][\\d]+)?|[\\.,'\\d]+) [A-Z]{3}$") //
+                                                        .match("^.* (?<shares>[\\.,\\d]+) (Stk\\.|titre\\(s\\)|Pz\\.|t.t\\.|Uni\\.) (.*? )?(?<sample>[\\d]{1,3}([\\s][\\d]{3})+([\\.,][\\d]+)?|[\\.,'\\d]+) [A-Z]{3}$") //
                                                         .assign((t, v) -> {
                                                             // use the monetary amount to detect the format for the shares
                                                             var locale = ExtractorUtils.guessNumberLocale(v.get("sample"), Locale.GERMANY);
@@ -438,12 +440,14 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                         // Saveback execution on 02.05.2024 on the Lang & Schwarz Exchange.
                                         // Ejecución del plan de inversión el día 02.05.2024 en Lang & Schwarz Exchange.
                                         // Kindergeld-Ausführung am 04.08.2025 an der Lang und Schwarz Exchange.
+                                        // Execução do plano de poupança em 02.11.2026 no Lang und Schwarz Exchange.
                                         // @formatter:on
                                         section -> section //
                                                         .attributes("date") //
                                                         .match("^(Sparplanausf.hrung"
                                                                         + "|Kindergeld\\-Ausf.hrung"
                                                                         + "|Ejecuci.n del plan de inversi.n"
+                                                                        + "|Execução do plano de poupança"
                                                                         + "|(Savings plan|Saveback) execution) .* "
                                                                         + "(?<date>([\\d]{2}\\.[\\d]{2}\\.[\\d]{4}"
                                                                         + "|[\\d]{4}\\-[\\d]{2}\\-[\\d]{2})) .*$") //
@@ -776,7 +780,14 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                         section -> section //
                                                         .attributes("note") //
                                                         .match("^.*PROGRAMM. (?<note>.*\\-.*)$") //
-                                                        .assign((t, v) -> t.setNote("Programmé : " + trim(v.get("note")))))
+                                                        .assign((t, v) -> t.setNote("Programmé : " + trim(v.get("note")))),
+                                        // @formatter:off
+                                        // 0856-913 fZmmJVKX PLANO DE POUPANÇA ntF0-4T83
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("note") //
+                                                        .match("^.*PLANO DE POUPANÇA (?<note>.*\\-.*)$") //
+                                                        .assign((t, v) -> t.setNote("Plano de poupança: " + trim(v.get("note")))))
 
                         .optionalOneOf( //
                                         // @formatter:off
@@ -842,7 +853,14 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                         section -> section //
                                                         .attributes("note") //
                                                         .match("^.*AUSF.HRUNG (?<note>.*\\-.*)$") //
-                                                        .assign((t, v) -> t.setNote(concatenate(t.getNote(), v.get("note"), " | Ausführung: "))))
+                                                        .assign((t, v) -> t.setNote(concatenate(t.getNote(), v.get("note"), " | Ausführung: "))),
+                                        // @formatter:off
+                                        // uxL 1 xY kOCho 89 EXECUÇÃO TI13-846r
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("note") //
+                                                        .match("^.*EXECUÇÃO (?<note>.*\\-.*)$") //
+                                                        .assign((t, v) -> t.setNote(concatenate(t.getNote(), v.get("note"), " | Execução: "))))
 
                         // @formatter:off
                         // Stückzinsen -75,25 EUR
@@ -1288,7 +1306,8 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
     private static final String BLOCK_ENDSWITH = "^(Diese Abrechnung wird maschinell erstellt und daher nicht unterschrieben\\." //
                     + "|Ce document est .*"
                     + "|Questo regolamento viene creato automaticamente e quindi non . firmato\\."
-                    + "|This statement is generated automatically and therefore not signed\\.)$";
+                    + "|This statement is generated automatically and therefore not signed\\."
+                    + "|Esta declaração é gerada automaticamente e, por conseguinte, não é assinada\\.)$";
 
     private void addDividendTransaction()
     {
@@ -1451,12 +1470,18 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                         // NVIDIA 0.04 USD
                                         // 4.171585 unit. 0.01 USD
                                         // US67066G1040
+                                        //
+                                        // POSIÇÃO QUANTIDADE RENDIMENTO MONTANTE
+                                        // ASML 0.03 EUR
+                                        // 0.017686 Uni. 1.88 EUR
+                                        // NL0010273215
                                         // @formatter:on
                                         section -> section //
                                                         .attributes("name", "isin", "currency") //
-                                                        .find("POSITION (QUANTITY|QUANTIT.) (YIELD|TAUX) (AMOUNT|MONTANT)") //
+                                                        .find("(POSITION (QUANTITY|QUANTIT.) (YIELD|TAUX) (AMOUNT|MONTANT)" //
+                                                                        + "|POSIÇÃO QUANTIDADE RENDIMENTO MONTANTE)") //
                                                         .match("^(?<name>.*) [\\.,\\d]+ [A-Z]{3}$") //
-                                                        .match("^[\\.,\\d]+ (Pcs|unit)\\. [\\.,\\d]+ (?<currency>[A-Z]{3})$") //
+                                                        .match("^[\\.,\\d]+ (Pcs|unit|Uni)\\. [\\.,\\d]+ (?<currency>[A-Z]{3})$") //
                                                         .match("^(?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
                                                         .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
                                         // @formatter:off
@@ -1516,10 +1541,11 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                                         .assign((t, v) -> t.setShares(asShares(v.get("shares"), "en", "US"))),
                                         // @formatter:off
                                         // 4.171585 unit. 0.01 USD
+                                        // 0.017686 Uni. 1.88 EUR
                                         // @formatter:on
                                         section -> section //
                                                         .attributes("shares") //
-                                                        .match("^(?<shares>[\\.,\\d]+) (Pcs|unit)\\. [\\.,\\d]+ [A-Z]{3}$") //
+                                                        .match("^(?<shares>[\\.,\\d]+) (Pcs|unit|Uni)\\. [\\.,\\d]+ [A-Z]{3}$") //
                                                         .assign((t, v) -> t.setShares(asShares(v.get("shares"), "en", "US"))),
                                         // @formatter:off
                                         // 32.000000 Stücke 0.01 USD
@@ -1577,10 +1603,11 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                         // Ausschüttung mit dem Ex-Tag 12.09.2019.
                                         // Dividende mit Ex-Datum22.05.2024.
                                         // Dividende mit Ex-Datum 22.05.2024.
+                                        // Dividendo em dinheiro com Ex-Date 26.10.2026
                                         // @formatter:on
                                         section -> section //
                                                         .attributes("exDate") //
-                                                        .match("^.* (ex-tag|Ex-Tag|Ex-Date|l'ex-tag|Ex-Datum)[\\s]*(?<exDate>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4})\\.$") //
+                                                        .match("^.* (ex-tag|Ex-Tag|Ex-Date|l'ex-tag|Ex-Datum)[\\s]*(?<exDate>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4})(\\.)?$") //
                                                         .assign((t, v) -> t.setExDate(asDate(v.get("exDate")))),
 
                                         // @formatter:off
@@ -3985,14 +4012,15 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                         + "|RESOCONTO INTERESSI MATURATI" //
                         + "|INTEREST INVOICE" //
                         + "|RAPPORT D.INT.R.TS" //
-                        + "|INFORME DE INTERESES)", //
+                        + "|INFORME DE INTERESES" //
+                        + "|FATURA \\- JUROS)", //
                         "Besteuerungsgrundlage");
 
         this.addDocumentTyp(type);
 
         var pdfTransaction = new Transaction<AccountTransaction>();
 
-        var firstRelevantLine = new Block("^(.BERSICHT|OVERVIEW|SYNTH.SE|PANORAMICA|RESUMEN)$");
+        var firstRelevantLine = new Block("^(.BERSICHT|OVERVIEW|SYNTH.SE|PANORAMICA|RESUMEN|VISÃO GERAL)$");
         type.addBlock(firstRelevantLine);
         firstRelevantLine.set(pdfTransaction);
 
@@ -4404,7 +4432,7 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                         // @formatter:on
                                         section -> section //
                                                         .attributes("name", "currency", "isin", "nameContinued") //
-                                                        .match("^(?<name>.*) [\\.,\\d]+ (Stk\\.|titre\\(s\\)|Pcs\\.|Pz\\.|t.t\\.) [\\.,\\d]+ (?<currency>[A-Z]{3}) [\\.,\\d\\s]+ [A-Z]{3}$") //
+                                                        .match("^(?<name>.*) [\\.,\\d]+ (Stk\\.|titre\\(s\\)|Pcs\\.|Pz\\.|t.t\\.|Uni\\.) [\\.,\\d]+ (?<currency>[A-Z]{3}) [\\.,\\d\\s]+ [A-Z]{3}$") //
                                                         .match("^(?<nameContinued>.*) [\\w]{4} [\\w]{3,4} [\\.,\\d]+$") //
                                                         .match("^(ISIN[\\s]*:[\\s]*)?(?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
                                                         .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
@@ -4419,7 +4447,7 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                         // @formatter:on
                                         section -> section //
                                                         .attributes("name", "currency", "isin", "nameContinued") //
-                                                        .match("^(?<name>.*) [\\.,\\d]+ (Stk\\.|titre\\(s\\)|Pcs\\.|Pz\\.|t.t\\.) [\\.,\\d]+ (?<currency>[A-Z]{3}) [\\.,\\d\\s]+ [A-Z]{3}$") //
+                                                        .match("^(?<name>.*) [\\.,\\d]+ (Stk\\.|titre\\(s\\)|Pcs\\.|Pz\\.|t.t\\.|Uni\\.) [\\.,\\d]+ (?<currency>[A-Z]{3}) [\\.,\\d\\s]+ [A-Z]{3}$") //
                                                         .match("^(?<nameContinued>.*)$") //
                                                         .match("^(ISIN[\\s]*:[\\s]*)?(?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
                                                         .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
@@ -4429,7 +4457,7 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                         // @formatter:on
                                         section -> section //
                                                         .attributes("name", "currency", "isin") //
-                                                        .match("^(?<name>.*) [\\.,\\d]+ (Stk\\.|titre\\(s\\)|Pcs\\.|Pz\\.|t.t\\.) [\\.,\\d]+ (?<currency>[A-Z]{3}) [\\.,\\d\\s]+ [A-Z]{3}$") //
+                                                        .match("^(?<name>.*) [\\.,\\d]+ (Stk\\.|titre\\(s\\)|Pcs\\.|Pz\\.|t.t\\.|Uni\\.) [\\.,\\d]+ (?<currency>[A-Z]{3}) [\\.,\\d\\s]+ [A-Z]{3}$") //
                                                         .match("^(ISIN[\\s]*:[\\s]*)?(?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
                                                         .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
                                         // @formatter:off
@@ -4438,7 +4466,7 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                         // @formatter:on
                                         section -> section //
                                                         .attributes("name", "currency", "isin") //
-                                                        .match("^(?<name>.*) [\\.,\\d]+ (Stk\\.|titre\\(s\\)|Pcs\\.|Pz\\.|t.t\\.) [\\.,\\d]+ (?<currency>[A-Z]{3})$") //
+                                                        .match("^(?<name>.*) [\\.,\\d]+ (Stk\\.|titre\\(s\\)|Pcs\\.|Pz\\.|t.t\\.|Uni\\.) [\\.,\\d]+ (?<currency>[A-Z]{3})$") //
                                                         .match("^(ISIN[\\s]*:[\\s]*)?(?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
                                                         .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
                                         // @formatter:off
@@ -4475,7 +4503,7 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                         // @formatter:on
                                         section -> section //
                                                         .attributes("shares", "sample") //
-                                                        .match("^.* (?<shares>[\\.,\\d]+) (Stk\\.|titre\\(s\\)|Pz\\.|t.t\\.) (.*? )?(?<sample>[\\d]{1,3}([\\s][\\d]{3})+([\\.,][\\d]+)?|[\\.,'\\d]+) [A-Z]{3}$") //
+                                                        .match("^.* (?<shares>[\\.,\\d]+) (Stk\\.|titre\\(s\\)|Pz\\.|t.t\\.|Uni\\.) (.*? )?(?<sample>[\\d]{1,3}([\\s][\\d]{3})+([\\.,][\\d]+)?|[\\.,'\\d]+) [A-Z]{3}$") //
                                                         .assign((t, v) -> {
                                                             // use the monetary amount to detect the format for the shares
                                                             var locale = ExtractorUtils.guessNumberLocale(v.get("sample"), Locale.GERMANY);
@@ -4583,12 +4611,14 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                         // Saveback execution on 02.05.2024 on the Lang & Schwarz Exchange.
                                         // Ejecución del plan de inversión el día 02.05.2024 en Lang & Schwarz Exchange.
                                         // Kindergeld-Ausführung am 04.08.2025 an der Lang und Schwarz Exchange.
+                                        // Execução do plano de poupança em 02.11.2026 no Lang und Schwarz Exchange.
                                         // @formatter:on
                                         section -> section //
                                                         .attributes("date") //
                                                         .match("^(Sparplanausf.hrung"
                                                                         + "|Kindergeld\\-Ausf.hrung"
                                                                         + "|Ejecuci.n del plan de inversi.n"
+                                                                        + "|Execução do plano de poupança"
                                                                         + "|(Savings plan|Saveback) execution) .* "
                                                                         + "(?<date>([\\d]{2}\\.[\\d]{2}\\.[\\d]{4}"
                                                                         + "|[\\d]{4}\\-[\\d]{2}\\-[\\d]{2})) .*$") //
@@ -4836,12 +4866,18 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                         // NVIDIA 0.04 USD
                                         // 4.171585 unit. 0.01 USD
                                         // US67066G1040
+                                        //
+                                        // POSIÇÃO QUANTIDADE RENDIMENTO MONTANTE
+                                        // ASML 0.03 EUR
+                                        // 0.017686 Uni. 1.88 EUR
+                                        // NL0010273215
                                         // @formatter:on
                                         section -> section //
                                                         .attributes("name", "isin", "currency") //
-                                                        .find("POSITION (QUANTITY|QUANTIT.) (YIELD|TAUX) (AMOUNT|MONTANT)") //
+                                                        .find("(POSITION (QUANTITY|QUANTIT.) (YIELD|TAUX) (AMOUNT|MONTANT)" //
+                                                                        + "|POSIÇÃO QUANTIDADE RENDIMENTO MONTANTE)") //
                                                         .match("^(?<name>.*) [\\.,\\d]+ [A-Z]{3}$") //
-                                                        .match("^[\\.,\\d]+ (Pcs|unit)\\. [\\.,\\d]+ (?<currency>[A-Z]{3})$") //
+                                                        .match("^[\\.,\\d]+ (Pcs|unit|Uni)\\. [\\.,\\d]+ (?<currency>[A-Z]{3})$") //
                                                         .match("^(?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
                                                         .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
                                         // @formatter:off
@@ -4902,10 +4938,11 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                                         .assign((t, v) -> t.setShares(asShares(v.get("shares"), "en", "US"))),
                                         // @formatter:off
                                         // 4.171585 unit. 0.01 USD
+                                        // 0.017686 Uni. 1.88 EUR
                                         // @formatter:on
                                         section -> section //
                                                         .attributes("shares") //
-                                                        .match("^(?<shares>[\\.,\\d]+) (Pcs|unit)\\. [\\.,\\d]+ [A-Z]{3}$") //
+                                                        .match("^(?<shares>[\\.,\\d]+) (Pcs|unit|Uni)\\. [\\.,\\d]+ [A-Z]{3}$") //
                                                         .assign((t, v) -> t.setShares(asShares(v.get("shares"), "en", "US"))),
                                         // @formatter:off
                                         // 32.000000 Stücke 0.01 USD
@@ -5187,6 +5224,20 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                         // @formatter:on
                         .section("tax", "currency").optional() //
                         .match("^Retenci.n IRPF (\\-)?(?<tax>[\\.,\\d]+) (?<currency>[A-Z]{3})$") //
+                        .assign((t, v) -> processTaxEntries(t, v, type))
+
+                        // @formatter:off
+                        // Imposto sobre juros -0,46 EUR
+                        // @formatter:on
+                        .section("tax", "currency").optional() //
+                        .match("^Imposto sobre juros (\\-)?(?<tax>[\\.,\\d]+) (?<currency>[A-Z]{3})$") //
+                        .assign((t, v) -> processTaxEntries(t, v, type))
+
+                        // @formatter:off
+                        // Imposto retido na fonte em Portugal -0.01 EUR
+                        // @formatter:on
+                        .section("tax", "currency").optional() //
+                        .match("^Imposto retido na fonte em Portugal (\\-)?(?<tax>[\\.,\\d]+) (?<currency>[A-Z]{3})$") //
                         .assign((t, v) -> processTaxEntries(t, v, type));
     }
 
