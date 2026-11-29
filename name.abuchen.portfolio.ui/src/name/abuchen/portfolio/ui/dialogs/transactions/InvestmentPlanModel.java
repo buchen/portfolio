@@ -18,7 +18,7 @@ public class InvestmentPlanModel extends AbstractModel
 {
     public enum Properties
     {
-        calculationStatus, name, security, securityCurrencyCode, portfolio, account, accountCurrencyCode, start, interval, amount, grossAmount, fees, taxes, transactionCurrencyCode, autoGenerate; // NOSONAR
+        calculationStatus, name, security, securityCurrencyCode, portfolio, account, accountCurrencyCode, targetAccount, targetAccountCurrencyCode, start, interval, amount, grossAmount, fees, taxes, transactionCurrencyCode, autoGenerate; // NOSONAR
     }
 
     public static final Account DELIVERY = new Account(Messages.InvestmentPlanOptionDelivery);
@@ -32,6 +32,7 @@ public class InvestmentPlanModel extends AbstractModel
     private Security security;
     private Portfolio portfolio;
     private Account account;
+    private Account targetAccount;
 
     private boolean autoGenerate;
 
@@ -104,7 +105,7 @@ public class InvestmentPlanModel extends AbstractModel
     private boolean isAccountPlan()
     {
         return planType == InvestmentPlan.Type.DEPOSIT || planType == InvestmentPlan.Type.REMOVAL
-                        || planType == InvestmentPlan.Type.INTEREST;
+                        || planType == InvestmentPlan.Type.INTEREST || planType == InvestmentPlan.Type.TRANSFER;
     }
 
     @Override
@@ -117,6 +118,8 @@ public class InvestmentPlanModel extends AbstractModel
             additionalText = ": " + Messages.InvestmentPlanTypeRemoval; //$NON-NLS-1$
         else if (planType == InvestmentPlan.Type.INTEREST)
             additionalText = ": " + Messages.InvestmentPlanTypeInterest; //$NON-NLS-1$
+        else if (planType == InvestmentPlan.Type.TRANSFER)
+            additionalText = ": " + Messages.InvestmentPlanTypeTransfer; //$NON-NLS-1$
         return (source != null ? Messages.InvestmentPlanTitleEditPlan : Messages.InvestmentPlanTitleNewPlan)
                         + additionalText;
     }
@@ -130,6 +133,8 @@ public class InvestmentPlanModel extends AbstractModel
             throw new UnsupportedOperationException(Messages.MsgMissingPortfolio);
         if (account == null)
             throw new UnsupportedOperationException(Messages.MsgMissingAccount);
+        if (targetAccount == null && planType == InvestmentPlan.Type.TRANSFER)
+            throw new UnsupportedOperationException(Messages.MsgAccountToMissing);
 
         InvestmentPlan plan = source;
 
@@ -144,6 +149,7 @@ public class InvestmentPlanModel extends AbstractModel
         plan.setSecurity(isAccountPlan() ? null : security);
         plan.setPortfolio(isAccountPlan() ? null : portfolio);
         plan.setAccount(account.equals(DELIVERY) ? null : account);
+        plan.setTargetAccount(planType == InvestmentPlan.Type.TRANSFER ? targetAccount : null);
         plan.setAutoGenerate(autoGenerate);
         plan.setStart(start);
         plan.setInterval(interval);
@@ -183,6 +189,7 @@ public class InvestmentPlanModel extends AbstractModel
             this.portfolio = null;
             this.security = null;
         }
+        this.targetAccount = plan.getTargetAccount();
         this.autoGenerate = plan.isAutoGenerate();
         this.start = plan.getStart();
         this.interval = plan.getInterval();
@@ -191,7 +198,7 @@ public class InvestmentPlanModel extends AbstractModel
         {
             case PURCHASE_OR_DELIVERY -> plan.getAmount() - plan.getFees() - plan.getTaxes();
             case INTEREST -> plan.getAmount() + plan.getTaxes();
-            case DEPOSIT, REMOVAL -> plan.getAmount();
+            case DEPOSIT, REMOVAL, TRANSFER -> plan.getAmount();
             default -> throw new IllegalArgumentException();
         };
         this.fees = plan.getFees();
@@ -208,6 +215,18 @@ public class InvestmentPlanModel extends AbstractModel
     {
         if ((account == null || portfolio == null) && planType == Type.PURCHASE_OR_DELIVERY)
             return ValidationStatus.error(MessageFormat.format(Messages.MsgDialogInputRequired, Messages.ColumnPeer));
+
+        if (planType == Type.TRANSFER)
+        {
+            if (targetAccount == null)
+                return ValidationStatus.error(Messages.MsgAccountToMissing);
+
+            if (targetAccount.equals(account))
+                return ValidationStatus.error(Messages.MsgAccountMustBeDifferent);
+
+            if (account != null && !account.getCurrencyCode().equals(targetAccount.getCurrencyCode()))
+                return ValidationStatus.error(Messages.MsgAccountsMustHaveSameCurrency);
+        }
 
         if (name == null || name.trim().length() == 0)
             return ValidationStatus.error(MessageFormat.format(Messages.MsgDialogInputRequired, Messages.ColumnName));
@@ -300,6 +319,21 @@ public class InvestmentPlanModel extends AbstractModel
                         this.calculationStatus = calculateStatus()); // NOSONAR
     }
 
+    public Account getTargetAccount()
+    {
+        return targetAccount;
+    }
+
+    public void setTargetAccount(Account targetAccount)
+    {
+        String oldTargetAccountCurrency = getTargetAccountCurrencyCode();
+        firePropertyChange(Properties.targetAccount.name(), this.targetAccount, this.targetAccount = targetAccount); // NOSONAR
+        firePropertyChange(Properties.targetAccountCurrencyCode.name(), oldTargetAccountCurrency,
+                        getTargetAccountCurrencyCode());
+        firePropertyChange(Properties.calculationStatus.name(), this.calculationStatus,
+                        this.calculationStatus = calculateStatus()); // NOSONAR
+    }
+
     public boolean isAutoGenerate()
     {
         return autoGenerate;
@@ -349,7 +383,7 @@ public class InvestmentPlanModel extends AbstractModel
         {
             case PURCHASE_OR_DELIVERY -> Math.abs(amount - fees - taxes);
             case INTEREST -> Math.abs(amount + taxes);
-            case DEPOSIT, REMOVAL -> Math.abs(amount);
+            case DEPOSIT, REMOVAL, TRANSFER -> Math.abs(amount);
             default -> throw new IllegalArgumentException();
         };
 
@@ -413,7 +447,7 @@ public class InvestmentPlanModel extends AbstractModel
         {
             case PURCHASE_OR_DELIVERY -> grossAmount + fees + taxes;
             case INTEREST -> Math.abs(grossAmount - taxes);
-            case DEPOSIT, REMOVAL -> grossAmount;
+            case DEPOSIT, REMOVAL, TRANSFER -> grossAmount;
             default -> throw new IllegalArgumentException();
         };
     }
@@ -426,6 +460,11 @@ public class InvestmentPlanModel extends AbstractModel
     public String getAccountCurrencyCode()
     {
         return account != null && !DELIVERY.equals(account) ? account.getCurrencyCode() : ""; //$NON-NLS-1$
+    }
+
+    public String getTargetAccountCurrencyCode()
+    {
+        return targetAccount != null ? targetAccount.getCurrencyCode() : ""; //$NON-NLS-1$
     }
 
     public String getReferenceAccountCurrencyCode()
