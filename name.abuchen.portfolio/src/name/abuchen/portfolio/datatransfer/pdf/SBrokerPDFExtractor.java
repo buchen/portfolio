@@ -74,8 +74,11 @@ public class SBrokerPDFExtractor extends AbstractPDFExtractor
                         .subject(() -> new BuySellEntry(PortfolioTransaction.Type.BUY))
 
                         // Is type --> "Verkauf" change from BUY to SELL
+                        // @formatter:off
+                        // Spitze Verkauf DEPOTUNTERBEZEICHNUNG=
+                        // @formatter:on
                         .section("type").optional()
-                        .match("^(Wertpapier Abrechnung )?(?<type>(Ausgabe Investmentfonds|Kauf|Verkauf)).*$")
+                        .match("^(Wertpapier Abrechnung |Spitze )?(?<type>(Ausgabe Investmentfonds|Kauf|Verkauf)).*$")
                         .assign((t, v) -> {
                             if ("Verkauf".equals(v.get("type")))
                                 t.setType(PortfolioTransaction.Type.SELL);
@@ -92,6 +95,18 @@ public class SBrokerPDFExtractor extends AbstractPDFExtractor
                                                         .find("Gattungsbezeichnung ISIN") //
                                                         .match("^(?<name>.*) (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
                                                         .match("^STK [\\.,\\d]+ (?<currency>[\\w]{3}) [\\.,\\d]+$") //
+                                                        .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
+                                        // @formatter:off
+                                        // Gattungsbezeichnung Fälligkeit näch. Zinstermin ISIN
+                                        // Uniper SE Inhaber-Teilrechte 04.10.2016 DE000UNSE0T2
+                                        // Nominal Kurs
+                                        // STK 0,700 EUR 10,5500
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("name", "isin", "currency") //
+                                                        .find("Gattungsbezeichnung Fälligkeit näch\\. Zinstermin ISIN") //
+                                                        .match("^(?<name>.*) [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
+                                                        .match("^STK [\\.,\\d]+ (?<currency>[A-Z]{3}) [\\.,\\d]+$") //
                                                         .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
                                         // @formatter:off
                                         // Nominale Wertpapierbezeichnung ISIN (WKN)
@@ -1749,6 +1764,18 @@ public class SBrokerPDFExtractor extends AbstractPDFExtractor
                                                         .find("Gattungsbezeichnung ISIN") //
                                                         .match("^(?<name>.*) (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
                                                         .match("^STK [\\.,\\d]+ (?<currency>[\\w]{3} [\\.,\\d]+)$") //
+                                                        .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
+                                        // @formatter:off
+                                        // Gattungsbezeichnung Fälligkeit näch. Zinstermin ISIN
+                                        // Uniper SE Inhaber-Teilrechte 04.10.2016 DE000UNSE0T2
+                                        // Nominal Kurs
+                                        // STK 0,700 EUR 10,5500
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("name", "isin", "currency") //
+                                                        .find("Gattungsbezeichnung Fälligkeit näch\\. Zinstermin ISIN") //
+                                                        .match("^(?<name>.*) [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
+                                                        .match("^STK [\\.,\\d]+ (?<currency>[A-Z]{3}) [\\.,\\d]+$") //
                                                         .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
                                         // @formatter:off
                                         // Nominale Wertpapierbezeichnung ISIN (WKN)
