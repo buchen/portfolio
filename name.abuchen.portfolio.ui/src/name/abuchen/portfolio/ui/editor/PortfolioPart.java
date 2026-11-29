@@ -549,20 +549,29 @@ public class PortfolioPart implements ClientInputListener
 
         clearEmbeddedBrowserArea();
 
-        disposeView();
-
+        // avoid painting a half-built view and remnants of the old one (#5585)
+        book.setRedraw(false);
         try
         {
-            createView(item.getViewClass(), parameter, item.hideInformationPane());
+            disposeView();
 
-            this.selectedItem = item;
+            try
+            {
+                createView(item.getViewClass(), parameter, item.hideInformationPane());
 
-            this.sidebar.select(item);
+                this.selectedItem = item;
+
+                this.sidebar.select(item);
+            }
+            catch (Exception e)
+            {
+                PortfolioPlugin.log(e);
+                createView(ExceptionView.class, e, true);
+            }
         }
-        catch (Exception e)
+        finally
         {
-            PortfolioPlugin.log(e);
-            createView(ExceptionView.class, e, true);
+            book.setRedraw(true);
         }
     }
 
