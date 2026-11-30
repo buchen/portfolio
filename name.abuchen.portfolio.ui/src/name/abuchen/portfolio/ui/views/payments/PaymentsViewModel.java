@@ -195,6 +195,8 @@ public class PaymentsViewModel
 
     private List<Line> expectedLines = new ArrayList<>();
     private Line expectedSum = new Line(null, false, 0);
+    private Map<InvestmentVehicle, Line> vehicle2expected = new HashMap<>();
+    private List<Line> expectedOnlyLines = new ArrayList<>();
 
     private Mode mode = Mode.ALL;
     private boolean useGrossValue = true;
@@ -365,6 +367,41 @@ public class PaymentsViewModel
     }
 
     /**
+     * Returns the expected, not yet booked payments of the given line in the
+     * months [from, to). For the sum line, it returns the sum of all expected
+     * payments, for the line of the consolidated retired securities the sum of
+     * their expected payments.
+     */
+    public long getExpectedValue(Line line, int from, int to)
+    {
+        if (!showsExpectedDividends())
+            return 0L;
+
+        if (line.getVehicle() != null)
+        {
+            Line expected = vehicle2expected.get(line.getVehicle());
+            return expected != null ? sumOf(expected, from, to) : 0L;
+        }
+
+        if (line.getConsolidatedRetired())
+        {
+            return expectedLines.stream() //
+                            .filter(l -> l.getVehicle().isRetired()) //
+                            .mapToLong(l -> sumOf(l, from, to)).sum();
+        }
+
+        return sumOf(expectedSum, from, to);
+    }
+
+    private static long sumOf(Line line, int from, int to)
+    {
+        long value = 0;
+        for (int index = from; index < to; index++)
+            value += line.getValueOrZero(index);
+        return value;
+    }
+
+    /**
      * Returns the last year with expected dividend payments or the year before
      * the start year if there are none.
      */
@@ -381,7 +418,16 @@ public class PaymentsViewModel
      */
     public static String getExpectedLabel(int year)
     {
-        return year + "*"; //$NON-NLS-1$
+        return getExpectedLabel(String.valueOf(year));
+    }
+
+    /**
+     * Returns the label of a period with expected payments, for example "Dec
+     * 26*".
+     */
+    public static String getExpectedLabel(String label)
+    {
+        return label + "*"; //$NON-NLS-1$
     }
 
     /**
@@ -393,6 +439,7 @@ public class PaymentsViewModel
         if (!hideTotalsAtTheTop)
             answer.add(new Line(sum, true));
         answer.addAll(lines);
+        answer.addAll(expectedOnlyLines);
         if (useConsolidateRetired)
             answer.add(sumRetired);
         if (!hideTotalsAtTheBottom)
@@ -651,6 +698,8 @@ public class PaymentsViewModel
     {
         this.expectedLines = new ArrayList<>();
         this.expectedSum = new Line(null, false, 0);
+        this.vehicle2expected = new HashMap<>();
+        this.expectedOnlyLines = new ArrayList<>();
 
         if (!showsExpectedDividends())
             return;
@@ -700,6 +749,18 @@ public class PaymentsViewModel
 
         this.expectedLines = new ArrayList<>(vehicle2line.values());
         this.expectedSum = total;
+        this.vehicle2expected = vehicle2line;
+
+        // securities with expected but without booked payments get an empty
+        // line so that the tables can show their expected payments
+        Set<InvestmentVehicle> booked = new HashSet<>();
+        lines.forEach(l -> booked.add(l.getVehicle()));
+        for (InvestmentVehicle vehicle : vehicle2line.keySet())
+        {
+            boolean isConsolidated = useConsolidateRetired && vehicle.isRetired();
+            if (!booked.contains(vehicle) && !isConsolidated)
+                expectedOnlyLines.add(new Line(vehicle, false, noOfmonths));
+        }
     }
 
     public void addUpdateListener(UpdateListener listener)

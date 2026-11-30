@@ -222,4 +222,82 @@ public class PaymentsViewModelExpectedDividendsTest
         assertThat(new Period("x", null, index + 1, index + 13).valueOf(expected), is(0L));
         assertThat(new Period("x", null, 0, 12).hasValue(line), is(false));
     }
+
+    @Test
+    public void testSecurityWithOnlyExpectedPaymentsGetsAnEmptyLine()
+    {
+        var other = new SecurityBuilder().addTo(client);
+        other.setName("Other");
+        new PortfolioBuilder(account).buy(other, TODAY.minusYears(2).toString(), Values.Share.factorize(5),
+                        Values.Amount.factorize(100)).addTo(client);
+        other.addEvent(new DividendEvent(TODAY.plusDays(5), TODAY.plusDays(20), eur(2), "test"));
+
+        bookDividend(TODAY.minusYears(1).withDayOfMonth(15), 7);
+        addEvent(TODAY.plusDays(5), TODAY.plusDays(20), eur(1));
+
+        configure(Mode.DIVIDENDS, true);
+
+        // booked lines are unchanged, the table lines contain the other
+        // security with an empty line
+        assertThat(model.getLines().size(), is(1));
+
+        var line = model.getAllLines().stream().filter(l -> l.getVehicle() == other).findFirst().orElseThrow();
+        assertThat(line.getSum(), is(0L));
+        assertThat(line.getNoOfMonths(), is(model.getNoOfMonths()));
+
+        int index = indexOf(TODAY.plusDays(20));
+        assertThat(model.getExpectedValue(line, index, index + 1), is(Values.Amount.factorize(10)));
+
+        var booked = model.getLines().get(0);
+        assertThat(model.getExpectedValue(booked, index, index + 1), is(Values.Amount.factorize(10)));
+        assertThat(model.getExpectedValue(booked, 0, index), is(0L));
+
+        // sum line and header copy of the sum line
+        assertThat(model.getExpectedValue(model.getSum(), 0, index + 1), is(Values.Amount.factorize(20)));
+        assertThat(model.getExpectedValue(new PaymentsViewModel.Line(model.getSum(), true), index, index + 1),
+                        is(Values.Amount.factorize(20)));
+    }
+
+    @Test
+    public void testNoEmptyLinesAndValuesIfExpectedDividendsAreNotIncluded()
+    {
+        addEvent(TODAY.plusDays(5), TODAY.plusDays(20), eur(1));
+
+        configure(Mode.DIVIDENDS, false);
+
+        assertThat(model.getAllLines().stream().anyMatch(l -> l.getVehicle() == security), is(false));
+        assertThat(model.getExpectedValue(model.getSum(), 0, 100), is(0L));
+    }
+
+    @Test
+    public void testExpectedPaymentsOfRetiredSecuritiesAreConsolidated()
+    {
+        security.setRetired(true);
+        addEvent(TODAY.plusDays(5), TODAY.plusDays(20), eur(1));
+
+        model.setIncludeExpectedDividends(true);
+        model.configure(TODAY.getYear() - 1, Mode.DIVIDENDS, true, true, CostMethod.FIFO);
+
+        assertThat(model.getAllLines().stream().anyMatch(l -> l.getVehicle() == security), is(false));
+        assertThat(model.getExpectedValue(model.getSumRetired(), 0, 100), is(Values.Amount.factorize(10)));
+        assertThat(model.getExpectedValue(model.getSum(), 0, 100), is(Values.Amount.factorize(10)));
+    }
+
+    @Test
+    public void testCellShowsBookedAndExpectedValues()
+    {
+        var line = new PaymentsViewModel.Line(security, false, 1);
+        var sum = new PaymentsViewModel.Line(null, false, 1);
+
+        // like before: no text for zero values of a security
+        assertThat(PaymentsMatrixCell.format(line, 0, 0), is(Values.Amount.formatNonZero(0L)));
+        assertThat(PaymentsMatrixCell.format(sum, 0, 0), is(Values.Amount.format(0L)));
+        assertThat(PaymentsMatrixCell.format(line, Values.Amount.factorize(84.84), 0),
+                        is(Values.Amount.format(Values.Amount.factorize(84.84))));
+        assertThat(PaymentsMatrixCell.format(line, 0, Values.Amount.factorize(9.3)),
+                        is(Values.Amount.format(Values.Amount.factorize(9.3)) + "*"));
+        assertThat(PaymentsMatrixCell.format(line, Values.Amount.factorize(84.84), Values.Amount.factorize(9.3)),
+                        is(Values.Amount.format(Values.Amount.factorize(84.84)) + " + "
+                                        + Values.Amount.format(Values.Amount.factorize(9.3)) + "*"));
+    }
 }

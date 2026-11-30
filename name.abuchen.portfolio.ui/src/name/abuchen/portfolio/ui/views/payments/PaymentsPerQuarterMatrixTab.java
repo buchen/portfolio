@@ -87,7 +87,8 @@ public class PaymentsPerQuarterMatrixTab extends PaymentsMatrixTab
             // The caption looks like "Q<quarter within the year> <year>"
             var columnCaption = String.format("Q%d %s", quarterWithinYear, formatter.format(date)); //$NON-NLS-1$
 
-            createQuarterColumn(records, layout, quarterBeginIndex, quarterEndIndex, columnCaption);
+            createQuarterColumn(records, layout, quarterBeginIndex, quarterEndIndex, quarter * MONTHS_IN_QUARTER,
+                            columnCaption);
 
             // Starting from here, we make sure to step into the next quarter
             quarterBeginIndex = Math.min(quarterBeginIndex + MONTHS_IN_QUARTER, nMonths);
@@ -100,6 +101,37 @@ public class PaymentsPerQuarterMatrixTab extends PaymentsMatrixTab
             }
         }
 
+        createExpectedQuarterColumns(records, layout);
+    }
+
+    /**
+     * Creates the columns of the quarters after the current quarter with
+     * expected payments.
+     */
+    private void createExpectedQuarterColumns(TableViewer records, TableColumnLayout layout)
+    {
+        if (!model.showsExpectedDividends())
+            return;
+
+        var expected = model.getExpectedSum();
+        var end = showOnlyFirstYear ? Math.min(12, expected.getNoOfMonths()) : expected.getNoOfMonths();
+
+        for (var quarter = getNoOfQuarters(model.getNoOfMonths()); quarter * MONTHS_IN_QUARTER < end; quarter++)
+        {
+            var begin = quarter * MONTHS_IN_QUARTER;
+            var value = 0L;
+            for (var index = begin; index < begin + MONTHS_IN_QUARTER; index++)
+                value += expected.getValueOrZero(index);
+
+            if (value == 0)
+                continue;
+
+            var year = model.getStartYear() + quarter / 4;
+            var columnCaption = PaymentsViewModel
+                            .getExpectedLabel(String.format("Q%d %d", (quarter % 4) + 1, year)); //$NON-NLS-1$
+
+            createQuarterColumn(records, layout, begin, begin, begin, columnCaption);
+        }
     }
 
     /**
@@ -109,12 +141,14 @@ public class PaymentsPerQuarterMatrixTab extends PaymentsMatrixTab
      * @param quarterBeginIndex
      *            The start index of the quarter
      * @param quarterEndIndex
-     *            The end index of the quarter
+     *            The end index of the quarter (of the booked payments)
+     * @param expectedBeginIndex
+     *            The start index of the full quarter for the expected payments
      * @param columnCaption
      *            The caption used for the column
      */
     private void createQuarterColumn(TableViewer records, TableColumnLayout layout, int quarterBeginIndex,
-                    int quarterEndIndex, String columnCaption)
+                    int quarterEndIndex, int expectedBeginIndex, String columnCaption)
     {
         ToLongFunction<PaymentsViewModel.Line> valueFunction = line -> {
             var value = 0L;
@@ -122,6 +156,9 @@ public class PaymentsPerQuarterMatrixTab extends PaymentsMatrixTab
                 value += line.getValue(i);
             return value;
         };
+
+        ToLongFunction<PaymentsViewModel.Line> expectedFunction = line -> model.getExpectedValue(line,
+                        expectedBeginIndex, expectedBeginIndex + MONTHS_IN_QUARTER);
 
         var column = new TableViewerColumn(records, SWT.RIGHT);
         // register layout data first: on GTK, configuring the column can trigger a layout
@@ -134,8 +171,8 @@ public class PaymentsPerQuarterMatrixTab extends PaymentsMatrixTab
             public String getText(Object element)
             {
                 var line = (PaymentsViewModel.Line) element;
-                var value = valueFunction.applyAsLong(line);
-                return line.getVehicle() != null ? Values.Amount.formatNonZero(value) : Values.Amount.format(value);
+                return PaymentsMatrixCell.format(line, valueFunction.applyAsLong(line),
+                                expectedFunction.applyAsLong(line));
             }
 
             @Override
@@ -153,8 +190,8 @@ public class PaymentsPerQuarterMatrixTab extends PaymentsMatrixTab
             }
         });
 
-        createSorter((l1, l2) -> Long.compare(valueFunction.applyAsLong(l1), valueFunction.applyAsLong(l2)))
-                        .attachTo(records, column);
+        createSorter((l1, l2) -> Long.compare(valueFunction.applyAsLong(l1) + expectedFunction.applyAsLong(l1),
+                        valueFunction.applyAsLong(l2) + expectedFunction.applyAsLong(l2))).attachTo(records, column);
     }
 
     private int getNoOfQuarters(int nMonths)

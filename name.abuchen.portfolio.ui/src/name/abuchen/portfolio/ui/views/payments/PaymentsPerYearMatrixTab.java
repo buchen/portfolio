@@ -49,6 +49,8 @@ public class PaymentsPerYearMatrixTab extends PaymentsMatrixTab
             date = date.plusYears(1);
         }
 
+        createExpectedYearColumns(records, layout, date);
+
         if (showAverageColumn)
         {
             createAveragePerYearColumn(records, layout);
@@ -66,6 +68,33 @@ public class PaymentsPerYearMatrixTab extends PaymentsMatrixTab
         setColumnOrder(1, 0);
     }
 
+    /**
+     * Creates the columns of the years after the current year with expected
+     * payments.
+     */
+    private void createExpectedYearColumns(TableViewer records, TableColumnLayout layout, LocalDate start)
+    {
+        if (!model.showsExpectedDividends())
+            return;
+
+        var expected = model.getExpectedSum();
+        var date = start;
+
+        // the first index after the years with booked payments
+        var first = ((model.getNoOfMonths() + 11) / 12) * 12;
+
+        for (var index = first; index < expected.getNoOfMonths(); index += 12)
+        {
+            var value = 0L;
+            for (var ii = index; ii < index + 12; ii++)
+                value += expected.getValueOrZero(ii);
+
+            if (value != 0)
+                createYearColumn(records, layout, date, index);
+            date = date.plusYears(1);
+        }
+    }
+
     private void createYearColumn(TableViewer records, TableColumnLayout layout, LocalDate start, int index)
     {
         ToLongFunction<PaymentsViewModel.Line> valueFunction = line -> {
@@ -75,19 +104,23 @@ public class PaymentsPerYearMatrixTab extends PaymentsMatrixTab
             return value;
         };
 
+        ToLongFunction<PaymentsViewModel.Line> expectedFunction = line -> model.getExpectedValue(line, index,
+                        index + 12);
+
         var column = new TableViewerColumn(records, SWT.RIGHT);
         // register layout data first: on GTK, configuring the column can trigger a layout
         layout.setColumnData(column.getColumn(), new ColumnPixelData(50));
 
-        column.getColumn().setText(formatter.format(start));
+        var label = formatter.format(start);
+        column.getColumn().setText(index < model.getNoOfMonths() ? label : PaymentsViewModel.getExpectedLabel(label));
         column.setLabelProvider(new ColumnLabelProvider()
         {
             @Override
             public String getText(Object element)
             {
                 var line = (PaymentsViewModel.Line) element;
-                var value = valueFunction.applyAsLong(line);
-                return line.getVehicle() != null ? Values.Amount.formatNonZero(value) : Values.Amount.format(value);
+                return PaymentsMatrixCell.format(line, valueFunction.applyAsLong(line),
+                                expectedFunction.applyAsLong(line));
             }
 
             @Override
@@ -105,8 +138,8 @@ public class PaymentsPerYearMatrixTab extends PaymentsMatrixTab
             }
         });
 
-        createSorter((l1, l2) -> Long.compare(valueFunction.applyAsLong(l1), valueFunction.applyAsLong(l2)))
-                        .attachTo(records, column);
+        createSorter((l1, l2) -> Long.compare(valueFunction.applyAsLong(l1) + expectedFunction.applyAsLong(l1),
+                        valueFunction.applyAsLong(l2) + expectedFunction.applyAsLong(l2))).attachTo(records, column);
     }
 
     protected void createAveragePerYearColumn(TableViewer records, TableColumnLayout layout)
