@@ -221,12 +221,28 @@ public class FutureDividendsCollector
         return portfolio.getReferenceAccount() != null && portfolio.getReferenceAccount() == booking.account();
     }
 
+    /**
+     * Returns the dividend events with ex-date and amount, i.e. those for
+     * which an expected payment can be calculated.
+     */
     private static List<DividendEvent> dividendEvents(Security security)
+    {
+        return datedDividendEvents(security).stream() //
+                        .filter(e -> e.getAmount() != null) //
+                        .toList();
+    }
+
+    /**
+     * Returns all dividend events with ex-date. Bookings are matched against
+     * all of them, also those without amount, so that a booking does not
+     * cover a neighboring event instead.
+     */
+    private static List<DividendEvent> datedDividendEvents(Security security)
     {
         return security.getEvents().stream() //
                         .filter(DividendEvent.class::isInstance) //
                         .map(DividendEvent.class::cast) //
-                        .filter(e -> e.getDate() != null && e.getAmount() != null) //
+                        .filter(e -> e.getDate() != null) //
                         .toList();
     }
 
@@ -260,7 +276,7 @@ public class FutureDividendsCollector
                 else
                 {
                     var events = eventsBySecurity.computeIfAbsent(security,
-                                    FutureDividendsCollector::dividendEvents);
+                                    FutureDividendsCollector::datedDividendEvents);
                     exDate = DividendEvent.findExDateByPaymentDate(t.getDateTime().toLocalDate(), events);
                 }
 

@@ -142,6 +142,24 @@ public class FutureDividendsCollectorTest
         assertThat(collect(), is(empty()));
     }
 
+    /**
+     * A booking without ex-date is matched to the event with the closest
+     * payment date, even if that event has no amount.
+     */
+    @Test
+    public void testBookingIsNotMatchedToNeighborOfEventWithoutAmount()
+    {
+        buy("2026-01-10", 10);
+        addEvent(security, "2026-11-20", "2026-11-25", null);
+        addEvent(security, "2026-11-23", "2026-11-28", eur(0.50));
+        bookDividend("2026-11-25", null);
+
+        var result = collect();
+
+        assertThat(result, hasSize(1));
+        assertThat(result.get(0).event().getDate(), is(LocalDate.of(2026, 11, 23)));
+    }
+
     @Test
     public void testBookingOfAnotherDividendDoesNotCount()
     {
