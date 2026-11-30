@@ -8,6 +8,7 @@ import static org.hamcrest.Matchers.is;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -18,6 +19,7 @@ import name.abuchen.portfolio.junit.SecurityBuilder;
 import name.abuchen.portfolio.model.Account;
 import name.abuchen.portfolio.model.AccountTransaction;
 import name.abuchen.portfolio.model.BuySellEntry;
+import name.abuchen.portfolio.model.Classification;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.Portfolio;
 import name.abuchen.portfolio.model.PortfolioTransaction;
@@ -27,6 +29,7 @@ import name.abuchen.portfolio.model.SecurityEvent.DividendEvent;
 import name.abuchen.portfolio.money.CurrencyUnit;
 import name.abuchen.portfolio.money.Money;
 import name.abuchen.portfolio.money.Values;
+import name.abuchen.portfolio.snapshot.filter.PortfolioClientFilter;
 
 @SuppressWarnings("nls")
 public class FutureDividendsCollectorTest
@@ -593,6 +596,55 @@ public class FutureDividendsCollectorTest
         addEvent(security, "2026-11-30", "2026-11-30", eur(0.50));
 
         assertThat(new FutureDividendsCollector(client, 0).collect(TODAY), is(empty()));
+    }
+
+    /**
+     * Two portfolios share the reference account; only the dividend of the
+     * second portfolio is booked. Filtered to the first portfolio, its
+     * dividend is still expected: the booking is matched against the whole
+     * client, not against the filtered one.
+     */
+    @Test
+    public void testFilterKeepsMatchingAgainstWholeClient()
+    {
+        var first = buy("2026-01-10", 10);
+        var second = buy("2026-02-10", 5);
+        addEvent(security, "2026-11-20", "2026-11-25", eur(0.50));
+        bookDividend(account, "2026-11-25", LocalDate.of(2026, 11, 20), 5);
+
+        var collector = new FutureDividendsCollector(client);
+
+        var result = collector.collect(TODAY, new PortfolioClientFilter(first).filter(client));
+        assertThat(result, hasSize(1));
+        assertThat(result.get(0).portfolio(), is(first));
+        assertThat(result.get(0).amount(), is(eur(5.00)));
+
+        assertThat(collector.collect(TODAY, new PortfolioClientFilter(second).filter(client)), is(empty()));
+    }
+
+    /**
+     * A weighted filter scales the shares; the booking of a dividend keeps
+     * its ex-date because it is matched against the whole client.
+     */
+    @Test
+    public void testWeightedFilterScalesSharesAndKeepsBookings()
+    {
+        var portfolio = buy("2026-01-10", 10);
+        addEvent(security, "2026-11-01", "2026-11-10", eur(0.50)); // booked late
+        addEvent(security, "2026-12-15", "2026-12-20", eur(0.50));
+        bookDividend(account, "2026-11-20", LocalDate.of(2026, 11, 1), 10);
+
+        var half = Classification.ONE_HUNDRED_PERCENT / 2;
+        var filtered = new PortfolioClientFilter(List.of(portfolio), List.of(account),
+                        Map.of(portfolio, half, account, half)).filter(client);
+
+        var result = new FutureDividendsCollector(client, 30).collect(TODAY, filtered);
+
+        assertThat(result, hasSize(1));
+        assertThat(result.get(0).event().getDate(), is(LocalDate.of(2026, 12, 15)));
+        assertThat(result.get(0).portfolio(), is(portfolio));
+        assertThat(result.get(0).shares(), is(shares(5)));
+        assertThat(result.get(0).amount(), is(eur(2.50)));
     }
 
     @Test(expected = IllegalArgumentException.class)

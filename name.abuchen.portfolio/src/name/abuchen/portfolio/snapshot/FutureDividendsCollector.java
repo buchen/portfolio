@@ -22,6 +22,7 @@ import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.model.SecurityEvent.DividendEvent;
 import name.abuchen.portfolio.money.Money;
 import name.abuchen.portfolio.money.Values;
+import name.abuchen.portfolio.snapshot.filter.ReadOnlyPortfolio;
 
 /**
  * Determines the dividend payments that are expected for the holdings of a
@@ -147,6 +148,60 @@ public class FutureDividendsCollector
         answer.sort(Comparator.comparing((ExpectedDividend d) -> relevantDate(d.event()))
                         .thenComparing(d -> d.security().getName(), Comparator.nullsLast(String::compareTo)));
 
+        return answer;
+    }
+
+    /**
+     * Returns the expected dividends for the portfolios of a filtered client
+     * (see {@link name.abuchen.portfolio.snapshot.filter.ClientFilter}).
+     * <p/>
+     * The booked transactions are matched against the whole client: a
+     * filtered client lacks the holdings of the portfolios left out (whose
+     * dividends may be booked on a shared reference account) and the copies of
+     * scaled transactions lack the ex-date. Only then the expected dividends
+     * are limited to the portfolios of the filtered client, with the shares
+     * held there (a weighted filter scales the shares).
+     *
+     * @param today
+     *            the reference date for the look-back period
+     * @param filteredClient
+     *            the client returned by the filter for the client of this
+     *            collector
+     */
+    public List<ExpectedDividend> collect(LocalDate today, Client filteredClient)
+    {
+        Map<Portfolio, List<Portfolio>> filteredPortfolios = new HashMap<>();
+        for (Portfolio portfolio : filteredClient.getPortfolios())
+            filteredPortfolios.computeIfAbsent(sourceOf(portfolio), p -> new ArrayList<>()).add(portfolio);
+
+        List<ExpectedDividend> answer = new ArrayList<>();
+
+        for (var expected : collect(today))
+        {
+            var portfolios = filteredPortfolios.get(expected.portfolio());
+            if (portfolios == null)
+                continue;
+
+            long shares = portfolios.stream() //
+                            .mapToLong(p -> sharesBefore(p, expected.security(), expected.event().getDate())) //
+                            .sum();
+            if (shares <= 0)
+                continue;
+
+            answer.add(shares == expected.shares() ? expected
+                            : new ExpectedDividend(expected.security(), expected.portfolio(), expected.account(),
+                                            expected.event(), shares,
+                                            grossAmount(shares, expected.event().getAmount())));
+        }
+
+        return answer;
+    }
+
+    private static Portfolio sourceOf(Portfolio portfolio)
+    {
+        var answer = portfolio;
+        while (answer instanceof ReadOnlyPortfolio readOnly)
+            answer = readOnly.getSource();
         return answer;
     }
 
