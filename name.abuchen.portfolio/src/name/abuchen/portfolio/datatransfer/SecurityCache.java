@@ -3,14 +3,15 @@ package name.abuchen.portfolio.datatransfer;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
-import java.util.function.BinaryOperator;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import name.abuchen.portfolio.Messages;
 import name.abuchen.portfolio.datatransfer.Extractor.Item;
@@ -34,33 +35,26 @@ public class SecurityCache
     {
         this.client = client;
 
-        BinaryOperator<Security> mergeFunction = (l, r) -> {
+        for (int ii = 0; ii < 4; ii++)
+        {
+            final int index = ii;
+            Map<String, Security> map = new HashMap<>();
+            client.getSecurities().stream() //
+                            .filter(s -> !isNullOrEmpty(getIndexedAttribute(index, s))) //
+                            .collect(Collectors.groupingBy(s -> getIndexedAttribute(index, s))) //
+                            .forEach((key, group) -> map.put(key, resolveUnique(group)));
+            this.localMaps.add(map);
+        }
+    }
 
-            if (l == DUPLICATE_SECURITY_MARKER)
-                return r.isRetired() ? DUPLICATE_SECURITY_MARKER : r;
-
-            if (r == DUPLICATE_SECURITY_MARKER)
-                return l.isRetired() ? DUPLICATE_SECURITY_MARKER : l;
-
-            if (l.isRetired() ^ r.isRetired())
-                return !l.isRetired() ? l : r;
-
-            return DUPLICATE_SECURITY_MARKER;
-        };
-
-        this.localMaps.add(client.getSecurities().stream().filter(s -> s.getIsin() != null && !s.getIsin().isEmpty())
-                        .collect(Collectors.toMap(Security::getIsin, s -> s, mergeFunction)));
-
-        this.localMaps.add(client.getSecurities().stream()
-                        .filter(s -> s.getTickerSymbol() != null && !s.getTickerSymbol().isEmpty())
-                        .collect(Collectors.toMap(Security::getTickerSymbolWithoutStockMarket, s -> s, mergeFunction)));
-
-        this.localMaps.add(client.getSecurities().stream().filter(s -> s.getWkn() != null && !s.getWkn().isEmpty())
-                        .collect(Collectors.toMap(Security::getWkn, s -> s, mergeFunction)));
-
-        this.localMaps.add(client.getSecurities().stream().filter(s -> s.getName() != null && !s.getName().isEmpty())
-                        .collect(Collectors.toMap(Security::getName, s -> s, mergeFunction)));
-
+    private static Security resolveUnique(List<Security> candidates)
+    {
+        var active = candidates.stream().filter(s -> !s.isRetired()).toList();
+        if (active.size() == 1)
+            return active.get(0);
+        if (active.isEmpty() && candidates.size() == 1)
+            return candidates.get(0);
+        return DUPLICATE_SECURITY_MARKER;
     }
 
     public Security lookup(String isin, String tickerSymbol, String wkn, String name,
@@ -74,13 +68,21 @@ public class SecurityCache
         for (int ii = 0; ii < 3; ii++)
         {
             String attribute = attributes.get(ii);
+            if (isNullOrEmpty(attribute))
+                continue;
 
             Security security = localMaps.get(ii).get(attribute);
             if (security != null && security != DUPLICATE_SECURITY_MARKER)
-                return security;
-
-            if (idOfAttributeWithDuplicateSecurities < 0 && security == DUPLICATE_SECURITY_MARKER)
+            {
+                if (matchesAttributes(ii, security, isin, wkn)
+                                && (idOfAttributeWithDuplicateSecurities != 0 || !isNullOrEmpty(security.getIsin())))
+                    return security;
+            }
+            else if (idOfAttributeWithDuplicateSecurities < 0 && security == DUPLICATE_SECURITY_MARKER
+                            && hasMatchingCandidate(ii, attribute, isin, wkn))
+            {
                 idOfAttributeWithDuplicateSecurities = ii;
+            }
         }
 
         // if we detect duplicate securities for one attribute, the error
@@ -99,7 +101,6 @@ public class SecurityCache
             return security;
 
         security = creationFunction.get();
-        created.add(security);
         security.setIsin(isin);
         security.setWkn(wkn);
         security.setTickerSymbol(tickerSymbol);
@@ -107,12 +108,71 @@ public class SecurityCache
 
         for (int ii = 0; ii < localMaps.size(); ii++)
         {
+            final int index = ii;
             String attribute = attributes.get(ii);
-            if (attribute != null)
-                localMaps.get(ii).put(attribute, security);
+            if (!isNullOrEmpty(attribute))
+                localMaps.get(ii).merge(attribute, security,
+                                (existing, added) -> mergeCreatedSecurity(index, attribute, existing, added));
         }
 
+        created.add(security);
+
         return security;
+    }
+
+    private Security mergeCreatedSecurity(int index, String attribute, Security existing, Security added)
+    {
+        if (existing == DUPLICATE_SECURITY_MARKER)
+            return !added.isRetired() && !hasActiveSecurity(index, attribute) ? added : DUPLICATE_SECURITY_MARKER;
+
+        if (existing.isRetired() ^ added.isRetired())
+            return !existing.isRetired() ? existing : added;
+
+        return DUPLICATE_SECURITY_MARKER;
+    }
+
+    private boolean matchesAttributes(int index, Security security, String isin, String wkn)
+    {
+        return switch (index)
+        {
+            case 1 -> !doNotMatchIfGiven(isin, security.getIsin()) && !doNotMatchIfGiven(wkn, security.getWkn());
+            case 2 -> !doNotMatchIfGiven(isin, security.getIsin());
+            default -> true;
+        };
+    }
+
+    private boolean hasMatchingCandidate(int index, String attribute, String isin, String wkn)
+    {
+        if (index == 0)
+            return true;
+
+        return allTrackedSecurities() //
+                        .filter(s -> attribute.equals(getIndexedAttribute(index, s))) //
+                        .anyMatch(s -> matchesAttributes(index, s, isin, wkn));
+    }
+
+    private boolean hasActiveSecurity(int index, String attribute)
+    {
+        return allTrackedSecurities() //
+                        .filter(s -> !s.isRetired()) //
+                        .anyMatch(s -> attribute.equals(getIndexedAttribute(index, s)));
+    }
+
+    private Stream<Security> allTrackedSecurities()
+    {
+        return Stream.concat(client.getSecurities().stream(), created.stream());
+    }
+
+    private String getIndexedAttribute(int index, Security security)
+    {
+        return switch (index)
+        {
+            case 0 -> security.getIsin();
+            case 1 -> security.getTickerSymbolWithoutStockMarket();
+            case 2 -> security.getWkn();
+            case 3 -> security.getName();
+            default -> null;
+        };
     }
 
     private String prefix(String tickerSymbol)
@@ -155,7 +215,13 @@ public class SecurityCache
 
     private boolean doNotMatchIfGiven(String attribute1, String attribute2)
     {
-        return attribute1 != null && attribute2 != null && !attribute1.equalsIgnoreCase(attribute2);
+        return !isNullOrEmpty(attribute1) && !isNullOrEmpty(attribute2)
+                        && !attribute1.equalsIgnoreCase(attribute2);
+    }
+
+    private static boolean isNullOrEmpty(String attribute)
+    {
+        return attribute == null || attribute.isEmpty();
     }
 
     public boolean wasCreated(Security security)
