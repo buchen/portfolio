@@ -362,8 +362,10 @@ public class DividendListWidget extends AbstractSecurityListWidget<DividendListW
         if (item.types.contains(DateType.PAYMENT_DATE))
             label.append(INDICATOR_PAY_DATE);
         label.append(" "); //$NON-NLS-1$
-        label.append(DividendAmountFormat.format(item.dividendEvent, getDashboardData().getExchangeRateProviderFactory(),
-                        getClient().getBaseCurrency()));
+        var amount = DividendAmountFormat.format(item.dividendEvent,
+                        getDashboardData().getExchangeRateProviderFactory(), getClient().getBaseCurrency());
+        if (amount != null)
+            label.append(amount);
         return label.toString();
     }
 

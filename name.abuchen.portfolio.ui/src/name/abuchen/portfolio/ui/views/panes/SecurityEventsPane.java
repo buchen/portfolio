@@ -140,7 +140,7 @@ public class SecurityEventsPane implements InformationPanePage
                         .create(e -> e instanceof DividendEvent dividendEvent ? dividendEvent.getPaymentDate() : null));
         support.addColumn(column);
 
-        column = new Column(Messages.ColumnAmount, SWT.NONE, 80);
+        column = new Column(Messages.ColumnAmount, SWT.NONE, 130);
         column.setLabelProvider(new ColumnLabelProvider()
         {
             @Override

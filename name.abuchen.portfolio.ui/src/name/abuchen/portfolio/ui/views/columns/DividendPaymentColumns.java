@@ -101,7 +101,7 @@ public class DividendPaymentColumns
 
     static Column createNextDividendPaymentAmount(Client client, ExchangeRateProviderFactory factory)
     {
-        Column column = new Column("nextdivpayment", Messages.ColumnDividendsNextPaymentAmount, SWT.RIGHT, 60); //$NON-NLS-1$
+        Column column = new Column("nextdivpayment", Messages.ColumnDividendsNextPaymentAmount, SWT.RIGHT, 120); //$NON-NLS-1$
         column.setMenuLabel(Messages.ColumnDividendsNextPaymentAmount_MenuLabel);
         column.setGroupLabel(Messages.GroupLabelDividends);
         column.setVisible(false);
