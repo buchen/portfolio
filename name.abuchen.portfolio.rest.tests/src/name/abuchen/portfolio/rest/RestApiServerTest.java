@@ -188,9 +188,14 @@ public class RestApiServerTest
 
     private int sendRaw(String method, String path, String hostHeader) throws Exception
     {
+        return sendRaw(method, path, hostHeader, "HTTP/1.1");
+    }
+
+    private int sendRaw(String method, String path, String hostHeader, String protocol) throws Exception
+    {
         try (var socket = new Socket(InetAddress.getLoopbackAddress(), server.getPort()))
         {
-            var request = method + " " + path + " HTTP/1.1\r\n" //
+            var request = method + " " + path + " " + protocol + "\r\n" //
                             + (hostHeader != null ? "Host: " + hostHeader + "\r\n" : "") //
                             + "Authorization: Bearer " + TOKEN + "\r\n" //
                             + "Content-Length: 0\r\n" //
@@ -243,10 +248,14 @@ public class RestApiServerTest
         assertThat(sendWithHost("localhost.evil.example:" + server.getPort()), is(403));
     }
 
+    /**
+     * HTTP/1.0 because since 21.0.13 the JDK server itself rejects an HTTP/1.1
+     * request without Host with 400, before our handler runs
+     */
     @Test
     public void testMissingHostIs403() throws Exception
     {
-        assertThat(sendWithHost(null), is(403));
+        assertThat(sendRaw("GET", "/v1/ping", null, "HTTP/1.0"), is(403));
     }
 
     /**
@@ -282,5 +291,30 @@ public class RestApiServerTest
                         HttpResponse.BodyHandlers.ofString());
         assertThat(response.statusCode(), is(404));
         assertThat(response.body(), containsString("problems/not-found"));
+    }
+
+    /** the scheme name is case-insensitive; the token itself is not */
+    @Test
+    public void testTheBearerSchemeIsReadCaseInsensitively() throws Exception
+    {
+        assertThat(http.send(request("/v1/ping").header("Authorization", "bearer " + TOKEN).GET().build(),
+                        HttpResponse.BodyHandlers.ofString()).statusCode(), is(200));
+        assertThat(http.send(request("/v1/ping").header("Authorization", "Bearer " + TOKEN.toUpperCase()).GET().build(),
+                        HttpResponse.BodyHandlers.ofString()).statusCode(), is(401));
+    }
+
+    /** a token under another scheme is a wrong scheme, not an absent token */
+    @Test
+    public void testAHeaderThatIsNotBearerIsRecordedAsAWrongScheme() throws Exception
+    {
+        RejectedConnections.clear();
+
+        var response = http.send(request("/v1/ping").header("Authorization", "Token " + TOKEN).GET().build(),
+                        HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode(), is(401));
+        var rejection = RejectedConnections.last().orElseThrow();
+        assertThat(rejection.reason(), is(RejectedConnections.Reason.NO_BEARER_SCHEME));
+        assertThat(rejection.tokenPresented(), is(false));
     }
 }

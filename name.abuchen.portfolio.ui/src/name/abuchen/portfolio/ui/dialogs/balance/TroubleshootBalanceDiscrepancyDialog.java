@@ -46,6 +46,8 @@ import name.abuchen.portfolio.ui.util.swt.SashLayoutData;
 import name.abuchen.portfolio.ui.util.viewers.Column;
 import name.abuchen.portfolio.ui.util.viewers.ColumnEditingSupport;
 import name.abuchen.portfolio.ui.util.viewers.ColumnViewerSorter;
+import name.abuchen.portfolio.ui.util.viewers.SafeTableColumnLayout;
+import name.abuchen.portfolio.ui.util.viewers.SafeTreeColumnLayout;
 import name.abuchen.portfolio.ui.util.viewers.ShowHideColumnHelper;
 import name.abuchen.portfolio.util.TextUtil;
 
@@ -198,11 +200,12 @@ public class TroubleshootBalanceDiscrepancyDialog extends Dialog
         GridDataFactory.fillDefaults().grab(false, true).applyTo(tableArea);
         tableArea.setLayout(new FillLayout());
 
-        TableColumnLayout layout = new TableColumnLayout();
+        TableColumnLayout layout = new SafeTableColumnLayout();
         tableArea.setLayout(layout);
 
-        Table table = new Table(tableArea, SWT.BORDER | SWT.SINGLE);
+        Table table = new Table(tableArea, SWT.BORDER | SWT.SINGLE | SWT.FULL_SELECTION);
         balanceViewer = new TableViewer(table);
+        ColumnEditingSupport.prepare(balanceViewer);
         table.setHeaderVisible(true);
         table.setLinesVisible(true);
 
@@ -266,7 +269,8 @@ public class TroubleshootBalanceDiscrepancyDialog extends Dialog
         });
         column.setEditingSupport(new ColumnEditingSupport()
         {
-            private final StringToCurrencyConverter stringToLong = new StringToCurrencyConverter(Values.Amount);
+            // an account can be overdrawn: accept negative balances
+            private final StringToCurrencyConverter stringToLong = new StringToCurrencyConverter(Values.Amount, true);
 
             @Override
             public void setValue(Object element, Object value) throws Exception
@@ -277,6 +281,7 @@ public class TroubleshootBalanceDiscrepancyDialog extends Dialog
                 if (stringValue == null || stringValue.length() == 0)
                 {
                     expectedBalances.remove(balance.getDate());
+                    recompute(false);
                     return;
                 }
 
@@ -317,7 +322,7 @@ public class TroubleshootBalanceDiscrepancyDialog extends Dialog
         GridDataFactory.fillDefaults().grab(false, true).applyTo(treeArea);
         treeArea.setLayout(new FillLayout());
 
-        TreeColumnLayout layout = new TreeColumnLayout();
+        TreeColumnLayout layout = new SafeTreeColumnLayout();
         treeArea.setLayout(layout);
 
         Tree tree = new Tree(treeArea, SWT.BORDER | SWT.SINGLE);
