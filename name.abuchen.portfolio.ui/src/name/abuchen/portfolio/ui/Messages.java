@@ -722,6 +722,7 @@ public class Messages extends NLS
     public static String LabelExpand;
     public static String LabelExpandAll;
     public static String LabelExpandCurrentMonth;
+    public static String LabelExpectedDividendPayment;
     public static String LabelExpenses;
     public static String LabelExport;
     public static String LabelFees;
