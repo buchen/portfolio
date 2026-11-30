@@ -836,6 +836,7 @@ public class Messages extends NLS
     public static String LabelPaymentsByQuarterAndVehicle;
     public static String LabelPaymentsByYearAndVehicle;
     public static String LabelPaymentsConsolidateRetired;
+    public static String LabelPaymentsIncludeExpectedDividends;
     public static String LabelPaymentsPerMonth;
     public static String LabelPaymentsPerMonthAccumulated;
     public static String LabelPaymentsPerQuarter;

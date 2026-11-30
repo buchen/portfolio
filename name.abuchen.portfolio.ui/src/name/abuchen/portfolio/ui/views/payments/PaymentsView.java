@@ -71,6 +71,7 @@ public class PaymentsView extends AbstractFinanceView
     {
         if (viewInput == null)
             viewInput = PaymentsViewInput.fromPreferences(preferences, client);
+        viewInput.readViewSettings(preferences);
 
         CurrencyConverterImpl converter = new CurrencyConverterImpl(factory, client.getBaseCurrency());
         model = new PaymentsViewModel(converter, client);
@@ -86,6 +87,7 @@ public class PaymentsView extends AbstractFinanceView
         // set initial Filter
         loadSavedFilterIdAndSetFilteredClientToModel();
 
+        model.setIncludeExpectedDividends(viewInput.isIncludeExpectedDividends());
         model.configure(viewInput.getYear(), viewInput.getMode(), viewInput.isUseGrossValue(),
                         viewInput.isUseConsolidateRetired(), viewInput.getCostMethod());
 
@@ -98,6 +100,7 @@ public class PaymentsView extends AbstractFinanceView
             viewInput.setUseGrossValue(model.usesGrossValue());
             viewInput.setUseConsolidateRetired(model.usesConsolidateRetired());
             viewInput.setCostMethod(model.getCostMethod());
+            viewInput.setIncludeExpectedDividends(model.includesExpectedDividends());
         });
     }
 
@@ -209,6 +212,16 @@ public class PaymentsView extends AbstractFinanceView
                                 a -> model.setCostMethod(CostMethod.MOVING_AVERAGE));
                 action.setChecked(!model.getCostMethod().useFifo());
                 costMethodMenu.add(action);
+            }
+
+            if (model.getMode().supportsExpectedDividends())
+            {
+                Action action = new SimpleAction(Messages.LabelPaymentsIncludeExpectedDividends, a -> {
+                    model.setIncludeExpectedDividends(!model.includesExpectedDividends());
+                    model.recalculate();
+                });
+                action.setChecked(model.includesExpectedDividends());
+                manager.add(action);
             }
 
             manager.add(new Separator());

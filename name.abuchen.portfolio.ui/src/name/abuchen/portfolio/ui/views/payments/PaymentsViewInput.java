@@ -19,6 +19,8 @@ public class PaymentsViewInput
     private static final String KEY_USE_CONSOLIDATE_RETIRED = PaymentsView.class.getSimpleName()
                     + "-use-consolidate-retired"; //$NON-NLS-1$
     private static final String KEY_COST_METHOD = PaymentsView.class.getSimpleName() + "-cost-method"; //$NON-NLS-1$
+    private static final String KEY_INCLUDE_EXPECTED_DIVIDENDS = PaymentsView.class.getSimpleName()
+                    + "-include-expected-dividends"; //$NON-NLS-1$
 
     // for legacy reasons, the key is stored with the name PaymentsViewModel
     private static final String KEY_USED_FILTER = PaymentsViewModel.class.getSimpleName();
@@ -39,6 +41,7 @@ public class PaymentsViewInput
     private boolean useGrossValue;
     private boolean useConsolidateRetired;
     private CostMethod costMethod;
+    private boolean includeExpectedDividends;
 
     public PaymentsViewInput(int tab, int year, Optional<String> clientFilterId, Mode mode, boolean useGrossValue,
                     boolean useConsolidateRetired, CostMethod costMethod)
@@ -122,6 +125,25 @@ public class PaymentsViewInput
         this.costMethod = costMethod;
     }
 
+    public boolean isIncludeExpectedDividends()
+    {
+        return includeExpectedDividends;
+    }
+
+    public void setIncludeExpectedDividends(boolean includeExpectedDividends)
+    {
+        this.includeExpectedDividends = includeExpectedDividends;
+    }
+
+    /**
+     * Reads the settings that are not passed along when the view is opened
+     * from elsewhere (for example from a dashboard widget).
+     */
+    public void readViewSettings(IPreferenceStore preferences)
+    {
+        this.includeExpectedDividends = preferences.getBoolean(KEY_INCLUDE_EXPECTED_DIVIDENDS);
+    }
+
     public static PaymentsViewInput fromPreferences(IPreferenceStore preferences, Client client)
     {
         int tab = preferences.getInt(KEY_TAB);
@@ -175,6 +197,7 @@ public class PaymentsViewInput
         preferences.setValue(KEY_USE_GROSS_VALUE, useGrossValue);
         preferences.setValue(KEY_USE_CONSOLIDATE_RETIRED, useConsolidateRetired);
         preferences.setValue(KEY_COST_METHOD, costMethod.name());
+        preferences.setValue(KEY_INCLUDE_EXPECTED_DIVIDENDS, includeExpectedDividends);
 
         ClientFilterMenu.saveSelectedFilter(client, KEY_USED_FILTER, clientFilterId.orElse("")); //$NON-NLS-1$
     }

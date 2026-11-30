@@ -22,6 +22,7 @@ import name.abuchen.portfolio.model.SecurityEvent.DividendEvent;
 import name.abuchen.portfolio.money.CurrencyUnit;
 import name.abuchen.portfolio.money.Money;
 import name.abuchen.portfolio.money.Values;
+import name.abuchen.portfolio.ui.views.payments.PaymentsTooltipTable.Period;
 import name.abuchen.portfolio.ui.views.payments.PaymentsViewModel.Mode;
 
 @SuppressWarnings("nls")
@@ -204,5 +205,21 @@ public class PaymentsViewModelExpectedDividendsTest
 
         assertThat(model.getExpectedLines().isEmpty(), is(true));
         assertThat(model.getExpectedSum().getNoOfMonths(), is(0));
+    }
+
+    @Test
+    public void testPeriodSumsAndChecksTheMonthsOfTheLine()
+    {
+        var line = new PaymentsViewModel.Line(security, false, 3);
+        addEvent(TODAY.plusDays(5), TODAY.plusDays(20), eur(1));
+        configure(Mode.DIVIDENDS, true);
+        var expected = model.getExpectedSum();
+        int index = indexOf(TODAY.plusDays(20));
+
+        assertThat(new Period("x", null, index, index + 1).valueOf(expected), is(Values.Amount.factorize(10)));
+        assertThat(new Period("x", null, index, index + 1).hasValue(expected), is(true));
+        // months beyond the line count as zero
+        assertThat(new Period("x", null, index + 1, index + 13).valueOf(expected), is(0L));
+        assertThat(new Period("x", null, 0, 12).hasValue(line), is(false));
     }
 }
