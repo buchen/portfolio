@@ -53,6 +53,7 @@ import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.model.SecurityPrice;
 import name.abuchen.portfolio.model.Taxonomy;
 import name.abuchen.portfolio.model.Watchlist;
+import name.abuchen.portfolio.money.ExchangeRateProviderFactory;
 import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.online.Factory;
 import name.abuchen.portfolio.online.QuoteFeed;
@@ -192,7 +193,8 @@ public final class SecuritiesTable implements ModificationListener
 
     private void addDividendColumns()
     {
-        DividendPaymentColumns.createFor(getClient()).forEach(support::addColumn);
+        DividendPaymentColumns.createFor(getClient(), view.getFromContext(ExchangeRateProviderFactory.class))
+                        .forEach(support::addColumn);
     }
 
     private void addMasterDataColumns()

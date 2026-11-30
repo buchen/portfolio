@@ -70,6 +70,7 @@ import name.abuchen.portfolio.model.Taxonomy;
 import name.abuchen.portfolio.model.TransactionOwner;
 import name.abuchen.portfolio.money.CurrencyConverter;
 import name.abuchen.portfolio.money.ExchangeRate;
+import name.abuchen.portfolio.money.ExchangeRateProviderFactory;
 import name.abuchen.portfolio.money.Money;
 import name.abuchen.portfolio.money.MoneyCollectors;
 import name.abuchen.portfolio.money.Quote;
@@ -316,6 +317,9 @@ public class StatementOfAssetsViewer
 
     @Inject
     private IStylingEngine stylingEngine;
+
+    @Inject
+    private ExchangeRateProviderFactory factory;
 
     private boolean useIndirectQuotation = false;
 
@@ -1018,7 +1022,7 @@ public class StatementOfAssetsViewer
 
     private void addDividendPaymentColumns()
     {
-        DividendPaymentColumns.createFor(client) //
+        DividendPaymentColumns.createFor(client, factory) //
                         .forEach(column -> {
                             if (column.getSorter() != null)
                                 column.getSorter().wrap(ElementComparator::new);

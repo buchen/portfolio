@@ -20,6 +20,7 @@ import name.abuchen.portfolio.model.SecurityEvent;
 import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.ui.Messages;
 import name.abuchen.portfolio.ui.UIConstants;
+import name.abuchen.portfolio.ui.util.DividendAmountFormat;
 import name.abuchen.portfolio.ui.util.FormDataFactory;
 import name.abuchen.portfolio.ui.util.LogoManager;
 import name.abuchen.portfolio.ui.util.swt.StyledLabel;
@@ -113,9 +114,15 @@ public class EventListWidget extends AbstractSecurityListWidget<EventListWidget.
                 type += " " + item.event.getDetails(); //$NON-NLS-1$
                 break;
             case DIVIDEND_PAYMENT:
-                details = Values.Money.format(item.event instanceof SecurityEvent.DividendEvent dividendPayment
-                                ? dividendPayment.getAmount()
-                                : null);
+                if (item.event instanceof SecurityEvent.DividendEvent dividendPayment
+                                && dividendPayment.getAmount() != null)
+                {
+                    details = Values.Money.format(dividendPayment.getAmount()) + DividendAmountFormat
+                                    .convert(dividendPayment, getDashboardData().getExchangeRateProviderFactory(),
+                                                    getClient().getBaseCurrency())
+                                    .map(converted -> " (" + Values.Money.format(converted) + ")") //$NON-NLS-1$ //$NON-NLS-2$
+                                    .orElse(""); //$NON-NLS-1$
+                }
                 break;
             default:
         }

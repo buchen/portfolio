@@ -31,6 +31,7 @@ import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.snapshot.ClientSnapshot;
 import name.abuchen.portfolio.ui.Messages;
 import name.abuchen.portfolio.ui.UIConstants;
+import name.abuchen.portfolio.ui.util.DividendAmountFormat;
 import name.abuchen.portfolio.ui.util.FormDataFactory;
 import name.abuchen.portfolio.ui.util.LogoManager;
 import name.abuchen.portfolio.ui.views.dashboard.lists.AbstractSecurityListWidget;
@@ -361,7 +362,8 @@ public class DividendListWidget extends AbstractSecurityListWidget<DividendListW
         if (item.types.contains(DateType.PAYMENT_DATE))
             label.append(INDICATOR_PAY_DATE);
         label.append(" "); //$NON-NLS-1$
-        label.append(Values.Money.formatAlwaysVisible(item.dividendEvent.getAmount(), getClient().getBaseCurrency()));
+        label.append(DividendAmountFormat.format(item.dividendEvent, getDashboardData().getExchangeRateProviderFactory(),
+                        getClient().getBaseCurrency()));
         return label.toString();
     }
 
