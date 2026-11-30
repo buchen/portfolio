@@ -306,7 +306,9 @@ public class DividendListWidget extends AbstractSecurityListWidget<DividendListW
     /**
      * Lists the dividend payments expected for the holdings, i.e. those not
      * booked yet. The amount is summed over all portfolios. The security
-     * filter does not apply: the holdings at the ex-date decide.
+     * filter does not apply: the holdings at the ex-date decide. The bookings
+     * are matched against the whole client, the client filter only limits
+     * the portfolios shown.
      */
     private void collectExpectedPayments(List<DividendItem> items, DateType dateType, LocalDate fromDate,
                     LocalDate now)
@@ -322,7 +324,7 @@ public class DividendListWidget extends AbstractSecurityListWidget<DividendListW
         }
 
         Map<Key, Money> payments = new LinkedHashMap<>();
-        for (var expected : new FutureDividendsCollector(filteredClient, lookBackDays).collect(now))
+        for (var expected : new FutureDividendsCollector(getClient(), lookBackDays).collect(now, filteredClient))
             payments.merge(new Key(expected.security(), expected.event()), expected.amount(), Money::add);
 
         payments.forEach((key, amount) -> handleEvent(key.security(), key.event(), amount, items, dateType,
