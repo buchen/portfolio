@@ -430,7 +430,10 @@ public class DividendListWidget extends AbstractSecurityListWidget<DividendListW
         var image = LogoManager.instance().getDefaultColumnImage(security, getClient().getSettings());
         var logo = createLabel(composite, image);
         var name = createLabel(composite, security.getName());
-        var amount = createLabel(composite, buildAmountLabel(item), SWT.RIGHT);
+        // a right-aligned label wraps on Windows if the text is measured a
+        // little narrower than drawn - the label hugs its text at the right
+        // edge anyway
+        var amount = createLabel(composite, buildAmountLabel(item));
 
         addListener(mouseUpAdapter, composite, name, amount);
 
