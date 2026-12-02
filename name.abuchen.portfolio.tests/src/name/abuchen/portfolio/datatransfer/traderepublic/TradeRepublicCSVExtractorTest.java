@@ -819,6 +819,92 @@ public class TradeRepublicCSVExtractorTest
     }
 
     @Test
+    public void testTransactionReport08() throws IOException
+    {
+        var client = new Client();
+        var extractor = new TradeRepublicCSVExtractor(client);
+        var errors = new ArrayList<Exception>();
+        var filename = "TransactionExport08.csv";
+
+        var results = TestExtractorHelper.runExtractor(extractor, client, getClass(), filename, errors);
+
+        assertThat(errors, empty());
+
+        // bond maturity that was cancelled and booked again (issue #6114):
+        // the CASH rows of the maturity carry no shares, only the
+        // CORPORATE_ACTION rows do; the interest was corrected twice
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(3L));
+        assertThat(countAccountTransactions(results), is(3L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(2L));
+        assertThat(countSkippedItems(results), is(2L));
+        assertThat(results.size(), is(1 + 3 + 3 + 2));
+
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("XS0000000009"), hasWkn(null), hasTicker(null), //
+                        hasName("Okt. 2024"), //
+                        hasCurrencyCode("EUR"))));
+
+        // BUY 2024-05-14: 4.94 nominal, amount=-4.99, fee=-1.00
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2024-05-14T14:18:20.420"), hasShares(4.94), //
+                        hasSource(filename), //
+                        hasAmount("EUR", 5.99), hasGrossValue("EUR", 4.99), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 1.00))));
+
+        // CASH/FINAL_MATURITY 2024-10-31: no shares on the row, the 4.94
+        // shares come from the CORPORATE_ACTION/FINAL_MATURITY row before it
+        assertThat(results, hasItem(sale( //
+                        hasDate("2024-10-31T15:03:13.980358"), hasShares(4.94), //
+                        hasSource(filename), //
+                        hasNote("Final Maturity for ISIN XS0000000009"), //
+                        hasAmount("EUR", 4.94), hasGrossValue("EUR", 4.94), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+
+        // cancellation of the maturity: not supported, the user deletes the
+        // maturity booked before
+        assertThat(results, hasItem(withFailureMessage( //
+                        Messages.MsgErrorTransactionOrderCancellationUnsupported, //
+                        deposit( //
+                                        hasDate("2025-01-17T17:48:14.500"), hasShares(4.94), //
+                                        hasSource(filename), //
+                                        hasNote("FINAL_MATURITY XS0000000009"), //
+                                        hasAmount("EUR", 0.00), hasGrossValue("EUR", 0.00), //
+                                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00)))));
+
+        assertThat(results, hasItem(withFailureMessage( //
+                        Messages.MsgErrorTransactionOrderCancellationUnsupported, //
+                        removal( //
+                                        hasDate("2025-01-17T17:48:25.384524"), hasShares(0.00), //
+                                        hasSource(filename), //
+                                        hasNote("Final Maturity for ISIN XS0000000009"), //
+                                        hasAmount("EUR", 4.94), hasGrossValue("EUR", 4.94), //
+                                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00)))));
+
+        // CASH/FINAL_MATURITY 2025-01-20 booked again: the CORPORATE_ACTION row
+        // keeps the date 2024-10-31, it is paired by its booking time
+        assertThat(results, hasItem(sale( //
+                        hasDate("2025-01-20T09:30:20.237615"), hasShares(4.94), //
+                        hasSource(filename), //
+                        hasNote("Final Maturity for ISIN XS0000000009"), //
+                        hasAmount("EUR", 4.94), hasGrossValue("EUR", 4.94), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+
+        // interest: +0.11, -0.11, +11.01, -11.01, +0.11 -> the corrections
+        // cancel out with the payments before them, 0.11 remains
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2025-01-22T15:12:07.184390"), hasShares(0.00), //
+                        hasSource(filename), //
+                        hasNote("Interest Payment for ISIN XS0000000009"), //
+                        hasAmount("EUR", 0.11), hasGrossValue("EUR", 0.11), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+    }
+
+    @Test
     public void testTransactionReport06WithByteOrderMark() throws IOException
     {
         var client = new Client();

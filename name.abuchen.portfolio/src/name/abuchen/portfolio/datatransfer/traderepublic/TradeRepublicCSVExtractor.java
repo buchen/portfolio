@@ -11,8 +11,12 @@ import java.text.MessageFormat;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
@@ -39,6 +43,7 @@ public class TradeRepublicCSVExtractor implements Extractor
     private static final String CATEGORY_TRADING = "TRADING";
     private static final String CATEGORY_CASH = "CASH";
     private static final String CATEGORY_CORPORATE_ACTION = "CORPORATE_ACTION";
+    private static final String TYPE_FINAL_MATURITY = "FINAL_MATURITY";
 
     public TradeRepublicCSVExtractor(Client client)
     {
@@ -112,11 +117,14 @@ public class TradeRepublicCSVExtractor implements Extractor
                 return false;
             }
 
-            for (CSVRecord csvRecord : parser)
+            var records = parser.getRecords();
+            var maturityShares = collectMaturityShares(records);
+
+            for (CSVRecord csvRecord : records)
             {
                 try
                 {
-                    processRecord(csvRecord, securityCache, source, items);
+                    processRecord(csvRecord, maturityShares, securityCache, source, items);
                 }
                 catch (Exception e)
                 {
@@ -139,7 +147,75 @@ public class TradeRepublicCSVExtractor implements Extractor
         }
     }
 
-    private void processRecord(CSVRecord csvRecord, SecurityCache securityCache, String source, List<Item> items)
+    /**
+     * Newer exports carry the shares of a final maturity only on the
+     * CORPORATE_ACTION row, not on the CASH row with the amount. Each CASH
+     * credit of a final maturity is paired with the earliest unpaired
+     * CORPORATE_ACTION row of the same security that was booked no later
+     * than the credit. The date column cannot be used for this because a
+     * maturity booked again after a cancellation keeps the original maturity
+     * date on the CORPORATE_ACTION row.
+     *
+     * @return the shares by record number of the CASH rows without shares
+     */
+    private Map<Long, Long> collectMaturityShares(List<CSVRecord> records)
+    {
+        var corporateActions = new HashMap<String, List<CSVRecord>>();
+        var credits = new ArrayList<CSVRecord>();
+
+        for (var csvRecord : records)
+        {
+            try
+            {
+                var symbol = getField(csvRecord, "symbol");
+                if (!TYPE_FINAL_MATURITY.equals(getField(csvRecord, "type")) || symbol.isEmpty())
+                    continue;
+
+                var category = getField(csvRecord, "category");
+                if (CATEGORY_CORPORATE_ACTION.equals(category))
+                {
+                    parseDate(csvRecord);
+                    corporateActions.computeIfAbsent(symbol, k -> new ArrayList<>()).add(csvRecord);
+                }
+                else if (CATEGORY_CASH.equals(category) && parseAmount(csvRecord) > 0)
+                {
+                    parseDate(csvRecord);
+                    credits.add(csvRecord);
+                }
+            }
+            catch (DateTimeParseException | NumberFormatException e)
+            {
+                // the row itself reports the error when it is processed
+            }
+        }
+
+        var sharesByRecord = new HashMap<Long, Long>();
+        if (corporateActions.isEmpty())
+            return sharesByRecord;
+
+        Comparator<CSVRecord> byDate = Comparator.comparing(this::parseDate);
+        byDate = byDate.thenComparingLong(CSVRecord::getRecordNumber);
+
+        credits.sort(byDate);
+        for (var list : corporateActions.values())
+            list.sort(byDate);
+
+        for (var credit : credits)
+        {
+            var candidates = corporateActions.get(getField(credit, "symbol"));
+            if (candidates == null || candidates.isEmpty() || parseDate(candidates.get(0)).isAfter(parseDate(credit)))
+                continue;
+
+            var corporateAction = candidates.remove(0);
+            if (getField(credit, "shares").isEmpty())
+                sharesByRecord.put(credit.getRecordNumber(), parseShares(corporateAction));
+        }
+
+        return sharesByRecord;
+    }
+
+    private void processRecord(CSVRecord csvRecord, Map<Long, Long> maturityShares, SecurityCache securityCache,
+                    String source, List<Item> items)
     {
         var category = getField(csvRecord, "category");
         var type = getField(csvRecord, "type");
@@ -150,7 +226,7 @@ public class TradeRepublicCSVExtractor implements Extractor
                 processTrading(csvRecord, type, securityCache, source, items);
                 break;
             case CATEGORY_CASH:
-                processCash(csvRecord, type, securityCache, source, items);
+                processCash(csvRecord, type, maturityShares, securityCache, source, items);
                 break;
             case CATEGORY_CORPORATE_ACTION:
                 processCorporateAction(csvRecord, type, securityCache, source, items);
@@ -191,10 +267,15 @@ public class TradeRepublicCSVExtractor implements Extractor
     private void processTradingBuySell(CSVRecord csvRecord, PortfolioTransaction.Type txType,
                     SecurityCache securityCache, String source, List<Item> items)
     {
+        processTradingBuySell(csvRecord, txType, parseShares(csvRecord), securityCache, source, items);
+    }
+
+    private void processTradingBuySell(CSVRecord csvRecord, PortfolioTransaction.Type txType, long shares,
+                    SecurityCache securityCache, String source, List<Item> items)
+    {
         var security = lookupSecurity(csvRecord, securityCache);
         var date = parseDate(csvRecord);
         var currency = getField(csvRecord, "currency");
-        var shares = parseShares(csvRecord);
         var fee = parseFee(csvRecord);
         var tax = parseTax(csvRecord);
         var proceeds = Math.abs(parseAmount(csvRecord));
@@ -265,8 +346,8 @@ public class TradeRepublicCSVExtractor implements Extractor
     // CASH
     // -------------------------------------------------------
 
-    private void processCash(CSVRecord csvRecord, String type, SecurityCache securityCache, String source,
-                    List<Item> items)
+    private void processCash(CSVRecord csvRecord, String type, Map<Long, Long> maturityShares,
+                    SecurityCache securityCache, String source, List<Item> items)
     {
         switch (type)
         {
@@ -287,9 +368,10 @@ public class TradeRepublicCSVExtractor implements Extractor
             case "CUSTOMER_OUTBOUND_REQUEST":
                 processCashRemoval(csvRecord, securityCache, source, items);
                 break;
-            case "FINAL_MATURITY":
+            case TYPE_FINAL_MATURITY:
             case "TILG":
-                processTradingBuySell(csvRecord, PortfolioTransaction.Type.SELL, securityCache, source, items);
+                processCashFinalMaturity(csvRecord, maturityShares.get(csvRecord.getRecordNumber()), securityCache,
+                                source, items);
                 break;
             case "EARNINGS":
                 processCashEarnings(csvRecord, securityCache, source, items);
@@ -462,6 +544,22 @@ public class TradeRepublicCSVExtractor implements Extractor
         items.add(item);
     }
 
+    private void processCashFinalMaturity(CSVRecord csvRecord, Long sharesOfCorporateAction,
+                    SecurityCache securityCache, String source, List<Item> items)
+    {
+        if (parseAmount(csvRecord) < 0)
+        {
+            // reversal of a maturity booked before
+            var item = createFailureItem(csvRecord, securityCache, source);
+            item.setFailureMessage(Messages.MsgErrorTransactionOrderCancellationUnsupported);
+            items.add(item);
+            return;
+        }
+
+        var shares = sharesOfCorporateAction != null ? sharesOfCorporateAction : parseShares(csvRecord);
+        processTradingBuySell(csvRecord, PortfolioTransaction.Type.SELL, shares, securityCache, source, items);
+    }
+
     private void processCashInterest(CSVRecord csvRecord, SecurityCache securityCache, String source, List<Item> items)
     {
         if (isZero(csvRecord))
@@ -479,6 +577,14 @@ public class TradeRepublicCSVExtractor implements Extractor
         // bond interest (has security) → DIVIDENDS; cash interest → INTEREST
         var name = getField(csvRecord, "name");
         var hasSecurity = !name.isEmpty();
+
+        // a negative bond interest reverses an interest payment and is
+        // reconciled like a dividend correction
+        if (hasSecurity && parseAmount(csvRecord) < 0)
+        {
+            processCashDividendCorrection(csvRecord, securityCache, source, items);
+            return;
+        }
 
         if (parseAmount(csvRecord) == 0)
         {
@@ -867,12 +973,17 @@ public class TradeRepublicCSVExtractor implements Extractor
         switch (type)
         {
             case "REDEMPTION":
-            case "FINAL_MATURITY":
+            case TYPE_FINAL_MATURITY:
             case "WARRANT_EXERCISE":
                 // informational — the financial transaction is captured by the
                 // corresponding CASH entry
                 var skippedItem = createSkippedItem(csvRecord, securityCache, source);
                 items.add(skippedItem);
+                break;
+            case "FINAL_MATURITY_CANCELLED":
+                var cancellationItem = createFailureItem(csvRecord, securityCache, source);
+                cancellationItem.setFailureMessage(Messages.MsgErrorTransactionOrderCancellationUnsupported);
+                items.add(cancellationItem);
                 break;
             case "SPLIT":
                 var splitItem = createFailureItem(csvRecord, securityCache, source);
