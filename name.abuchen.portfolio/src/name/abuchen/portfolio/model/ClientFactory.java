@@ -1,7 +1,6 @@
 package name.abuchen.portfolio.model;
 
 import java.io.BufferedInputStream;
-import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -716,10 +715,18 @@ public class ClientFactory
     {
         PortfolioLog.info(String.format("Saving %s with %s", file.getName(), flags.toString())); //$NON-NLS-1$
 
-        // open an output stream for the file using a 64 KB buffer to speed up
-        // writing
-        try (FileOutputStream stream = new FileOutputStream(file);
-                        BufferedOutputStream output = new BufferedOutputStream(stream, 65536))
+        // serialize, compress and encrypt the client into memory first. The
+        // file is only opened (and thereby truncated) once the content is
+        // complete: an error while serializing leaves the existing file
+        // untouched, and an interrupted save (for example a shutdown while a
+        // cloud client syncs the folder) can only damage the file while the
+        // finished bytes are written - not during the whole serialization
+        var buffer = new ByteArrayOutputStream(initialBufferSize(file));
+
+        ClientPersister persister = buildPersister(flags, password);
+        persister.save(client, buffer);
+
+        try (FileOutputStream stream = new FileOutputStream(file))
         {
             // lock file while writing (apparently network-attache storage is
             // garbling up the files if it already starts syncing while the file
@@ -743,10 +750,7 @@ public class ClientFactory
                                 file.getAbsolutePath(), e.getMessage()));
             }
 
-            ClientPersister persister = buildPersister(flags, password);
-            persister.save(client, output);
-
-            output.flush();
+            buffer.writeTo(stream);
 
             if (lock != null && lock.isValid())
                 lock.release();
@@ -757,6 +761,18 @@ public class ClientFactory
                 client.getSaveFlags().addAll(flags);
             }
         }
+    }
+
+    /**
+     * Uses the size of the existing file as initial buffer size to avoid
+     * repeated copying while the buffer grows.
+     */
+    private static int initialBufferSize(File file)
+    {
+        long length = file.length();
+        if (length <= 0)
+            return 65536;
+        return (int) Math.min(length + 65536, Integer.MAX_VALUE - 8L);
     }
 
     private static ClientPersister buildPersister(Set<SaveFlag> flags, char[] password)

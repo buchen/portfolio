@@ -1,15 +1,18 @@
 package name.abuchen.portfolio.model;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.text.MessageFormat;
 import java.time.Instant;
 import java.util.EnumSet;
@@ -286,5 +289,60 @@ public class ClientFactoryTest
     {
         return Stream.of(client.getSecurities().get(0).getUpdatedAt(), client.getAccounts().get(0).getUpdatedAt(),
                         client.getPortfolios().get(0).getUpdatedAt()).toList();
+    }
+
+    @Test
+    public void testSaveAndLoadEncryptedFile() throws IOException
+    {
+        var file = tempFolder.newFile("test.portfolio");
+        var password = "secret".toCharArray();
+
+        var client = new Client();
+        client.addAccount(account(new Account("Cash")));
+
+        ClientFactory.saveAs(client, file, password,
+                        EnumSet.of(SaveFlag.BINARY, SaveFlag.ENCRYPTED, SaveFlag.AES256));
+
+        var loaded = ClientFactory.load(file, password, new NullProgressMonitor());
+        assertEquals(1, loaded.getAccounts().size());
+        assertEquals("Cash", loaded.getAccounts().get(0).getName());
+    }
+
+    @Test
+    public void testFailedSaveLeavesExistingFileUntouched() throws IOException
+    {
+        var file = tempFolder.newFile("test.portfolio");
+        var password = "secret".toCharArray();
+
+        var client = new Client();
+        client.addAccount(account(new Account("Cash")));
+
+        ClientFactory.saveAs(client, file, password,
+                        EnumSet.of(SaveFlag.BINARY, SaveFlag.ENCRYPTED, SaveFlag.AES256));
+        var before = Files.readAllBytes(file.toPath());
+
+        // an account without UUID cannot be serialized to protobuf
+        client.addAccount(account(new Account(null, "Broken")));
+
+        try
+        {
+            ClientFactory.save(client, file);
+            fail("expected the serialization to fail");
+        }
+        catch (NullPointerException expected)
+        {
+            // expected
+        }
+
+        assertArrayEquals(before, Files.readAllBytes(file.toPath()));
+
+        var loaded = ClientFactory.load(file, password, new NullProgressMonitor());
+        assertEquals(1, loaded.getAccounts().size());
+    }
+
+    private static Account account(Account account)
+    {
+        account.setUpdatedAt(Instant.now());
+        return account;
     }
 }
