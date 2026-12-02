@@ -1326,11 +1326,14 @@ public class Messages extends NLS
     public static String PrefMsgCalendar;
     public static String PrefMsgConfigureUpdates;
     public static String PrefMsgLanguageConfig;
+    public static String PrefMsgRestApiClientNotPersisted;
     public static String PrefMsgRestApiConnectorSettings;
     public static String PrefMsgRestApiEnterClientName;
     public static String PrefMsgRestApiInvalidPort;
     public static String PrefMsgRestApiRejectedInvalidToken;
+    public static String PrefMsgRestApiRejectedNoBearerScheme;
     public static String PrefMsgRestApiRejectedNoToken;
+    public static String PrefMsgRestApiRevokeNotPersisted;
     public static String PrefMsgRestApiTokenShownOnce;
     public static String PrefMsgRestApiUnsavedFiles;
     public static String PrefMyDividends24APIKey;

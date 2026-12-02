@@ -74,8 +74,11 @@ public class SBrokerPDFExtractor extends AbstractPDFExtractor
                         .subject(() -> new BuySellEntry(PortfolioTransaction.Type.BUY))
 
                         // Is type --> "Verkauf" change from BUY to SELL
+                        // @formatter:off
+                        // Spitze Verkauf DEPOTUNTERBEZEICHNUNG=
+                        // @formatter:on
                         .section("type").optional()
-                        .match("^(Wertpapier Abrechnung )?(?<type>(Ausgabe Investmentfonds|Kauf|Verkauf)).*$")
+                        .match("^(Wertpapier Abrechnung |Spitze )?(?<type>(Ausgabe Investmentfonds|Kauf|Verkauf)).*$")
                         .assign((t, v) -> {
                             if ("Verkauf".equals(v.get("type")))
                                 t.setType(PortfolioTransaction.Type.SELL);
@@ -92,6 +95,18 @@ public class SBrokerPDFExtractor extends AbstractPDFExtractor
                                                         .find("Gattungsbezeichnung ISIN") //
                                                         .match("^(?<name>.*) (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
                                                         .match("^STK [\\.,\\d]+ (?<currency>[\\w]{3}) [\\.,\\d]+$") //
+                                                        .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
+                                        // @formatter:off
+                                        // Gattungsbezeichnung Fälligkeit näch. Zinstermin ISIN
+                                        // Uniper SE Inhaber-Teilrechte 04.10.2016 DE000UNSE0T2
+                                        // Nominal Kurs
+                                        // STK 0,700 EUR 10,5500
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("name", "isin", "currency") //
+                                                        .find("Gattungsbezeichnung Fälligkeit näch\\. Zinstermin ISIN") //
+                                                        .match("^(?<name>.*) [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
+                                                        .match("^STK [\\.,\\d]+ (?<currency>[A-Z]{3}) [\\.,\\d]+$") //
                                                         .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
                                         // @formatter:off
                                         // Nominale Wertpapierbezeichnung ISIN (WKN)
@@ -123,12 +138,15 @@ public class SBrokerPDFExtractor extends AbstractPDFExtractor
                                         // @formatter:off
                                         // Handelstag 05.05.2021 EUR 498,20-
                                         // Handelszeit 09:04
+                                        //
+                                        // Handelstag 07.03.201 1 Kurswert                    EUR 3.943,15-
+                                        // Handelszeit 12:10 Orderentgelt                EUR 15,76-
                                         // @formatter:on
                                         section -> section //
                                                         .attributes("date", "time") //
-                                                        .match("^Handelstag (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}).*$") //
+                                                        .match("^Handelstag (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{3}[\\s]?[\\d]).*$") //
                                                         .match("^Handelszeit (?<time>[\\d]{2}:[\\d]{2}).*$") //
-                                                        .assign((t, v) -> t.setDate(asDate(v.get("date"), v.get("time")))),
+                                                        .assign((t, v) -> t.setDate(asDate(stripBlanks(v.get("date")), v.get("time")))),
                                         // @formatter:off
                                         // Schlusstag 05.11.2021
                                         // @formatter:on
@@ -166,10 +184,13 @@ public class SBrokerPDFExtractor extends AbstractPDFExtractor
                                         // @formatter:off
                                         // Wert Konto-Nr. Betrag zu Ihren Lasten
                                         // 01.10.2014 10/0000/000 EUR 1.930,17
+                                        //
+                                        // Wert  Konto-Nr. Betrag zu Ihren Lasten
+                                        // 09.03.2011 32/7781/462 EUR 3.959,51
                                         // @formatter:on
                                         section -> section //
                                                         .attributes("currency", "amount") //
-                                                        .find("Wert Konto\\-Nr\\. Betrag zu Ihren (Gunsten|Lasten).*") //
+                                                        .find("Wert[\\s]{1,}Konto\\-Nr\\. Betrag zu Ihren (Gunsten|Lasten).*") //
                                                         .match("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} [\\/\\d]+ (?<currency>[\\w]{3}) (?<amount>[\\.,\\d]+)$") //
                                                         .assign((t, v) -> {
                                                             t.setAmount(asAmount(v.get("amount")));
@@ -1745,6 +1766,18 @@ public class SBrokerPDFExtractor extends AbstractPDFExtractor
                                                         .match("^STK [\\.,\\d]+ (?<currency>[\\w]{3} [\\.,\\d]+)$") //
                                                         .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
                                         // @formatter:off
+                                        // Gattungsbezeichnung Fälligkeit näch. Zinstermin ISIN
+                                        // Uniper SE Inhaber-Teilrechte 04.10.2016 DE000UNSE0T2
+                                        // Nominal Kurs
+                                        // STK 0,700 EUR 10,5500
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("name", "isin", "currency") //
+                                                        .find("Gattungsbezeichnung Fälligkeit näch\\. Zinstermin ISIN") //
+                                                        .match("^(?<name>.*) [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
+                                                        .match("^STK [\\.,\\d]+ (?<currency>[A-Z]{3}) [\\.,\\d]+$") //
+                                                        .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
+                                        // @formatter:off
                                         // Nominale Wertpapierbezeichnung ISIN (WKN)
                                         // Stück 7,1535 BGF - WORLD TECHNOLOGY FUND LU0171310443 (A0BMAN)
                                         // Ausführungskurs 71,253 EUR Auftragserteilung/ -ort Persönlich im Institut
@@ -2012,6 +2045,14 @@ public class SBrokerPDFExtractor extends AbstractPDFExtractor
                         // @formatter:on
                         .section("currency", "fee").optional() //
                         .match("^.* B.rsengeb.hr (?<currency>[\\w]{3}) (?<fee>[\\.,\\d]+)[\\s]*\\-$") //
+                        .assign((t, v) -> processFeeEntries(t, v, type))
+
+                        // @formatter:off
+                        // Börse Quotrix Fremde Spesen EUR 2,08-
+                        // Börse Xetra/EDE Fremde Spesen               EUR 0,60-
+                        // @formatter:on
+                        .section("currency", "fee").optional() //
+                        .match("^.* Fremde Spesen[\\s]{1,}(?<currency>[A-Z]{3}) (?<fee>[\\.,\\d]+)[\\s]*\\-$") //
                         .assign((t, v) -> processFeeEntries(t, v, type))
 
                         // @formatter:off
