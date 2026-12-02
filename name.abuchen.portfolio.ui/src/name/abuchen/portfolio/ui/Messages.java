@@ -1148,6 +1148,7 @@ public class Messages extends NLS
     public static String MsgErrorConvertToBuySellCurrencyMismatch;
     public static String MsgBackfillExDatesNoCandidates;
     public static String MsgBackfillExDatesUpdated;
+    public static String MsgBackupDisabled;
     public static String MsgErrorDividendsYearBetween1900AndNow;
     public static String MsgErrorExchangeMissing;
     public static String MsgErrorMinimumHeightRequired;
@@ -1314,6 +1315,7 @@ public class Messages extends NLS
     public static String PrefLabelUseSWTChartLibrary;
     public static String PrefLeewayAPIKey;
     public static String PrefMsgBackup;
+    public static String PrefMsgBackupDisabled;
     public static String PrefMsgCalendar;
     public static String PrefMsgConfigureUpdates;
     public static String PrefMsgLanguageConfig;
