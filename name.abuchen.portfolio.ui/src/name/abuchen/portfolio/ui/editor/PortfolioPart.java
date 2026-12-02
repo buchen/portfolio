@@ -14,12 +14,7 @@ import jakarta.annotation.PreDestroy;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 
-import org.eclipse.core.commands.Parameterization;
-import org.eclipse.core.commands.ParameterizedCommand;
-import org.eclipse.core.commands.common.NotDefinedException;
 import org.eclipse.core.runtime.preferences.IEclipsePreferences;
-import org.eclipse.e4.core.commands.ECommandService;
-import org.eclipse.e4.core.commands.EHandlerService;
 import org.eclipse.e4.core.contexts.ContextFunction;
 import org.eclipse.e4.core.contexts.ContextInjectionFactory;
 import org.eclipse.e4.core.contexts.EclipseContextFactory;
@@ -40,16 +35,13 @@ import org.eclipse.jface.preference.IPreferenceStore;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.SelectionAdapter;
 import org.eclipse.swt.events.SelectionEvent;
-import org.eclipse.swt.events.SelectionListener;
 import org.eclipse.swt.layout.FillLayout;
 import org.eclipse.swt.layout.FormAttachment;
 import org.eclipse.swt.layout.FormData;
 import org.eclipse.swt.layout.FormLayout;
-import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.Link;
 import org.eclipse.swt.widgets.ProgressBar;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
@@ -84,9 +76,6 @@ public class PortfolioPart implements ClientInputListener
 
     private Control focus;
 
-    private Composite backupHint;
-    private boolean createBackupBeforeSaving = true;
-
     @Inject
     MPart part;
 
@@ -104,12 +93,6 @@ public class PortfolioPart implements ClientInputListener
 
     @Inject
     private IStylingEngine stylingEngine;
-
-    @Inject
-    private ECommandService commandService;
-
-    @Inject
-    private EHandlerService handlerService;
 
     @PostConstruct
     public void createComposite(Composite parent)
@@ -162,14 +145,9 @@ public class PortfolioPart implements ClientInputListener
     private void createContainerWithViews(Composite parent)
     {
         container = new Composite(parent, SWT.NONE);
-        GridLayoutFactory.fillDefaults().spacing(0, 0).applyTo(container);
-
-        backupHint = createBackupHint(container);
-        GridDataFactory.fillDefaults().grab(true, false).applyTo(backupHint);
-        updateBackupHint();
+        container.setLayout(new FillLayout());
 
         Composite sash = new Composite(container, SWT.NONE);
-        GridDataFactory.fillDefaults().grab(true, true).applyTo(sash);
         SashLayout sashLayout = new SashLayout(sash, SWT.HORIZONTAL | SWT.BEGINNING);
         sashLayout.setTag(UIConstants.Tag.SIDEBAR);
         sash.setLayout(sashLayout);
@@ -236,64 +214,6 @@ public class PortfolioPart implements ClientInputListener
         item.ifPresent(this::activateView);
 
         focus = book;
-    }
-
-    /**
-     * Creates the hint shown above the views if no backup is created before
-     * saving. An interrupted save can otherwise damage the file without a copy
-     * to restore it.
-     */
-    private Composite createBackupHint(Composite parent)
-    {
-        var hint = new Composite(parent, SWT.NONE);
-        hint.setBackground(Colors.theme().warningBackground());
-        GridLayoutFactory.fillDefaults().numColumns(2).margins(10, 5).applyTo(hint);
-
-        var icon = new Label(hint, SWT.NONE);
-        icon.setBackground(hint.getBackground());
-        icon.setImage(Images.WARNING.image());
-        GridDataFactory.fillDefaults().align(SWT.BEGINNING, SWT.CENTER).applyTo(icon);
-
-        var link = new Link(hint, SWT.NONE);
-        link.setBackground(hint.getBackground());
-        link.setForeground(Colors.getTextColor(hint.getBackground()));
-        link.setText(Messages.MsgBackupDisabled);
-        link.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> openBackupPreferences()));
-        GridDataFactory.fillDefaults().grab(true, false).align(SWT.FILL, SWT.CENTER).applyTo(link);
-
-        return hint;
-    }
-
-    private void updateBackupHint()
-    {
-        if (backupHint == null || backupHint.isDisposed())
-            return;
-
-        var show = !createBackupBeforeSaving;
-        var data = (GridData) backupHint.getLayoutData();
-        if (data.exclude == !show && backupHint.getVisible() == show)
-            return;
-
-        data.exclude = !show;
-        backupHint.setVisible(show);
-        backupHint.getParent().layout(true, true);
-    }
-
-    private void openBackupPreferences()
-    {
-        try
-        {
-            var command = commandService.getCommand(UIConstants.Command.PREFERENCES);
-            var page = command.getParameter(UIConstants.Parameter.PAGE);
-            var parameterized = new ParameterizedCommand(command,
-                            new Parameterization[] { new Parameterization(page, "backups") }); //$NON-NLS-1$
-            if (handlerService.canExecute(parameterized))
-                handlerService.executeHandler(parameterized);
-        }
-        catch (NotDefinedException e)
-        {
-            PortfolioPlugin.log(e);
-        }
     }
 
     private void addToNavigationMenu(IMenuManager menuManager, int depth, Stream<Item> items)
@@ -474,14 +394,6 @@ public class PortfolioPart implements ClientInputListener
                     @Preference(value = UIConstants.Preferences.FORMAT_CALCULATED_QUOTE_DIGITS) int quotePrecision)
     {
         onRecalculationNeeded();
-    }
-
-    @Inject
-    public void setCreateBackupBeforeSaving(
-                    @Preference(value = UIConstants.Preferences.CREATE_BACKUP_BEFORE_SAVING) boolean createBackup)
-    {
-        this.createBackupBeforeSaving = createBackup;
-        updateBackupHint();
     }
 
     @Focus
