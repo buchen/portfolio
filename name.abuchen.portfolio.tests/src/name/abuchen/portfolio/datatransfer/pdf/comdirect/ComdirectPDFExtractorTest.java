@@ -34,6 +34,7 @@ import static name.abuchen.portfolio.datatransfer.ExtractorTestUtilities.countSe
 import static name.abuchen.portfolio.datatransfer.ExtractorTestUtilities.countSkippedItems;
 import static org.hamcrest.CoreMatchers.hasItem;
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.collection.IsEmptyCollection.empty;
 
@@ -46,6 +47,7 @@ import name.abuchen.portfolio.Messages;
 import name.abuchen.portfolio.datatransfer.actions.AssertImportActions;
 import name.abuchen.portfolio.datatransfer.pdf.ComdirectPDFExtractor;
 import name.abuchen.portfolio.datatransfer.pdf.PDFInputFile;
+import name.abuchen.portfolio.datatransfer.Extractor;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.Security;
 
@@ -9257,7 +9259,7 @@ public class ComdirectPDFExtractorTest
                         hasDate("2024-11-22T00:00"), hasExDate(null), //
                         hasShares(53.00), //
                         hasSource("Dividende43.txt"), //
-                        hasNote("Ref.-Nr.: 6WZd4ZP8eNE5874t"), //
+                        hasNote("Ref.-Nr.: 2mSP4Ev4Bnr8930D"), //
                         hasAmount("EUR", 4.00), hasGrossValue("EUR", 4.00), //
                         hasForexGrossValue("USD", 4.24), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
@@ -9293,7 +9295,7 @@ public class ComdirectPDFExtractorTest
                         hasDate("2024-11-22T00:00"), hasExDate(null), //
                         hasShares(53.00), //
                         hasSource("Dividende44.txt"), //
-                        hasNote("Ref.-Nr.: 1XBo4AL1hDF024Dl | Quartalsdividende"), //
+                        hasNote("Ref.-Nr.: 2mSP4Ev4Lte222kS | Quartalsdividende"), //
                         hasAmount("EUR", 20.02), hasGrossValue("EUR", 20.02), //
                         hasForexGrossValue("USD", 21.20), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
@@ -9410,7 +9412,7 @@ public class ComdirectPDFExtractorTest
                         hasDate("2024-11-22T00:00"), hasExDate(null), //
                         hasShares(53.00), //
                         hasSource("Dividende43.txt; SteuerbehandlungVonDividende43.txt"), //
-                        hasNote("Ref.-Nr.: 6WZd4ZP8eNE5874t"), //
+                        hasNote("Ref.-Nr.: 2mSP4Ev4Bnr8930D"), //
                         hasAmount("EUR", 2.98), hasGrossValue("EUR", 4.00), //
                         hasForexGrossValue("USD", 4.24), //
                         hasTaxes("EUR", 0.40 + 0.02 + 0.00 + 0.60), hasFees("EUR", 0.00))));
@@ -9420,10 +9422,70 @@ public class ComdirectPDFExtractorTest
                         hasDate("2024-11-22T00:00"), hasExDate(null), //
                         hasShares(53.00), //
                         hasSource("Dividende44.txt; SteuerbehandlungVonDividende44.txt"), //
-                        hasNote("Ref.-Nr.: 1XBo4AL1hDF024Dl | Quartalsdividende"), //
+                        hasNote("Ref.-Nr.: 2mSP4Ev4Lte222kS | Quartalsdividende"), //
                         hasAmount("EUR", 14.90), hasGrossValue("EUR", 20.02), //
                         hasForexGrossValue("USD", 21.20), //
                         hasTaxes("EUR", 2.01 + 0.11 + 0.00 + 3.00), hasFees("EUR", 0.00))));
+    }
+
+    @Test
+    public void testDividende43und44MitSteuerbehandlungVonDividende43und44_ReferenceBeforeAmount() throws Exception
+    {
+        // @formatter:off
+        // The second payout gets the same amount as the first one, so the
+        // gross amount of the first taxes treatment fits both payouts. The
+        // reference number each dividend document names for its taxes
+        // treatment still pairs them correctly.
+        // @formatter:on
+        var dividende44 = PDFInputFile.loadSingleTestCase(getClass(), "Dividende44.txt").getText();
+        // all amounts of Dividende43 (gross EUR 4,00)
+        var sameAmount = dividende44.replaceFirst("(?m)^USD 0,40 ", "USD 0,08 ") //
+                        .replace("21,20", "4,24").replace("3,18", "0,64") //
+                        .replace("18,02", "3,60").replace("17,02", "3,40");
+        assertThat(sameAmount, not(is(dividende44)));
+
+        var files = new ArrayList<Extractor.InputFile>();
+        files.addAll(PDFInputFile.createTestCase("Dividende44.txt", sameAmount));
+        files.addAll(PDFInputFile.loadTestCase(getClass(), "Dividende43.txt", "SteuerbehandlungVonDividende43.txt",
+                        "SteuerbehandlungVonDividende44.txt"));
+
+        var extractor = new ComdirectPDFExtractor(new Client());
+        var errors = new ArrayList<Exception>();
+        var results = extractor.extract(files, errors);
+
+        assertThat(errors, empty());
+        assertThat(countAccountTransactions(results), is(2L));
+        assertThat(results, hasItem(dividend(hasSource("Dividende43.txt; SteuerbehandlungVonDividende43.txt"))));
+        assertThat(results, hasItem(dividend(hasSource("Dividende44.txt; SteuerbehandlungVonDividende44.txt"))));
+    }
+
+    @Test
+    public void testDividende43und44MitSteuerbehandlungVonDividende43und44_WithoutReferenceByAmount()
+                    throws Exception
+    {
+        // @formatter:off
+        // Without the reference number, the amounts identify the pairs
+        // unambiguously -- also in reversed file order.
+        // @formatter:on
+        var files = new ArrayList<Extractor.InputFile>();
+        files.addAll(PDFInputFile.loadTestCase(getClass(), "SteuerbehandlungVonDividende44.txt",
+                        "SteuerbehandlungVonDividende43.txt"));
+        for (var name : new String[] { "Dividende44.txt", "Dividende43.txt" })
+        {
+            var text = PDFInputFile.loadSingleTestCase(getClass(), name).getText();
+            var withoutReference = text.replaceAll("\\(Referenz-Nr\\. [A-Za-z0-9]+\\)", "");
+            assertThat(withoutReference, not(is(text)));
+            files.addAll(PDFInputFile.createTestCase(name, withoutReference));
+        }
+
+        var extractor = new ComdirectPDFExtractor(new Client());
+        var errors = new ArrayList<Exception>();
+        var results = extractor.extract(files, errors);
+
+        assertThat(errors, empty());
+        assertThat(countAccountTransactions(results), is(2L));
+        assertThat(results, hasItem(dividend(hasSource("Dividende43.txt; SteuerbehandlungVonDividende43.txt"))));
+        assertThat(results, hasItem(dividend(hasSource("Dividende44.txt; SteuerbehandlungVonDividende44.txt"))));
     }
 
     @Test
@@ -9458,7 +9520,7 @@ public class ComdirectPDFExtractorTest
                         hasDate("2024-11-22T00:00"), hasExDate(null), //
                         hasShares(53.00), //
                         hasSource("Dividende43.txt; SteuerbehandlungVonDividende43.txt"), //
-                        hasNote("Ref.-Nr.: 6WZd4ZP8eNE5874t"), //
+                        hasNote("Ref.-Nr.: 2mSP4Ev4Bnr8930D"), //
                         hasAmount("EUR", 2.98), hasGrossValue("EUR", 4.00), //
                         hasTaxes("EUR", 0.40 + 0.02 + 0.00 + 0.60), hasFees("EUR", 0.00))));
 
@@ -9467,7 +9529,7 @@ public class ComdirectPDFExtractorTest
                         hasDate("2024-11-22T00:00"), hasExDate(null), //
                         hasShares(53.00), //
                         hasSource("Dividende44.txt; SteuerbehandlungVonDividende44.txt"), //
-                        hasNote("Ref.-Nr.: 1XBo4AL1hDF024Dl | Quartalsdividende"), //
+                        hasNote("Ref.-Nr.: 2mSP4Ev4Lte222kS | Quartalsdividende"), //
                         hasAmount("EUR", 14.90), hasGrossValue("EUR", 20.02), //
                         hasTaxes("EUR", 2.01 + 0.11 + 0.00 + 3.00), hasFees("EUR", 0.00))));
     }

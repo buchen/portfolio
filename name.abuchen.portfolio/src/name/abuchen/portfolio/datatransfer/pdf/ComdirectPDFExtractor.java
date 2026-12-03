@@ -70,6 +70,7 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
     }
 
     private static final String ATTRIBUTE_GROSS_TAXES_TREATMENT = "gross_taxes_treatment";
+    private static final String ATTRIBUTE_REFERENCE = "reference";
     private static final String ATTRIBUTE_GROSS_TAX_BASE_BEFORE_LOST_OFFSET = "gross_tax_base_before_lost_offset";
 
     public ComdirectPDFExtractor(Client client)
@@ -973,7 +974,13 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                         // @formatter:on
                         .section("note").optional() //
                         .match("^\\(Referenz\\-Nr\\. (?<note>.*)\\).*$") //
-                        .assign((t, v) -> t.setNote("Ref.-Nr.: " + trim(v.get("note"))))
+                        .assign((t, v) -> {
+                            t.setNote("Ref.-Nr.: " + trim(v.get("note")));
+
+                            // The reference number is the one of the taxes
+                            // treatment that belongs to this payout
+                            v.getTransactionContext().put(ATTRIBUTE_REFERENCE, stripBlanks(v.get("note")));
+                        })
 
                         // @formatter:off
                         // zahlbar ab 22.07.2026 Halbjahresdividende
@@ -992,7 +999,11 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                                         + ".*$") //
                         .assign((t, v) -> t.setNote(concatenate(t.getNote(), v.get("note"), " | ")))
 
-                        .wrap(TransactionItem::new);
+                        .wrap((t, ctx) -> {
+                            var item = new TransactionItem(t);
+                            item.setData(ATTRIBUTE_REFERENCE, ctx.get(ATTRIBUTE_REFERENCE));
+                            return item;
+                        });
 
         addTaxesSectionsTransaction(pdfTransaction, type);
         addFeesSectionsTransaction(pdfTransaction, type);
@@ -1400,6 +1411,8 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                             var note = Objects.toString(v.get("note"), "");
                             note = note.substring(0, Math.min(16, note.length()));
 
+                            v.getTransactionContext().put(ATTRIBUTE_REFERENCE, note);
+
                             if (t.getType().isCredit())
                                 t.setNote(concatenate(t.getNote(), "Ref.-Nr.: " + note, " | "));
                         })
@@ -1409,6 +1422,7 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
 
                             // Store attribute in item data map
                             item.setData(ATTRIBUTE_GROSS_TAXES_TREATMENT, ctx.get(ATTRIBUTE_GROSS_TAXES_TREATMENT));
+                            item.setData(ATTRIBUTE_REFERENCE, ctx.get(ATTRIBUTE_REFERENCE));
 
                             if (t.getCurrencyCode() != null && t.getAmount() == 0)
                                 ctx.markAsFailure(Messages.MsgErrorTransactionTypeNotSupportedOrRequired);
@@ -2153,11 +2167,10 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
      * A security can be paid out or traded more than once on the same day, so a key may hold several
      * transactions, each with its own taxes treatment.
      *
-     * The taxes treatment's are assigned in two passes: the first pass assigns a taxes treatment to the
-     * transaction whose amount equals the gross amount stated on the taxes treatment, the second pass
-     * assigns the remaining ones in document order. Without the first pass, two payouts of the same
-     * security on the same day would each keep its own reference number while carrying the amounts of
-     * the other one.
+     * The taxes treatment's are assigned in three passes: by the reference number the dividend document
+     * names for its taxes treatment, then by amount where the amount identifies exactly one pair, then
+     * in document order. Without the first two passes, two payouts of the same security on the same day
+     * would each keep its own reference number while carrying the amounts of the other one.
      *
      * @param transactionList      A list of transactions to be matched.
      * @param taxesTreatmentList   A list of taxes treatment's to be considered for matching.
@@ -2184,23 +2197,37 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
         );
 
         // @formatter:off
-        // Two passes. The first assigns a taxes treatment to the transaction
-        // whose amount equals the gross amount stated on it; the second
-        // assigns whatever is left in document order.
+        // Three passes:
         //
-        // Matching by amount matters when a security pays out twice on the
-        // same day: the documents are otherwise indistinguishable, and each
-        // transaction would keep its own reference number while carrying the
-        // other one's amounts.
+        // 1. By reference number: a dividend document names the reference
+        //    number of its own taxes treatment ("Steuermitteilung (Referenz-Nr. ...)").
+        //    This link is exact.
+        // 2. By amount, but only if it is unambiguous: exactly one open
+        //    transaction has the gross amount of the taxes treatment, and no
+        //    other open taxes treatment of the same key states that amount.
+        //    Separately rounded amounts can differ by a cent, so an amount
+        //    that fits more than one side does not establish a pair.
+        // 3. Whatever is left, in document order.
         // @formatter:on
-        assignTaxesTreatment(pairs, taxesTreatmentList, true);
-        assignTaxesTreatment(pairs, taxesTreatmentList, false);
+        assignTaxesTreatment(pairs, taxesTreatmentList, MatchBy.REFERENCE);
+        assignTaxesTreatment(pairs, taxesTreatmentList, MatchBy.AMOUNT);
+        assignTaxesTreatment(pairs, taxesTreatmentList, MatchBy.ORDER);
 
         return pairs.values().stream().flatMap(List::stream).toList();
     }
 
+    private enum MatchBy
+    {
+        REFERENCE, AMOUNT, ORDER
+    }
+
+    private static boolean isAssigned(List<TransactionTaxesPair> candidates, Item tax)
+    {
+        return candidates.stream().anyMatch(pair -> pair.tax() == tax);
+    }
+
     private void assignTaxesTreatment(Map<Pair<LocalDate, Security>, List<TransactionTaxesPair>> pairs,
-                    List<Item> taxesTreatmentList, boolean byAmount)
+                    List<Item> taxesTreatmentList, MatchBy matchBy)
     {
         for (Item tax : taxesTreatmentList)
         {
@@ -2212,27 +2239,74 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
             var candidates = pairs.get(key);
 
             // Skip if no transaction is found or if this taxes treatment has
-            // already been assigned in the first pass
-            if (candidates == null || candidates.stream().anyMatch(pair -> pair.tax() == tax))
+            // already been assigned in an earlier pass
+            if (candidates == null || isAssigned(candidates, tax))
                 continue;
 
-            var grossTaxesTreatment = (Money) tax.getData(ATTRIBUTE_GROSS_TAXES_TREATMENT);
-
-            for (var i = 0; i < candidates.size(); i++)
+            var index = switch (matchBy)
             {
-                var candidate = candidates.get(i);
+                case REFERENCE -> findByReference(candidates, tax);
+                case AMOUNT -> findByAmount(candidates, tax, key, taxesTreatmentList);
+                case ORDER -> findFirstOpen(candidates);
+            };
 
-                if (candidate.tax() != null)
-                    continue;
+            if (index >= 0)
+                candidates.set(index, new TransactionTaxesPair(candidates.get(index).transaction(), tax));
+        }
+    }
 
-                if (byAmount && (grossTaxesTreatment == null
-                                || !grossTaxesTreatment.equals(candidate.transaction().getAmount())))
-                    continue;
+    private static int findFirstOpen(List<TransactionTaxesPair> candidates)
+    {
+        for (var i = 0; i < candidates.size(); i++)
+            if (candidates.get(i).tax() == null)
+                return i;
+        return -1;
+    }
 
-                candidates.set(i, new TransactionTaxesPair(candidate.transaction(), tax));
-                break;
+    private static int findByReference(List<TransactionTaxesPair> candidates, Item tax)
+    {
+        var reference = tax.getData(ATTRIBUTE_REFERENCE);
+        if (reference == null)
+            return -1;
+
+        for (var i = 0; i < candidates.size(); i++)
+        {
+            var candidate = candidates.get(i);
+            if (candidate.tax() == null && reference.equals(candidate.transaction().getData(ATTRIBUTE_REFERENCE)))
+                return i;
+        }
+        return -1;
+    }
+
+    private static int findByAmount(List<TransactionTaxesPair> candidates, Item tax,
+                    Pair<LocalDate, Security> key, List<Item> taxesTreatmentList)
+    {
+        var gross = (Money) tax.getData(ATTRIBUTE_GROSS_TAXES_TREATMENT);
+        if (gross == null)
+            return -1;
+
+        var index = -1;
+        for (var i = 0; i < candidates.size(); i++)
+        {
+            var candidate = candidates.get(i);
+            if (candidate.tax() == null && gross.equals(candidate.transaction().getAmount()))
+            {
+                if (index >= 0)
+                    return -1; // more than one transaction with this amount
+                index = i;
             }
         }
+        if (index < 0)
+            return -1;
+
+        // no other open taxes treatment of the same key may state this amount
+        var competing = taxesTreatmentList.stream() //
+                        .filter(other -> other != tax && other.getSecurity() != null) //
+                        .filter(other -> key.equals(new Pair<>(other.getDate().toLocalDate(), other.getSecurity()))) //
+                        .filter(other -> !isAssigned(candidates, other)) //
+                        .anyMatch(other -> gross.equals(other.getData(ATTRIBUTE_GROSS_TAXES_TREATMENT)));
+
+        return competing ? -1 : index;
     }
 
     /**
