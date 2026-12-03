@@ -8214,6 +8214,41 @@ public class ComdirectPDFExtractorTest
     }
 
     @Test
+    public void testSteuerbehandlungVonStornoEinloesung01()
+    {
+        var extractor = new ComdirectPDFExtractor(new Client());
+
+        var errors = new ArrayList<Exception>();
+
+        var results = extractor.extract(
+                        PDFInputFile.loadTestCase(getClass(), "SteuerbehandlungVonStornoEinloesung01.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("DE000A19WVN8"), hasWkn("A19WVN"), hasTicker(null), //
+                        hasName("R-LOGITECH 18/24"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check tax refund transaction
+        assertThat(results, hasItem(taxRefund( //
+                        hasDate("2023-03-29T00:00"), hasShares(10.00), //
+                        hasSource("SteuerbehandlungVonStornoEinloesung01.txt"), //
+                        hasNote("Ref.-Nr.: 8q0KsGdxGwc2953R"), //
+                        hasAmount("EUR", 36.42), hasGrossValue("EUR", 36.42), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+    }
+
+    @Test
     public void testSteuerbehandlungVonEinbuchung01()
     {
         var extractor = new ComdirectPDFExtractor(new Client());

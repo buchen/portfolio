@@ -1010,6 +1010,12 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                         + "|Ausl.ndische Dividende" //
                         + "|Ausl.ndische Investment\\-Aussch.ttung" //
                         + "|Einl.sung" //
+                        // @formatter:off
+                        // A redemption can be reversed by the bank. The
+                        // document then reads "Storno - Einloesung vom ..."
+                        // and states the refunded taxes.
+                        // @formatter:on
+                        + "|Storno \\- Einl.sung" //
                         + "|Einbuchung Sachaussch.ttung" //
                         + "|Vorabpauschale)");
         this.addDocumentTyp(type);
@@ -1336,7 +1342,13 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                                         section -> section //
                                                         .attributes("currencyRefundedTaxes", "refundedTaxes") //
                                                         .prepareLine(TextUtil::stripBlanksAndUnderscores) //
-                                                        .match("^ZuIhrenGunstenvorSteuern:[A-Z]{3}\\-?[\\.,\\d]+.*$") //
+                                                        // @formatter:off
+                                                        // "Lasten" as well as "Gunsten": when the bank reverses
+                                                        // a redemption, the principal is taken back -- hence
+                                                        // "zu Ihren Lasten" -- while the taxes are refunded.
+                                                        // The neighbouring variants already allow both.
+                                                        // @formatter:on
+                                                        .match("^ZuIhren(Gunsten|Lasten)vorSteuern:[A-Z]{3}\\-?[\\.,\\d]+.*$") //
                                                         .match("^Steuerbemessungsgrundlage(\\(\\d+\\))*[A-Z]{3}\\-?[\\.,\\d]+.*$") //
                                                         .match("^erstatteteSteuern([A-Z]{3}\\-?[\\.,\\d]+)?(?<currencyRefundedTaxes>[A-Z]{3})\\-?(?<refundedTaxes>[\\.,\\d]+)$") //
                                                         .assign((t, v) -> {
