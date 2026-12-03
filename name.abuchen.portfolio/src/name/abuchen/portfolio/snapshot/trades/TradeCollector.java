@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -103,6 +104,28 @@ public class TradeCollector
         }
     }
 
+    private static final Comparator<TransactionPair<?>> BY_FIFO_DATE_AND_TYPE = (t1, t2) -> {
+        int dateComparison = getEffectiveDate(t1).compareTo(getEffectiveDate(t2));
+        if (dateComparison != 0)
+            return dateComparison;
+
+        boolean carried1 = t1.getTransaction() instanceof FundTransferCarriedTransaction;
+        boolean carried2 = t2.getTransaction() instanceof FundTransferCarriedTransaction;
+        if (carried1 != carried2)
+            return Boolean.compare(carried1, carried2);
+
+        return t1.getTransaction().getDateTime().compareTo(t2.getTransaction().getDateTime());
+    };
+
+    private static LocalDate getEffectiveDate(TransactionPair<?> pair)
+    {
+        if (pair.getTransaction() instanceof FundTransferCarriedTransaction carried
+                        && carried.getAcquisitionDate() != null)
+            return carried.getAcquisitionDate();
+
+        return pair.getTransaction().getDateTime().toLocalDate();
+    }
+
     private final Client client;
     private final CurrencyConverter converter;
     private final TradeGrouping grouping;
@@ -112,10 +135,12 @@ public class TradeCollector
                     implements FundTransferCarriedTransaction
     {
         private final LocalDate acquisitionDate;
+        private final String sourceTransactionUUID;
 
-        private CarriedFundTransferTransaction(LocalDate acquisitionDate)
+        private CarriedFundTransferTransaction(LocalDate acquisitionDate, String sourceTransactionUUID)
         {
             this.acquisitionDate = acquisitionDate;
+            this.sourceTransactionUUID = sourceTransactionUUID;
         }
 
         @Override
@@ -125,15 +150,23 @@ public class TradeCollector
         }
 
         @Override
+        public String getSourceTransactionUUID()
+        {
+            return sourceTransactionUUID;
+        }
+
+        @Override
         public Money getMonetaryAmount(CurrencyConverter converter)
         {
-            return converter.convert(acquisitionDate, getMonetaryAmount());
+            LocalDate date = acquisitionDate != null ? acquisitionDate : getDateTime().toLocalDate();
+            return converter.convert(date, getMonetaryAmount());
         }
 
         @Override
         public Money getGrossValue(CurrencyConverter converter)
         {
-            return converter.convert(acquisitionDate, getGrossValue());
+            LocalDate date = acquisitionDate != null ? acquisitionDate : getDateTime().toLocalDate();
+            return converter.convert(date, getGrossValue());
         }
     }
 
@@ -165,6 +198,7 @@ public class TradeCollector
 
         List<Trade> trades = new ArrayList<>();
         Map<Portfolio, List<TransactionPair<PortfolioTransaction>>> openTransactions = new HashMap<>();
+        Map<PortfolioTransaction, String> sourceTransactionUUIDs = new IdentityHashMap<>();
 
         for (TransactionPair<?> txp : transactions)
         {
@@ -189,13 +223,13 @@ public class TradeCollector
                     // transaction of the same type (purchase vs !purchase), so
                     // we test 0th element in fifo).
                     if (openList.isEmpty() || openList.get(0).getTransaction().getType().isPurchase() == type.isPurchase())
-                        openList.add(pair);
+                        insertOpenLot(openList, pair);
                     else
-                        trades.addAll(createNewTrades(openTransactions, pair));
+                        trades.addAll(createNewTrades(openTransactions, pair, sourceTransactionUUIDs));
                     break;
 
                 case TRANSFER_IN:
-                    moveOpenTransaction(openTransactions, pair);
+                    moveOpenTransaction(openTransactions, pair, sourceTransactionUUIDs);
                     break;
 
                 case TRANSFER_OUT:
@@ -207,7 +241,7 @@ public class TradeCollector
                     break;
 
                 case FUND_TRANSFER_OUT:
-                    removeFundTransferLots(openTransactions, pair);
+                    removeFundTransferLots(openTransactions, pair, sourceTransactionUUIDs);
                     break;
 
                 default:
@@ -224,6 +258,8 @@ public class TradeCollector
 
             if (position.isEmpty())
                 continue;
+
+            Collections.sort(position, BY_FIFO_DATE_AND_TYPE);
 
             if (grouping == TradeGrouping.PER_LOT)
             {
@@ -266,7 +302,8 @@ public class TradeCollector
      * lot ({@link TradeGrouping#PER_LOT}).
      */
     private List<Trade> createNewTrades(Map<Portfolio, List<TransactionPair<PortfolioTransaction>>> openTransactions,
-                    TransactionPair<PortfolioTransaction> pair) throws TradeCollectorException
+                    TransactionPair<PortfolioTransaction> pair, Map<PortfolioTransaction, String> sourceTransactionUUIDs)
+                    throws TradeCollectorException
     {
         List<TransactionPair<PortfolioTransaction>> open = openTransactions.get(pair.getOwner());
 
@@ -278,7 +315,7 @@ public class TradeCollector
         long sharesToDistribute = pair.getTransaction().getShares();
 
         // sort open to get fifo
-        Collections.sort(open, BY_DATE_AND_TYPE);
+        Collections.sort(open, BY_FIFO_DATE_AND_TYPE);
 
         // the open lots consumed by this closing transaction. If a lot is
         // consumed only partially, the element is the split off part of it
@@ -301,7 +338,8 @@ public class TradeCollector
                 var lotShares = candidate.getTransaction().getShares();
 
                 var pieces = split(candidate, List.of(owner, owner),
-                                new long[] { sharesToDistribute, lotShares - sharesToDistribute });
+                                new long[] { sharesToDistribute, lotShares - sharesToDistribute },
+                                sourceTransactionUUIDs);
 
                 consumed.add(pieces.get(0));
                 open.set(open.indexOf(candidate), pieces.get(1));
@@ -322,7 +360,7 @@ public class TradeCollector
         // shares), there is nothing to distribute and both groupings create the
         // same single trade
         if (grouping == TradeGrouping.PER_LOT && !consumed.isEmpty())
-            return createTradePerLot(pair, consumed);
+            return createTradePerLot(pair, consumed, sourceTransactionUUIDs);
         else
             return List.of(createCombinedTrade(pair, consumed));
     }
@@ -352,14 +390,16 @@ public class TradeCollector
      * split copy of the closing transaction.
      */
     private List<Trade> createTradePerLot(TransactionPair<PortfolioTransaction> pair,
-                    List<TransactionPair<PortfolioTransaction>> consumed)
+                    List<TransactionPair<PortfolioTransaction>> consumed,
+                    Map<PortfolioTransaction, String> sourceTransactionUUIDs)
     {
         // Split the closing transaction by the shares contributed by each
         // consumed lot.
 
         List<TransactionPair<PortfolioTransaction>> closingPieces = consumed.size() == 1 ? null
                         : split(pair, Collections.nCopies(consumed.size(), (Portfolio) pair.getOwner()),
-                                        consumed.stream().mapToLong(lot -> lot.getTransaction().getShares()).toArray());
+                                        consumed.stream().mapToLong(lot -> lot.getTransaction().getShares()).toArray(),
+                                        sourceTransactionUUIDs);
 
         var answer = new ArrayList<Trade>();
 
@@ -388,7 +428,8 @@ public class TradeCollector
     }
 
     private void moveOpenTransaction(Map<Portfolio, List<TransactionPair<PortfolioTransaction>>> openTransactions,
-                    TransactionPair<PortfolioTransaction> pair) throws TradeCollectorException
+                    TransactionPair<PortfolioTransaction> pair, Map<PortfolioTransaction, String> sourceTransactionUUIDs)
+                    throws TradeCollectorException
     {
         PortfolioTransferEntry transfer = (PortfolioTransferEntry) pair.getTransaction().getCrossEntry();
         Portfolio outbound = (Portfolio) transfer.getOwner(transfer.getSourceTransaction());
@@ -408,7 +449,7 @@ public class TradeCollector
         long sharesToTransfer = pair.getTransaction().getShares();
 
         // sort positions to get fifo
-        Collections.sort(positions, BY_DATE_AND_TYPE);
+        Collections.sort(positions, BY_FIFO_DATE_AND_TYPE);
 
         for (TransactionPair<PortfolioTransaction> candidate : new ArrayList<>(positions))
         {
@@ -418,7 +459,7 @@ public class TradeCollector
             if (sharesToTransfer >= candidate.getTransaction().getShares())
             {
                 positions.remove(candidate);
-                target.add(candidate);
+                insertOpenLot(target, candidate);
                 sharesToTransfer -= candidate.getTransaction().getShares();
             }
             else if (sharesToTransfer < candidate.getTransaction().getShares())
@@ -426,9 +467,9 @@ public class TradeCollector
                 long lotShares = candidate.getTransaction().getShares();
 
                 var pieces = split(candidate, List.of(inbound, outbound),
-                                new long[] { sharesToTransfer, lotShares - sharesToTransfer });
+                                new long[] { sharesToTransfer, lotShares - sharesToTransfer }, sourceTransactionUUIDs);
 
-                target.add(pieces.get(0));
+                insertOpenLot(target, pieces.get(0));
                 positions.set(positions.indexOf(candidate), pieces.get(1));
 
                 sharesToTransfer = 0;
@@ -455,7 +496,8 @@ public class TradeCollector
 
         for (FundTransferEntry.CarriedLot lot : transfer.getCarriedLots())
         {
-            PortfolioTransaction syntheticLot = new CarriedFundTransferTransaction(lot.getAcquisitionDate());
+            PortfolioTransaction syntheticLot = new CarriedFundTransferTransaction(lot.getAcquisitionDate(),
+                            lot.getSourceTransactionUUID());
             syntheticLot.setType(Type.FUND_TRANSFER_IN);
             syntheticLot.setDateTime(pair.getTransaction().getDateTime());
             syntheticLot.setSecurity(pair.getTransaction().getSecurity());
@@ -463,14 +505,30 @@ public class TradeCollector
             syntheticLot.setMonetaryAmount(lot.getAcquisitionValue());
 
             // Display the synthetic lot on the real transfer execution date,
-            // while keeping the inherited acquisition date for holding-period
-            // and carried-basis calculations.
-            target.add(new TransactionPair<>(inbound, syntheticLot));
+            // while keeping the inherited acquisition date for FIFO ordering,
+            // holding-period, and carried-basis calculations.
+            insertOpenLot(target, new TransactionPair<>(inbound, syntheticLot));
         }
     }
 
+    private void insertOpenLot(List<TransactionPair<PortfolioTransaction>> openLots,
+                    TransactionPair<PortfolioTransaction> newLot)
+    {
+        for (int index = 0; index < openLots.size(); index++)
+        {
+            if (BY_FIFO_DATE_AND_TYPE.compare(openLots.get(index), newLot) > 0)
+            {
+                openLots.add(index, newLot);
+                return;
+            }
+        }
+
+        openLots.add(newLot);
+    }
+
     private void removeFundTransferLots(Map<Portfolio, List<TransactionPair<PortfolioTransaction>>> openTransactions,
-                    TransactionPair<PortfolioTransaction> pair) throws TradeCollectorException
+                    TransactionPair<PortfolioTransaction> pair, Map<PortfolioTransaction, String> sourceTransactionUUIDs)
+                    throws TradeCollectorException
     {
         FundTransferEntry transfer = (FundTransferEntry) pair.getTransaction().getCrossEntry();
         Portfolio outbound = (Portfolio) transfer.getOwner(transfer.getSourceTransaction());
@@ -482,32 +540,77 @@ public class TradeCollector
                             MessageFormat.format(Messages.MsgErrorTradeCollector_NoHoldingsForTransfer,
                                             pair.getTransaction().getSecurity(), outbound, inbound, pair));
 
-        long sharesToTransfer = pair.getTransaction().getShares();
-
         // Removing source fund shares must not create a closed trade because the
         // taxable result belongs to the later liquidation of the target fund.
-        Collections.sort(positions, BY_DATE_AND_TYPE);
+        Collections.sort(positions, BY_FIFO_DATE_AND_TYPE);
 
-        for (TransactionPair<PortfolioTransaction> candidate : new ArrayList<>(positions))
+        long sharesToTransfer = pair.getTransaction().getShares();
+        List<FundTransferEntry.CarriedLot> carriedLots = transfer.getCarriedLots();
+
+        if (carriedLots.isEmpty())
         {
-            if (sharesToTransfer == 0)
-                break;
+            sharesToTransfer = consumeOpenPositions(positions, outbound, sharesToTransfer, null, null,
+                            sourceTransactionUUIDs);
+        }
+        else
+        {
+            long[] remainingPerLot = new long[carriedLots.size()];
+            long assignedShares = 0;
 
-            if (sharesToTransfer >= candidate.getTransaction().getShares())
+            for (int i = 0; i < carriedLots.size(); i++)
             {
-                positions.remove(candidate);
-                sharesToTransfer -= candidate.getTransaction().getShares();
+                long lotShares = Math.max(0, carriedLots.get(i).getSourceShares());
+                long capped = Math.min(lotShares, sharesToTransfer - assignedShares);
+                remainingPerLot[i] = capped;
+                assignedShares += capped;
             }
-            else if (sharesToTransfer < candidate.getTransaction().getShares())
+
+            // Phase 1a: match by sourceTransactionUUID and acquisitionDate
+            for (int i = 0; i < carriedLots.size(); i++)
             {
-                long remainingShares = candidate.getTransaction().getShares() - sharesToTransfer;
-                var pieces = split(candidate, List.of(outbound, outbound),
-                                new long[] { sharesToTransfer, remainingShares });
+                if (remainingPerLot[i] <= 0)
+                    continue;
 
-                positions.set(positions.indexOf(candidate), pieces.get(1));
-
-                sharesToTransfer = 0;
+                String uuid = carriedLots.get(i).getSourceTransactionUUID();
+                LocalDate acquisitionDate = carriedLots.get(i).getAcquisitionDate();
+                if (uuid != null && !uuid.isEmpty() && acquisitionDate != null)
+                    remainingPerLot[i] = consumeOpenPositions(positions, outbound, remainingPerLot[i], uuid,
+                                    acquisitionDate, sourceTransactionUUIDs);
             }
+
+            // Phase 1b: match by sourceTransactionUUID alone
+            for (int i = 0; i < carriedLots.size(); i++)
+            {
+                if (remainingPerLot[i] <= 0)
+                    continue;
+
+                String uuid = carriedLots.get(i).getSourceTransactionUUID();
+                if (uuid != null && !uuid.isEmpty())
+                    remainingPerLot[i] = consumeOpenPositions(positions, outbound, remainingPerLot[i], uuid, null,
+                                    sourceTransactionUUIDs);
+            }
+
+            // Phase 2: match remaining by acquisitionDate
+            for (int i = 0; i < carriedLots.size(); i++)
+            {
+                if (remainingPerLot[i] <= 0)
+                    continue;
+
+                LocalDate acquisitionDate = carriedLots.get(i).getAcquisitionDate();
+                if (acquisitionDate != null)
+                    remainingPerLot[i] = consumeOpenPositions(positions, outbound, remainingPerLot[i], null,
+                                    acquisitionDate, sourceTransactionUUIDs);
+            }
+
+            // Phase 3: fallback oldest-first FIFO for any still-unmatched shares
+            long fallbackShares = sharesToTransfer - assignedShares;
+            for (long r : remainingPerLot)
+                fallbackShares += r;
+
+            sharesToTransfer = fallbackShares > 0
+                            ? consumeOpenPositions(positions, outbound, fallbackShares, null, null,
+                                            sourceTransactionUUIDs)
+                            : 0;
         }
 
         if (sharesToTransfer > 0)
@@ -519,6 +622,53 @@ public class TradeCollector
         }
     }
 
+    private long consumeOpenPositions(List<TransactionPair<PortfolioTransaction>> positions, Portfolio owner,
+                    long sharesToRemove, String requiredUUID, LocalDate requiredAcquisitionDate,
+                    Map<PortfolioTransaction, String> sourceTransactionUUIDs)
+    {
+        long remaining = sharesToRemove;
+
+        for (TransactionPair<PortfolioTransaction> candidate : new ArrayList<>(positions))
+        {
+            if (remaining == 0)
+                break;
+
+            PortfolioTransaction tx = candidate.getTransaction();
+            if (requiredUUID != null && !requiredUUID.equals(getSourceTransactionUUID(tx, sourceTransactionUUIDs)))
+                continue;
+
+            if (requiredAcquisitionDate != null && !requiredAcquisitionDate.equals(getEffectiveDate(candidate)))
+                continue;
+
+            if (remaining >= tx.getShares())
+            {
+                positions.remove(candidate);
+                remaining -= tx.getShares();
+            }
+            else
+            {
+                long remainingShares = tx.getShares() - remaining;
+                var pieces = split(candidate, List.of(owner, owner), new long[] { remaining, remainingShares },
+                                sourceTransactionUUIDs);
+
+                positions.set(positions.indexOf(candidate), pieces.get(1));
+
+                remaining = 0;
+            }
+        }
+
+        return remaining;
+    }
+
+    private String getSourceTransactionUUID(PortfolioTransaction transaction,
+                    Map<PortfolioTransaction, String> sourceTransactionUUIDs)
+    {
+        if (transaction instanceof FundTransferCarriedTransaction carried)
+            return carried.getSourceTransactionUUID();
+
+        return sourceTransactionUUIDs.getOrDefault(transaction, transaction.getUUID());
+    }
+
     /**
      * Splits a transaction by share weights. Shares are exact; amount, unit
      * amount and unit forex amount are apportioned so all pieces reconcile.
@@ -528,7 +678,7 @@ public class TradeCollector
      *            instances use it directly
      */
     private List<TransactionPair<PortfolioTransaction>> split(TransactionPair<PortfolioTransaction> candidate,
-                    List<Portfolio> newOwners, long[] weights)
+                    List<Portfolio> newOwners, long[] weights, Map<PortfolioTransaction, String> sourceTransactionUUIDs)
     {
         PortfolioTransaction t = candidate.getTransaction();
 
@@ -540,6 +690,7 @@ public class TradeCollector
                             MessageFormat.format("weights {0} do not add up to the {1} shares of {2}", //$NON-NLS-1$
                                             Arrays.toString(weights), t.getShares(), t));
 
+        String originalUUID = getSourceTransactionUUID(t, sourceTransactionUUIDs);
         long[] amounts = Apportionment.distribute(t.getAmount(), weights);
 
         // Apportion each unit object independently; do not derive GROSS_VALUE
@@ -571,6 +722,9 @@ public class TradeCollector
                 // of the candidate: it has no portfolio of its own to set, so
                 // the new owner is deliberately ignored here
                 piece = createPortfolioTransactionPiece((Portfolio) candidate.getOwner(), t, weights[ii], amounts[ii]);
+
+            if (originalUUID != null && !(piece.getTransaction() instanceof FundTransferCarriedTransaction))
+                sourceTransactionUUIDs.put(piece.getTransaction(), originalUUID);
 
             for (int jj = 0; jj < units.size(); jj++)
                 piece.getTransaction()
@@ -607,7 +761,8 @@ public class TradeCollector
                     PortfolioTransaction transaction, long shares, long amount)
     {
         PortfolioTransaction newTransaction = transaction instanceof FundTransferCarriedTransaction carried
-                        ? new CarriedFundTransferTransaction(carried.getAcquisitionDate())
+                        ? new CarriedFundTransferTransaction(carried.getAcquisitionDate(),
+                                        carried.getSourceTransactionUUID())
                         : new PortfolioTransaction();
         newTransaction.setType(transaction.getType());
         newTransaction.setDateTime(transaction.getDateTime());

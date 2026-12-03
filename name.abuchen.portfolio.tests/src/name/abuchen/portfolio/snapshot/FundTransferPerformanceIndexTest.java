@@ -17,15 +17,18 @@ import name.abuchen.portfolio.junit.SecurityBuilder;
 import name.abuchen.portfolio.junit.TestCurrencyConverter;
 import name.abuchen.portfolio.math.IRR;
 import name.abuchen.portfolio.model.Client;
+import name.abuchen.portfolio.model.CostMethod;
 import name.abuchen.portfolio.model.FundTransferEntry;
 import name.abuchen.portfolio.model.Portfolio;
 import name.abuchen.portfolio.model.PortfolioTransaction;
 import name.abuchen.portfolio.model.Security;
+import name.abuchen.portfolio.model.TaxesAndFees;
 import name.abuchen.portfolio.money.CurrencyUnit;
 import name.abuchen.portfolio.money.Money;
 import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.snapshot.ClientPerformanceSnapshot.CategoryType;
 import name.abuchen.portfolio.snapshot.filter.PortfolioClientFilter;
+import name.abuchen.portfolio.snapshot.security.LazySecurityPerformanceSnapshot;
 import name.abuchen.portfolio.util.Dates;
 import name.abuchen.portfolio.util.Interval;
 
@@ -124,6 +127,103 @@ public class FundTransferPerformanceIndexTest
         assertThat(yield.getIrr(), IsCloseTo.closeTo(expected, PRECISION));
     }
 
+    @Test
+    public void testTargetOnlyPerformanceSnapshotReconcilesToFinalValue()
+    {
+        TransferScenario scenario = createTransferScenario();
+        Client targetOnly = new PortfolioClientFilter(scenario.targetPortfolio).filter(scenario.client);
+        Interval period = Interval.of(scenario.startDate, scenario.endDate);
+        TestCurrencyConverter converter = new TestCurrencyConverter();
+
+        for (boolean useFifo : new boolean[] { true, false })
+        {
+            ClientPerformanceSnapshot snapshot = new ClientPerformanceSnapshot(targetOnly, converter, period, useFifo);
+
+            assertThat(snapshot.getValue(CategoryType.INITIAL_VALUE), is(Money.of(CurrencyUnit.EUR, 0)));
+            assertThat(snapshot.getValue(CategoryType.TRANSFERS),
+                            is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(1500))));
+            assertThat(snapshot.getValue(CategoryType.CAPITAL_GAINS),
+                            is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(300))));
+            assertThat(snapshot.getValue(CategoryType.REALIZED_CAPITAL_GAINS), is(Money.of(CurrencyUnit.EUR, 0)));
+            assertThat(snapshot.getValue(CategoryType.FINAL_VALUE),
+                            is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(1800))));
+
+            ClientPerformanceSnapshotTest.assertThatCalculationWorksOut(snapshot, converter);
+        }
+
+        // Tax-basis figures on the target-only client must still preserve the
+        // inherited EUR 1,000 acquisition basis and EUR 800 unrealized gain.
+        var targetRecord = LazySecurityPerformanceSnapshot.create(targetOnly, converter, period)
+                        .getRecord(scenario.targetFund).orElseThrow();
+        assertThat(targetRecord.getCost(CostMethod.FIFO, TaxesAndFees.INCLUDED),
+                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(1000))));
+        assertThat(targetRecord.getUnrealizedCapitalGains(CostMethod.FIFO).getCapitalGains(),
+                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(800))));
+    }
+
+    @Test
+    public void testSourceOnlyPerformanceSnapshotReconcilesToFinalValue()
+    {
+        TransferScenario scenario = createTransferScenario();
+        Client sourceOnly = new PortfolioClientFilter(scenario.sourcePortfolio).filter(scenario.client);
+        Interval period = Interval.of(scenario.startDate, scenario.endDate);
+        TestCurrencyConverter converter = new TestCurrencyConverter();
+
+        for (boolean useFifo : new boolean[] { true, false })
+        {
+            ClientPerformanceSnapshot snapshot = new ClientPerformanceSnapshot(sourceOnly, converter, period, useFifo);
+
+            assertThat(snapshot.getValue(CategoryType.INITIAL_VALUE),
+                            is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(1000))));
+            assertThat(snapshot.getValue(CategoryType.TRANSFERS),
+                            is(Money.of(CurrencyUnit.EUR, -Values.Amount.factorize(1500))));
+            assertThat(snapshot.getValue(CategoryType.REALIZED_CAPITAL_GAINS),
+                            is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(500))));
+            assertThat(snapshot.getValue(CategoryType.CAPITAL_GAINS), is(Money.of(CurrencyUnit.EUR, 0)));
+            assertThat(snapshot.getValue(CategoryType.FINAL_VALUE), is(Money.of(CurrencyUnit.EUR, 0)));
+
+            ClientPerformanceSnapshotTest.assertThatCalculationWorksOut(snapshot, converter);
+        }
+    }
+
+    @Test
+    public void testTargetOnlyPerformanceSnapshotReconcilesWithPartialSale()
+    {
+        TransferScenario scenario = createTransferScenario();
+
+        PortfolioTransaction sale = new PortfolioTransaction();
+        sale.setType(PortfolioTransaction.Type.DELIVERY_OUTBOUND);
+        sale.setDateTime(LocalDateTime.parse("2020-09-01T00:00"));
+        sale.setSecurity(scenario.targetFund);
+        sale.setShares(Values.Share.factorize(5));
+        sale.setMonetaryAmount(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(650)));
+        scenario.targetPortfolio.addTransaction(sale);
+
+        Client targetOnly = new PortfolioClientFilter(scenario.targetPortfolio).filter(scenario.client);
+        Interval period = Interval.of(scenario.startDate, scenario.endDate);
+        TestCurrencyConverter converter = new TestCurrencyConverter();
+
+        for (boolean useFifo : new boolean[] { true, false })
+        {
+            ClientPerformanceSnapshot snapshot = new ClientPerformanceSnapshot(targetOnly, converter, period, useFifo);
+
+            // Deposit 1,500 - removal 650 = 850 transfers;
+            // 5 shares sold for 650 vs 500 market basis = 150 realized;
+            // 10 shares held at 1,200 vs 1,000 market basis = 200 unrealized;
+            // Final = 1,200 = 0 + 850 + 150 + 200.
+            assertThat(snapshot.getValue(CategoryType.TRANSFERS),
+                            is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(850))));
+            assertThat(snapshot.getValue(CategoryType.REALIZED_CAPITAL_GAINS),
+                            is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(150))));
+            assertThat(snapshot.getValue(CategoryType.CAPITAL_GAINS),
+                            is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(200))));
+            assertThat(snapshot.getValue(CategoryType.FINAL_VALUE),
+                            is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(1200))));
+
+            ClientPerformanceSnapshotTest.assertThatCalculationWorksOut(snapshot, converter);
+        }
+    }
+
     private TransferScenario createTransferScenario()
     {
         TransferScenario scenario = new TransferScenario();
@@ -149,6 +249,7 @@ public class FundTransferPerformanceIndexTest
                         .addTo(scenario.client);
         scenario.sourcePortfolio = sourcePortfolio;
         scenario.targetPortfolio = targetPortfolio;
+        scenario.targetFund = targetFund;
 
         PortfolioTransaction sourceDelivery = sourcePortfolio.getTransactions().get(0);
         insertFundTransfer(sourcePortfolio, targetPortfolio, sourceFund, targetFund,
@@ -183,5 +284,6 @@ public class FundTransferPerformanceIndexTest
         private LocalDate endDate;
         private Portfolio sourcePortfolio;
         private Portfolio targetPortfolio;
+        private Security targetFund;
     }
 }

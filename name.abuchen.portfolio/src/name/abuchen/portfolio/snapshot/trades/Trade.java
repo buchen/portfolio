@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
@@ -185,7 +186,9 @@ public class Trade implements Adaptable
         double[] remainingCollateral = { 0 };
         Deque<CollateralLot> collateralLots = new ArrayDeque<>();
 
-        transactions.stream().forEach(t -> {
+        transactions.stream() //
+                        .sorted(Comparator.comparing(Trade::getEffectiveEntryDateTime)) //
+                        .forEach(t -> {
             LocalDateTime effectiveDateTime = getEffectiveEntryDateTime(t);
             dates.add(effectiveDateTime.toLocalDate());
 

@@ -67,14 +67,14 @@ public class FundTransferCalculationTest
     public void testFundTransferCanCarryMultipleLotsIntoTargetFifoCost()
     {
         Client client = new Client();
-        Security sourceFund = new SecurityBuilder().addTo(client);
+        Security sourceFund = new SecurityBuilder().addPrice("2020-12-31", Values.Quote.factorize(150)).addTo(client);
         Security targetFund = new SecurityBuilder().addPrice("2020-12-31", Values.Quote.factorize(100)).addTo(client);
 
         Portfolio sourcePortfolio = new PortfolioBuilder() //
                         .buy(sourceFund, "2020-01-01", Values.Share.factorize(10),
                                         Values.Amount.factorize(1000)) //
                         .buy(sourceFund, "2020-03-01", Values.Share.factorize(6),
-                                        Values.Amount.factorize(600)) //
+                                        Values.Amount.factorize(1200)) //
                         .addTo(client);
 
         Portfolio targetPortfolio = new PortfolioBuilder().addTo(client);
@@ -88,7 +88,7 @@ public class FundTransferCalculationTest
                                         Money.of(CurrencyUnit.EUR, Values.Amount.factorize(500)), firstBuy.getUUID()),
                         new FundTransferEntry.CarriedLot(LocalDate.parse("2020-03-01"),
                                         Values.Share.factorize(2), Values.Share.factorize(3),
-                                        Money.of(CurrencyUnit.EUR, Values.Amount.factorize(200)), secondBuy.getUUID()));
+                                        Money.of(CurrencyUnit.EUR, Values.Amount.factorize(400)), secondBuy.getUUID()));
 
         LazySecurityPerformanceSnapshot snapshot = createSnapshot(client);
         LazySecurityPerformanceRecord sourceRecord = snapshot.getRecord(sourceFund)
@@ -99,10 +99,99 @@ public class FundTransferCalculationTest
         assertThat(calculateSharesHeld(sourceRecord), is(Values.Share.factorize(9)));
         assertThat(calculateSharesHeld(targetRecord), is(Values.Share.factorize(11)));
 
+        // Source kept 5 shares from firstBuy (EUR 500) + 4 shares from secondBuy (EUR 800) = EUR 1,300
         assertThat(sourceRecord.getCost(CostMethod.FIFO, TaxesAndFees.INCLUDED),
-                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(900))));
+                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(1300))));
         assertThat(targetRecord.getCost(CostMethod.FIFO, TaxesAndFees.INCLUDED),
-                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(700))));
+                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(900))));
+
+        // CapitalGainsCalculation must remove the same selected source lots:
+        // 9 remaining source shares @ EUR 150 = EUR 1,350 -> unrealized gain = EUR 50
+        assertThat(sourceRecord.getUnrealizedCapitalGains(CostMethod.FIFO).getCapitalGains(),
+                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(50))));
+        // 11 target shares @ EUR 100 = EUR 1,100 -> unrealized gain = EUR 200
+        assertThat(targetRecord.getUnrealizedCapitalGains(CostMethod.FIFO).getCapitalGains(),
+                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(200))));
+    }
+
+    @Test
+    public void testCarriedOlderLotConsumedBeforeNewerTargetPurchase()
+    {
+        Client client = new Client();
+        Security sourceFund = new SecurityBuilder().addTo(client);
+        Security targetFund = new SecurityBuilder().addPrice("2022-12-31", Values.Quote.factorize(260)).addTo(client);
+
+        Portfolio portfolio = new PortfolioBuilder() //
+                        .buy(sourceFund, "2019-01-01", Values.Share.factorize(10), Values.Amount.factorize(1000)) //
+                        .buy(targetFund, "2021-01-01", Values.Share.factorize(10), Values.Amount.factorize(2000)) //
+                        .addTo(client);
+
+        PortfolioTransaction sourceBuy = portfolio.getTransactions().get(0);
+        FundTransferEntry entry = new FundTransferEntry(portfolio, portfolio);
+        entry.setDate(LocalDateTime.parse("2022-01-01T00:00"));
+        entry.setSourceSecurity(sourceFund);
+        entry.setTargetSecurity(targetFund);
+        entry.setSourceShares(Values.Share.factorize(10));
+        entry.setTargetShares(Values.Share.factorize(10));
+        entry.setSourceMonetaryAmount(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(2200)));
+        entry.setTargetMonetaryAmount(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(2200)));
+        entry.addCarriedLot(new FundTransferEntry.CarriedLot(LocalDate.parse("2019-01-01"), Values.Share.factorize(10),
+                        Values.Share.factorize(10), Money.of(CurrencyUnit.EUR, Values.Amount.factorize(1000)),
+                        sourceBuy.getUUID()));
+        entry.insert();
+
+        PortfolioTransaction sale = new PortfolioTransaction();
+        sale.setType(PortfolioTransaction.Type.SELL);
+        sale.setDateTime(LocalDateTime.parse("2022-06-01T00:00"));
+        sale.setSecurity(targetFund);
+        sale.setShares(Values.Share.factorize(10));
+        sale.setMonetaryAmount(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(2500)));
+        portfolio.addTransaction(sale);
+
+        LazySecurityPerformanceSnapshot snapshot = LazySecurityPerformanceSnapshot.create(client,
+                        new TestCurrencyConverter(),
+                        Interval.of(LocalDate.parse("2018-12-31"), LocalDate.parse("2022-12-31")));
+        LazySecurityPerformanceRecord targetRecord = snapshot.getRecord(targetFund)
+                        .orElseThrow(IllegalArgumentException::new);
+
+        // Older 2019 carried lot (EUR 1,000) is consumed first on the 2022 sale (EUR 2,500 -> EUR 1,500 realized),
+        // leaving the newer 2021 target purchase (EUR 2,000 -> EUR 600 unrealized at EUR 260/share).
+        assertThat(calculateSharesHeld(targetRecord), is(Values.Share.factorize(10)));
+        assertThat(targetRecord.getCost(CostMethod.FIFO, TaxesAndFees.INCLUDED),
+                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(2000))));
+        assertThat(targetRecord.getRealizedCapitalGains(CostMethod.FIFO).getCapitalGains(),
+                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(1500))));
+        assertThat(targetRecord.getUnrealizedCapitalGains(CostMethod.FIFO).getCapitalGains(),
+                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(600))));
+    }
+
+    @Test
+    public void testFundTransferSourceRemovalMatchesByAcquisitionDateWhenUuidMissing()
+    {
+        Client client = new Client();
+        Security sourceFund = new SecurityBuilder().addPrice("2020-12-31", Values.Quote.factorize(150)).addTo(client);
+        Security targetFund = new SecurityBuilder().addPrice("2020-12-31", Values.Quote.factorize(100)).addTo(client);
+
+        Portfolio sourcePortfolio = new PortfolioBuilder() //
+                        .buy(sourceFund, "2020-01-01", Values.Share.factorize(10), Values.Amount.factorize(1000)) //
+                        .buy(sourceFund, "2020-03-01", Values.Share.factorize(10), Values.Amount.factorize(2000)) //
+                        .addTo(client);
+        Portfolio targetPortfolio = new PortfolioBuilder().addTo(client);
+
+        insertFundTransfer(sourcePortfolio, targetPortfolio, sourceFund, targetFund, Values.Share.factorize(10),
+                        Values.Share.factorize(10), Values.Amount.factorize(2100),
+                        new FundTransferEntry.CarriedLot(LocalDate.parse("2020-03-01"), Values.Share.factorize(10),
+                                        Values.Share.factorize(10),
+                                        Money.of(CurrencyUnit.EUR, Values.Amount.factorize(2000)), null));
+
+        LazySecurityPerformanceSnapshot snapshot = createSnapshot(client);
+        LazySecurityPerformanceRecord sourceRecord = snapshot.getRecord(sourceFund)
+                        .orElseThrow(IllegalArgumentException::new);
+
+        assertThat(sourceRecord.getCost(CostMethod.FIFO, TaxesAndFees.INCLUDED),
+                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(1000))));
+        assertThat(sourceRecord.getUnrealizedCapitalGains(CostMethod.FIFO).getCapitalGains(),
+                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(500))));
     }
 
     @Test

@@ -5,4 +5,6 @@ import java.time.LocalDate;
 /* package */interface FundTransferCarriedTransaction
 {
     LocalDate getAcquisitionDate();
+
+    String getSourceTransactionUUID();
 }

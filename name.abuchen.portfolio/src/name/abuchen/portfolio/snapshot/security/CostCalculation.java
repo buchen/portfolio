@@ -1,6 +1,7 @@
 package name.abuchen.portfolio.snapshot.security;
 
 import java.text.MessageFormat;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,7 +44,12 @@ import name.abuchen.portfolio.snapshot.trail.TrailRecord;
          */
         private final long originalShares;
 
-        public LineItem(TransactionOwner<?> owner, long shares, long grossAmount, long netAmount, TrailRecord trail)
+        private final LocalDate fifoDate;
+        private final LocalDate acquisitionDate;
+        private final String sourceTransactionUUID;
+
+        public LineItem(TransactionOwner<?> owner, long shares, long grossAmount, long netAmount, TrailRecord trail,
+                        LocalDate fifoDate, LocalDate acquisitionDate, String sourceTransactionUUID)
         {
             this.owner = owner;
             this.shares = shares;
@@ -51,6 +57,9 @@ import name.abuchen.portfolio.snapshot.trail.TrailRecord;
             this.netAmount = netAmount;
             this.trail = trail;
             this.originalShares = shares;
+            this.fifoDate = fifoDate;
+            this.acquisitionDate = acquisitionDate;
+            this.sourceTransactionUUID = sourceTransactionUUID;
         }
     }
 
@@ -78,7 +87,8 @@ import name.abuchen.portfolio.snapshot.trail.TrailRecord;
             trail = trail.convert(Money.of(getTermCurrency(), amount),
                             converter.getRate(item.getDateTime(), valuation.getCurrencyCode()));
 
-        fifo.add(new LineItem(item.getOwner(), position.getShares(), amount, amount, trail));
+        fifo.add(new LineItem(item.getOwner(), position.getShares(), amount, amount, trail,
+                        item.getDateTime().toLocalDate(), null, null));
         movingRelativeCost += amount;
         movingRelativeNetCost += amount;
         heldShares += position.getShares();
@@ -104,56 +114,38 @@ import name.abuchen.portfolio.snapshot.trail.TrailRecord;
                     trail = trail.convert(Money.of(getTermCurrency(), grossAmount),
                                     converter.getRate(t.getDateTime(), t.getCurrencyCode()));
 
-                fifo.add(new LineItem(item.getOwner(), t.getShares(), grossAmount, netAmount, trail));
+                LocalDate purchaseDate = t.getDateTime().toLocalDate();
+                insertIntoFifo(new LineItem(item.getOwner(), t.getShares(), grossAmount, netAmount, trail, purchaseDate,
+                                purchaseDate, t.getUUID()));
                 movingRelativeCost += grossAmount;
                 movingRelativeNetCost += netAmount;
                 heldShares += t.getShares();
                 break;
 
             case SELL:
-            case FUND_TRANSFER_OUT:
             case DELIVERY_OUTBOUND:
-                long sold = t.getShares();
+                reduceMovingAverage(t.getShares());
 
-                long remaining = heldShares - sold;
-                if (remaining <= 0)
-                {
-                    movingRelativeCost = 0;
-                    movingRelativeNetCost = 0;
-                    heldShares = 0;
-                }
-                else
-                {
-                    movingRelativeCost = Math.round(movingRelativeCost / (double) heldShares * remaining);
-                    movingRelativeNetCost = Math.round(movingRelativeNetCost / (double) heldShares * remaining);
-                    heldShares = remaining;
-                }
-
-                for (LineItem entry : fifo)
-                {
-                    if (sold <= 0)
-                        break;
-
-                    if (!entry.owner.equals(item.getOwner()))
-                        continue;
-
-                    if (entry.shares == 0)
-                        continue;
-
-                    long n = Math.min(sold, entry.shares);
-
-                    entry.grossAmount -= Math.round(n / (double) entry.shares * entry.grossAmount);
-                    entry.netAmount -= Math.round(n / (double) entry.shares * entry.netAmount);
-                    entry.shares -= n;
-
-                    sold -= n;
-                }
-
+                long sold = consumeFifoShares(item.getOwner(), t.getShares(), null, null);
                 if (sold > 0)
                 {
                     // FIXME Oops. More sold than bought.
                     PortfolioLog.warning(MessageFormat.format(Messages.MsgNegativeHoldingsDuringFIFOCostCalculation,
                                     Values.Share.format(sold), t.getSecurity().getName(),
+                                    Values.DateTime.format(t.getDateTime())));
+                }
+
+                break;
+
+            case FUND_TRANSFER_OUT:
+                reduceMovingAverage(t.getShares());
+
+                long missing = removeFifoForFundTransferOut(item.getOwner(), t);
+                if (missing > 0)
+                {
+                    // FIXME Oops. More moved than available.
+                    PortfolioLog.warning(MessageFormat.format(Messages.MsgNegativeHoldingsDuringFIFOCostCalculation,
+                                    Values.Share.format(missing), t.getSecurity().getName(),
                                     Values.DateTime.format(t.getDateTime())));
                 }
 
@@ -168,18 +160,20 @@ import name.abuchen.portfolio.snapshot.trail.TrailRecord;
 
                 for (FundTransferEntry.CarriedLot lot : entry.getCarriedLots())
                 {
-                    long carriedAmount = converter
-                                    .convert(lot.getAcquisitionDate().atStartOfDay(), lot.getAcquisitionValue())
+                    LocalDate acquisitionDate = lot.getAcquisitionDate();
+                    LocalDate effectiveDate = acquisitionDate != null ? acquisitionDate : t.getDateTime().toLocalDate();
+
+                    long carriedAmount = converter.convert(effectiveDate.atStartOfDay(), lot.getAcquisitionValue())
                                     .getAmount();
 
                     TrailRecord lotTrail = TrailRecord.ofTransaction(t);
                     if (!getTermCurrency().equals(lot.getAcquisitionValue().getCurrencyCode()))
                         lotTrail = lotTrail.convert(Money.of(getTermCurrency(), carriedAmount),
-                                        converter.getRate(lot.getAcquisitionDate().atStartOfDay(),
+                                        converter.getRate(effectiveDate.atStartOfDay(),
                                                         lot.getAcquisitionValue().getCurrencyCode()));
 
-                    fifo.add(new LineItem(item.getOwner(), lot.getTargetShares(), carriedAmount, carriedAmount,
-                                    lotTrail));
+                    insertIntoFifo(new LineItem(item.getOwner(), lot.getTargetShares(), carriedAmount, carriedAmount,
+                                    lotTrail, effectiveDate, acquisitionDate, lot.getSourceTransactionUUID()));
                     movingRelativeCost += carriedAmount;
                     movingRelativeNetCost += carriedAmount;
                     heldShares += lot.getTargetShares();
@@ -223,7 +217,8 @@ import name.abuchen.portfolio.snapshot.trail.TrailRecord;
                                         entry.trail.fraction(Money.of(getTermCurrency(), transferredGrossAmount), n,
                                                         entry.originalShares) //
                                                         .transfer(item.getDateTime().toLocalDate(), entry.owner,
-                                                                        item.getOwner()));
+                                                                        item.getOwner()),
+                                        entry.fifoDate, entry.acquisitionDate, entry.sourceTransactionUUID);
 
                         entry.grossAmount -= transferredGrossAmount;
                         entry.netAmount -= transferredNetAmount;
@@ -251,6 +246,146 @@ import name.abuchen.portfolio.snapshot.trail.TrailRecord;
             default:
                 throw new UnsupportedOperationException();
         }
+    }
+
+    private void insertIntoFifo(LineItem newItem)
+    {
+        if (newItem.fifoDate == null)
+        {
+            fifo.add(newItem);
+            return;
+        }
+
+        for (int index = 0; index < fifo.size(); index++)
+        {
+            LocalDate existingDate = fifo.get(index).fifoDate;
+            if (existingDate != null && existingDate.isAfter(newItem.fifoDate))
+            {
+                fifo.add(index, newItem);
+                return;
+            }
+        }
+
+        fifo.add(newItem);
+    }
+
+    private void reduceMovingAverage(long sharesRemoved)
+    {
+        long remaining = heldShares - sharesRemoved;
+        if (remaining <= 0)
+        {
+            movingRelativeCost = 0;
+            movingRelativeNetCost = 0;
+            heldShares = 0;
+        }
+        else
+        {
+            movingRelativeCost = Math.round(movingRelativeCost / (double) heldShares * remaining);
+            movingRelativeNetCost = Math.round(movingRelativeNetCost / (double) heldShares * remaining);
+            heldShares = remaining;
+        }
+    }
+
+    private long removeFifoForFundTransferOut(TransactionOwner<?> owner, PortfolioTransaction t)
+    {
+        long totalToRemove = t.getShares();
+        if (!(t.getCrossEntry() instanceof FundTransferEntry entry) || entry.getCarriedLots().isEmpty())
+            return consumeFifoShares(owner, totalToRemove, null, null);
+
+        List<FundTransferEntry.CarriedLot> carriedLots = entry.getCarriedLots();
+        long[] remainingPerLot = new long[carriedLots.size()];
+        long assignedShares = 0;
+
+        for (int i = 0; i < carriedLots.size(); i++)
+        {
+            long lotShares = Math.max(0, carriedLots.get(i).getSourceShares());
+            long capped = Math.min(lotShares, totalToRemove - assignedShares);
+            remainingPerLot[i] = capped;
+            assignedShares += capped;
+        }
+
+        // Phase 1a: match by sourceTransactionUUID and acquisitionDate
+        for (int i = 0; i < carriedLots.size(); i++)
+        {
+            if (remainingPerLot[i] <= 0)
+                continue;
+
+            String uuid = carriedLots.get(i).getSourceTransactionUUID();
+            LocalDate acquisitionDate = carriedLots.get(i).getAcquisitionDate();
+            if (uuid != null && !uuid.isEmpty() && acquisitionDate != null)
+                remainingPerLot[i] = consumeFifoShares(owner, remainingPerLot[i], uuid, acquisitionDate);
+        }
+
+        // Phase 1b: match by sourceTransactionUUID alone
+        for (int i = 0; i < carriedLots.size(); i++)
+        {
+            if (remainingPerLot[i] <= 0)
+                continue;
+
+            String uuid = carriedLots.get(i).getSourceTransactionUUID();
+            if (uuid != null && !uuid.isEmpty())
+                remainingPerLot[i] = consumeFifoShares(owner, remainingPerLot[i], uuid, null);
+        }
+
+        // Phase 2: match remaining by acquisitionDate
+        for (int i = 0; i < carriedLots.size(); i++)
+        {
+            if (remainingPerLot[i] <= 0)
+                continue;
+
+            LocalDate acquisitionDate = carriedLots.get(i).getAcquisitionDate();
+            if (acquisitionDate != null)
+                remainingPerLot[i] = consumeFifoShares(owner, remainingPerLot[i], null, acquisitionDate);
+        }
+
+        // Phase 3: fallback oldest-first FIFO for any still-unmatched shares
+        long fallbackShares = totalToRemove - assignedShares;
+        for (long r : remainingPerLot)
+            fallbackShares += r;
+
+        return fallbackShares > 0 ? consumeFifoShares(owner, fallbackShares, null, null) : 0;
+    }
+
+    private long consumeFifoShares(TransactionOwner<?> owner, long sharesToRemove, String requiredUUID,
+                    LocalDate requiredAcquisitionDate)
+    {
+        long remaining = sharesToRemove;
+
+        for (LineItem entry : fifo)
+        {
+            if (remaining <= 0)
+                break;
+
+            if (!entry.owner.equals(owner))
+                continue;
+
+            if (entry.shares == 0)
+                continue;
+
+            if (requiredUUID != null && !requiredUUID.equals(entry.sourceTransactionUUID))
+                continue;
+
+            if (requiredAcquisitionDate != null && !requiredAcquisitionDate.equals(entry.acquisitionDate))
+                continue;
+
+            long n = Math.min(remaining, entry.shares);
+
+            if (n == entry.shares)
+            {
+                entry.grossAmount = 0;
+                entry.netAmount = 0;
+            }
+            else
+            {
+                entry.grossAmount -= Math.round(n / (double) entry.shares * entry.grossAmount);
+                entry.netAmount -= Math.round(n / (double) entry.shares * entry.netAmount);
+            }
+            entry.shares -= n;
+
+            remaining -= n;
+        }
+
+        return remaining;
     }
 
     @Override
