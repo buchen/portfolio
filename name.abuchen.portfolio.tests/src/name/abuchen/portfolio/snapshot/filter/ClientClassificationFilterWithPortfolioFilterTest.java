@@ -6,6 +6,9 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -160,6 +163,83 @@ public class ClientClassificationFilterWithPortfolioFilterTest
                         PortfolioTransaction.Type.FUND_TRANSFER_IN);
 
         assertThat(sourceTransaction.getCrossEntry(), is(copiedTargetTransaction.getCrossEntry()));
+    }
+
+    @Test
+    public void testClassificationFilterPreservesSingleSidedFundTransfersAfterPortfolioFilter()
+    {
+        Client fundTransferClient = new Client();
+        Security sourceFund = new SecurityBuilder().addTo(fundTransferClient);
+        Security targetFund = new SecurityBuilder().addTo(fundTransferClient);
+        Account sourceAccount = new AccountBuilder().addTo(fundTransferClient);
+        Account targetAccount = new AccountBuilder().addTo(fundTransferClient);
+
+        Portfolio sourcePortfolio = new PortfolioBuilder(sourceAccount) //
+                        .buy(sourceFund, "2020-01-01", Values.Share.factorize(10), Values.Amount.factorize(1000)) //
+                        .addTo(fundTransferClient);
+        Portfolio targetPortfolio = new PortfolioBuilder(targetAccount).addTo(fundTransferClient);
+
+        PortfolioTransaction sourceBuy = sourcePortfolio.getTransactions().get(0);
+
+        FundTransferEntry entry = new FundTransferEntry(sourcePortfolio, targetPortfolio);
+        entry.setDate(LocalDateTime.parse("2020-06-01T00:00"));
+        entry.setSourceSecurity(sourceFund);
+        entry.setTargetSecurity(targetFund);
+        entry.setSourceShares(Values.Share.factorize(3));
+        entry.setTargetShares(Values.Share.factorize(5));
+        entry.setSourceMonetaryAmount(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(600)));
+        entry.setTargetMonetaryAmount(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(600)));
+        entry.addCarriedLot(new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-01"), Values.Share.factorize(3),
+                        Values.Share.factorize(5), Money.of(CurrencyUnit.EUR, Values.Amount.factorize(300)),
+                        sourceBuy.getUUID()));
+        entry.insert();
+
+        Classification bothClassification = new Classification("both", "Both Funds");
+        bothClassification.addAssignment(new Classification.Assignment(sourceFund));
+        bothClassification.addAssignment(new Classification.Assignment(targetFund));
+
+        // Source-only portfolio filter followed by classification with both
+        // funds must keep the single visible outbound leg.
+        Client sourceOnlyPortfolio = new PortfolioClientFilter(sourcePortfolio).filter(fundTransferClient);
+        Client sourceOnlyFiltered = new ClientClassificationFilter(bothClassification).filter(sourceOnlyPortfolio);
+        PortfolioTransaction sourceTx = findTransaction(sourceOnlyFiltered.getPortfolios().get(0),
+                        PortfolioTransaction.Type.FUND_TRANSFER_OUT);
+        assertThat(sourceTx.getShares(), is(Values.Share.factorize(3)));
+        assertThat(sourceTx.getCrossEntry().getOwner(sourceTx), is(sourceOnlyFiltered.getPortfolios().get(0)));
+        assertThat(((FundTransferEntry) sourceTx.getCrossEntry()).isInternalTo(sourceOnlyFiltered), is(false));
+
+        // Target-only portfolio filter followed by classification with both
+        // funds must preserve the visible inbound leg without throwing NPE.
+        Client targetOnlyPortfolio = new PortfolioClientFilter(targetPortfolio).filter(fundTransferClient);
+        Client targetOnlyFiltered = new ClientClassificationFilter(bothClassification).filter(targetOnlyPortfolio);
+        PortfolioTransaction targetTx = findTransaction(targetOnlyFiltered.getPortfolios().get(0),
+                        PortfolioTransaction.Type.FUND_TRANSFER_IN);
+        assertThat(targetTx.getShares(), is(Values.Share.factorize(5)));
+        assertThat(targetTx.getCrossEntry().getOwner(targetTx), is(targetOnlyFiltered.getPortfolios().get(0)));
+        assertThat(((FundTransferEntry) targetTx.getCrossEntry()).isInternalTo(targetOnlyFiltered), is(false));
+        assertThat(((FundTransferEntry) targetTx.getCrossEntry()).getCarriedLots().size(), is(1));
+
+        // Unequal-weighted portfolio filter (50% source / 100% target) creates
+        // one linked pair plus one single-sided excess leg; chaining a
+        // classification filter must preserve both.
+        int half = Classification.ONE_HUNDRED_PERCENT / 2;
+        Client weightedPortfolio = new PortfolioClientFilter(Arrays.asList(sourcePortfolio, targetPortfolio),
+                        Collections.emptyList(), Map.of(sourcePortfolio, half)).filter(fundTransferClient);
+        Client weightedFiltered = new ClientClassificationFilter(bothClassification).filter(weightedPortfolio);
+
+        List<PortfolioTransaction> weightedSource = weightedFiltered.getPortfolios().get(0).getTransactions().stream()
+                        .filter(t -> t.getType() == PortfolioTransaction.Type.FUND_TRANSFER_OUT).toList();
+        List<PortfolioTransaction> weightedTarget = weightedFiltered.getPortfolios().get(1).getTransactions().stream()
+                        .filter(t -> t.getType() == PortfolioTransaction.Type.FUND_TRANSFER_IN).toList();
+
+        assertThat(weightedSource.size(), is(1));
+        assertThat(weightedSource.get(0).getShares(), is(Values.Share.factorize(1.5)));
+        assertThat(weightedTarget.size(), is(2));
+        assertThat(weightedTarget.stream().mapToLong(PortfolioTransaction::getShares).sum(),
+                        is(Values.Share.factorize(5)));
+        assertThat(weightedTarget.stream()
+                        .filter(t -> ((FundTransferEntry) t.getCrossEntry()).isInternalTo(weightedFiltered)).count(),
+                        is(1L));
     }
 
     private PortfolioTransaction findTransaction(Portfolio portfolio, PortfolioTransaction.Type type)

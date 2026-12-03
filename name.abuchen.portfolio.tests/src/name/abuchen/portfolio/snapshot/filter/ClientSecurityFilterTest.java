@@ -205,6 +205,52 @@ public class ClientSecurityFilterTest
         assertThat(sourceTransaction.getCrossEntry(), is(targetTransaction.getCrossEntry()));
     }
 
+    @Test
+    public void testSecurityFilterPreservesSingleSidedFundTransfersAfterPortfolioFilter()
+    {
+        Client fundTransferClient = new Client();
+        Security sourceFund = new SecurityBuilder().addTo(fundTransferClient);
+        Security targetFund = new SecurityBuilder().addTo(fundTransferClient);
+        Account sourceAccount = new AccountBuilder().addTo(fundTransferClient);
+        Account targetAccount = new AccountBuilder().addTo(fundTransferClient);
+
+        Portfolio sourcePortfolio = new PortfolioBuilder(sourceAccount) //
+                        .buy(sourceFund, "2020-01-01", Values.Share.factorize(10), Values.Amount.factorize(1000)) //
+                        .addTo(fundTransferClient);
+        Portfolio targetPortfolio = new PortfolioBuilder(targetAccount).addTo(fundTransferClient);
+
+        PortfolioTransaction sourceBuy = sourcePortfolio.getTransactions().get(0);
+
+        FundTransferEntry entry = new FundTransferEntry(sourcePortfolio, targetPortfolio);
+        entry.setDate(LocalDateTime.parse("2020-06-01T00:00"));
+        entry.setSourceSecurity(sourceFund);
+        entry.setTargetSecurity(targetFund);
+        entry.setSourceShares(Values.Share.factorize(3));
+        entry.setTargetShares(Values.Share.factorize(5));
+        entry.setSourceMonetaryAmount(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(600)));
+        entry.setTargetMonetaryAmount(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(600)));
+        entry.addCarriedLot(new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-01"), Values.Share.factorize(3),
+                        Values.Share.factorize(5), Money.of(CurrencyUnit.EUR, Values.Amount.factorize(300)),
+                        sourceBuy.getUUID()));
+        entry.insert();
+
+        Client targetOnly = new ClientSecurityFilter(sourceFund, targetFund)
+                        .filter(new PortfolioClientFilter(targetPortfolio).filter(fundTransferClient));
+        assertThat(targetOnly.getPortfolios(), hasSize(1));
+        PortfolioTransaction targetTx = findTransaction(targetOnly.getPortfolios().get(0),
+                        PortfolioTransaction.Type.FUND_TRANSFER_IN);
+        assertThat(targetTx.getCrossEntry().getOwner(targetTx), is(targetOnly.getPortfolios().get(0)));
+        assertThat(((FundTransferEntry) targetTx.getCrossEntry()).isInternalTo(targetOnly), is(false));
+
+        Client sourceOnly = new ClientSecurityFilter(sourceFund, targetFund)
+                        .filter(new PortfolioClientFilter(sourcePortfolio).filter(fundTransferClient));
+        assertThat(sourceOnly.getPortfolios(), hasSize(1));
+        PortfolioTransaction sourceTx = findTransaction(sourceOnly.getPortfolios().get(0),
+                        PortfolioTransaction.Type.FUND_TRANSFER_OUT);
+        assertThat(sourceTx.getCrossEntry().getOwner(sourceTx), is(sourceOnly.getPortfolios().get(0)));
+        assertThat(((FundTransferEntry) sourceTx.getCrossEntry()).isInternalTo(sourceOnly), is(false));
+    }
+
     private PortfolioTransaction findTransaction(Portfolio portfolio, PortfolioTransaction.Type type)
     {
         return portfolio.getTransactions().stream().filter(t -> t.getType() == type).findFirst()

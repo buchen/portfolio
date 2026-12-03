@@ -8,6 +8,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Month;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -19,6 +22,7 @@ import name.abuchen.portfolio.junit.TestCurrencyConverter;
 import name.abuchen.portfolio.model.Account;
 import name.abuchen.portfolio.model.AccountTransaction;
 import name.abuchen.portfolio.model.AccountTransferEntry;
+import name.abuchen.portfolio.model.Classification;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.FundTransferEntry;
 import name.abuchen.portfolio.model.Portfolio;
@@ -255,6 +259,77 @@ public class WithoutTaxesFilterTest
 
         assertThat(sourceTransaction.getCrossEntry(), is(targetTransaction.getCrossEntry()));
         assertThat(((FundTransferEntry) targetTransaction.getCrossEntry()).getCarriedLots().size(), is(1));
+    }
+
+    @Test
+    public void testWithoutTaxesFilterPreservesSingleSidedFundTransfers()
+    {
+        Client fundTransferClient = new Client();
+        Security sourceFund = new SecurityBuilder().addTo(fundTransferClient);
+        Security targetFund = new SecurityBuilder().addTo(fundTransferClient);
+        Account sourceAccount = new AccountBuilder().addTo(fundTransferClient);
+        Account targetAccount = new AccountBuilder().addTo(fundTransferClient);
+
+        Portfolio sourcePortfolio = new PortfolioBuilder(sourceAccount) //
+                        .buy(sourceFund, "2020-01-01", Values.Share.factorize(10), Values.Amount.factorize(1000)) //
+                        .addTo(fundTransferClient);
+        Portfolio targetPortfolio = new PortfolioBuilder(targetAccount).addTo(fundTransferClient);
+
+        PortfolioTransaction sourceBuy = sourcePortfolio.getTransactions().get(0);
+
+        FundTransferEntry entry = new FundTransferEntry(sourcePortfolio, targetPortfolio);
+        entry.setDate(LocalDateTime.parse("2020-06-01T00:00"));
+        entry.setSourceSecurity(sourceFund);
+        entry.setTargetSecurity(targetFund);
+        entry.setSourceShares(Values.Share.factorize(3));
+        entry.setTargetShares(Values.Share.factorize(5));
+        entry.setSourceMonetaryAmount(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(600)));
+        entry.setTargetMonetaryAmount(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(600)));
+        entry.addCarriedLot(new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-01"), Values.Share.factorize(3),
+                        Values.Share.factorize(5), Money.of(CurrencyUnit.EUR, Values.Amount.factorize(300)),
+                        sourceBuy.getUUID()));
+        entry.insert();
+
+        // Target-only PortfolioClientFilter -> WithoutTaxesFilter must not
+        // throw NPE and must keep the target leg with its carried lots.
+        Client targetOnly = new WithoutTaxesFilter()
+                        .filter(new PortfolioClientFilter(targetPortfolio).filter(fundTransferClient));
+        PortfolioTransaction targetTx = findTransaction(targetOnly.getPortfolios().get(0),
+                        PortfolioTransaction.Type.FUND_TRANSFER_IN);
+        assertThat(targetTx.getShares(), is(Values.Share.factorize(5)));
+        assertThat(targetTx.getCrossEntry().getOwner(targetTx), is(targetOnly.getPortfolios().get(0)));
+        assertThat(((FundTransferEntry) targetTx.getCrossEntry()).isInternalTo(targetOnly), is(false));
+        assertThat(((FundTransferEntry) targetTx.getCrossEntry()).getCarriedLots().size(), is(1));
+
+        // Source-only PortfolioClientFilter -> WithoutTaxesFilter must keep the
+        // outbound leg instead of dropping it.
+        Client sourceOnly = new WithoutTaxesFilter()
+                        .filter(new PortfolioClientFilter(sourcePortfolio).filter(fundTransferClient));
+        PortfolioTransaction sourceTx = findTransaction(sourceOnly.getPortfolios().get(0),
+                        PortfolioTransaction.Type.FUND_TRANSFER_OUT);
+        assertThat(sourceTx.getShares(), is(Values.Share.factorize(3)));
+        assertThat(sourceTx.getCrossEntry().getOwner(sourceTx), is(sourceOnly.getPortfolios().get(0)));
+        assertThat(((FundTransferEntry) sourceTx.getCrossEntry()).isInternalTo(sourceOnly), is(false));
+
+        // Unequal-weighted PortfolioClientFilter -> WithoutTaxesFilter must
+        // keep both the linked common pair and the single-sided excess leg.
+        int half = Classification.ONE_HUNDRED_PERCENT / 2;
+        Client weighted = new WithoutTaxesFilter().filter(new PortfolioClientFilter(
+                        Arrays.asList(sourcePortfolio, targetPortfolio), Collections.emptyList(),
+                        Map.of(sourcePortfolio, half)).filter(fundTransferClient));
+
+        List<PortfolioTransaction> weightedSource = weighted.getPortfolios().get(0).getTransactions().stream()
+                        .filter(t -> t.getType() == PortfolioTransaction.Type.FUND_TRANSFER_OUT).toList();
+        List<PortfolioTransaction> weightedTarget = weighted.getPortfolios().get(1).getTransactions().stream()
+                        .filter(t -> t.getType() == PortfolioTransaction.Type.FUND_TRANSFER_IN).toList();
+
+        assertThat(weightedSource.size(), is(1));
+        assertThat(weightedSource.get(0).getShares(), is(Values.Share.factorize(1.5)));
+        assertThat(weightedTarget.size(), is(2));
+        assertThat(weightedTarget.stream().mapToLong(PortfolioTransaction::getShares).sum(),
+                        is(Values.Share.factorize(5)));
+        assertThat(weightedTarget.stream()
+                        .filter(t -> ((FundTransferEntry) t.getCrossEntry()).isInternalTo(weighted)).count(), is(1L));
     }
 
     @Test

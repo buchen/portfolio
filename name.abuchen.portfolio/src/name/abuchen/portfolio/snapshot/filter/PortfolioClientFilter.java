@@ -260,12 +260,11 @@ public class PortfolioClientFilter implements ClientFilter
                     break;
                 case FUND_TRANSFER_IN:
                     FundTransferEntry inboundFundTransfer = (FundTransferEntry) t.getCrossEntry();
-                    if (portfolios.contains(inboundFundTransfer.getSourcePortfolio()))
+                    ReadOnlyPortfolio pseudoSource = portfolio2pseudo.get(inboundFundTransfer.getSourcePortfolio());
+                    if (ClientFilterHelper.hasSourceLeg(inboundFundTransfer, pseudoSource))
                     {
-                        ClientFilterHelper.recreateFundTransfer(inboundFundTransfer,
-                                        portfolio2pseudo.get(inboundFundTransfer.getSourcePortfolio()),
-                                        pseudoPortfolio, getWeightBD(inboundFundTransfer.getSourcePortfolio()),
-                                        portfolioWeight);
+                        ClientFilterHelper.recreateFundTransfer(inboundFundTransfer, pseudoSource, pseudoPortfolio,
+                                        getWeightBD(inboundFundTransfer.getSourcePortfolio()), portfolioWeight);
                     }
                     else
                     {
@@ -295,8 +294,9 @@ public class PortfolioClientFilter implements ClientFilter
                 case FUND_TRANSFER_OUT:
                     FundTransferEntry outboundFundTransfer = (FundTransferEntry) t.getCrossEntry();
                     // fund transfer handled by FUND_TRANSFER_IN if both
-                    // portfolios are visible in the filtered client
-                    if (!portfolios.contains(outboundFundTransfer.getTargetPortfolio()))
+                    // portfolios and legs are visible in the filtered client
+                    if (!ClientFilterHelper.hasTargetLeg(outboundFundTransfer,
+                                    portfolio2pseudo.get(outboundFundTransfer.getTargetPortfolio())))
                         pseudoPortfolio.internalAddTransaction(ClientFilterHelper
                                         .copyFundTransfer(outboundFundTransfer, pseudoPortfolio,
                                                         outboundFundTransfer.getTargetPortfolio(), portfolioWeight,

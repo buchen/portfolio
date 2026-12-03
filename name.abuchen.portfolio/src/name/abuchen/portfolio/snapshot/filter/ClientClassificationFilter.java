@@ -200,37 +200,43 @@ public class ClientClassificationFilter implements ClientFilter
     {
         FundTransferEntry entry = (FundTransferEntry) t.getCrossEntry();
         BigDecimal targetWeight = state.getWeight(entry.getTargetTransaction().getSecurity());
+        ReadOnlyPortfolio readOnlySource = state.asReadOnly(entry.getSourcePortfolio());
+        ReadOnlyPortfolio readOnlyTarget = state.asReadOnly(entry.getTargetPortfolio());
 
-        if (state.isCategorized(entry.getSourceTransaction().getSecurity()))
+        if (ClientFilterHelper.hasSourceLeg(entry, readOnlySource)
+                        && state.isCategorized(entry.getSourceTransaction().getSecurity()))
         {
-            ClientFilterHelper.recreateFundTransfer(entry, state.asReadOnly(entry.getSourcePortfolio()),
-                            state.asReadOnly(entry.getTargetPortfolio()),
+            ClientFilterHelper.recreateFundTransfer(entry, readOnlySource, readOnlyTarget,
                             state.getWeight(entry.getSourceTransaction().getSecurity()), targetWeight);
         }
         else
         {
-            // A classification can include only the target fund. Preserve the
+            // A classification can include only the target fund, or an earlier
+            // filter may have already removed the source leg. Preserve the
             // fund-transfer lots so the filtered client keeps the inherited
             // acquisition basis instead of treating the transfer as a purchase.
             FundTransferEntry copy = ClientFilterHelper.copyFundTransfer(entry, entry.getSourcePortfolio(),
-                            state.asReadOnly(entry.getTargetPortfolio()), targetWeight, targetWeight);
-            state.asReadOnly(entry.getTargetPortfolio()).internalAddTransaction(copy.getTargetTransaction());
+                            readOnlyTarget, targetWeight, targetWeight);
+            readOnlyTarget.internalAddTransaction(copy.getTargetTransaction());
         }
     }
 
     private void addFundTransferOutT(CalculationState state, PortfolioTransaction t)
     {
         FundTransferEntry entry = (FundTransferEntry) t.getCrossEntry();
+        ReadOnlyPortfolio readOnlyTarget = state.asReadOnly(entry.getTargetPortfolio());
 
-        // If the target fund is included too, the inbound side recreates both
-        // filtered transactions and links them to one copied cross entry.
-        if (!state.isCategorized(entry.getTargetTransaction().getSecurity()))
+        // If the target leg exists in the input client and the target fund is
+        // included too, the inbound side recreates both filtered transactions
+        // and links them to one copied cross entry.
+        if (!ClientFilterHelper.hasTargetLeg(entry, readOnlyTarget)
+                        || !state.isCategorized(entry.getTargetTransaction().getSecurity()))
         {
-            FundTransferEntry copy = ClientFilterHelper.copyFundTransfer(entry,
-                            state.asReadOnly(entry.getSourcePortfolio()), entry.getTargetPortfolio(),
-                            state.getWeight(entry.getSourceTransaction().getSecurity()),
-                            state.getWeight(entry.getSourceTransaction().getSecurity()));
-            state.asReadOnly(entry.getSourcePortfolio()).internalAddTransaction(copy.getSourceTransaction());
+            ReadOnlyPortfolio readOnlySource = state.asReadOnly(entry.getSourcePortfolio());
+            BigDecimal sourceWeight = state.getWeight(entry.getSourceTransaction().getSecurity());
+            FundTransferEntry copy = ClientFilterHelper.copyFundTransfer(entry, readOnlySource,
+                            entry.getTargetPortfolio(), sourceWeight, sourceWeight);
+            readOnlySource.internalAddTransaction(copy.getSourceTransaction());
         }
     }
 

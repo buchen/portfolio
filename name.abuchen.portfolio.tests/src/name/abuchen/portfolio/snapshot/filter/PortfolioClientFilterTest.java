@@ -5,6 +5,7 @@ import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.collection.IsEmptyCollection.empty;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -341,6 +342,190 @@ public class PortfolioClientFilterTest
                         is(Values.Share.factorize(5)));
         assertThat(weightedTarget.stream().filter(t -> weighted.getPortfolios()
                         .contains(t.getCrossEntry().getCrossOwner(t))).count(), is(1L));
+    }
+
+    @Test
+    public void testWeightedFundTransferPreservesOddTotalsWithoutPrecisionLoss()
+    {
+        Client fundTransferClient = new Client();
+        Security sourceFund = new SecurityBuilder().addTo(fundTransferClient);
+        Security targetFund = new SecurityBuilder().addTo(fundTransferClient);
+        Account sourceAccount = new AccountBuilder().addTo(fundTransferClient);
+        Account targetAccount = new AccountBuilder().addTo(fundTransferClient);
+
+        Portfolio sourcePortfolio = new PortfolioBuilder(sourceAccount) //
+                        .buy(sourceFund, "2020-01-01", Values.Share.factorize(10), Values.Amount.factorize(1000)) //
+                        .addTo(fundTransferClient);
+        Portfolio targetPortfolio = new PortfolioBuilder(targetAccount).addTo(fundTransferClient);
+
+        PortfolioTransaction sourceBuy = sourcePortfolio.getTransactions().get(0);
+
+        FundTransferEntry entry = new FundTransferEntry(sourcePortfolio, targetPortfolio);
+        entry.setDate(LocalDateTime.parse("2020-06-01T00:00"));
+        entry.setSourceSecurity(sourceFund);
+        entry.setTargetSecurity(targetFund);
+        entry.setSourceShares(300_000_001L);
+        entry.setTargetShares(500_000_001L);
+        entry.setSourceMonetaryAmount(Money.of(CurrencyUnit.EUR, 60_001L));
+        entry.setTargetMonetaryAmount(Money.of(CurrencyUnit.EUR, 60_001L));
+        entry.addCarriedLot(new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-01"), 300_000_001L, 500_000_001L,
+                        Money.of(CurrencyUnit.EUR, 30_001L), sourceBuy.getUUID()));
+        entry.insert();
+
+        // Source @ 50%, target @ 100%: common + excess on target must sum
+        // exactly to the full target shares, target amount, and carried basis.
+        Client targetWeighted = new PortfolioClientFilter(Arrays.asList(sourcePortfolio, targetPortfolio),
+                        Collections.emptyList(), Map.of(sourcePortfolio, HALF)).filter(fundTransferClient);
+
+        List<PortfolioTransaction> targetTxs = targetWeighted.getPortfolios().get(1).getTransactions().stream()
+                        .filter(t -> t.getType() == PortfolioTransaction.Type.FUND_TRANSFER_IN).toList();
+
+        assertThat(targetTxs.size(), is(2));
+        assertThat(targetTxs.stream().mapToLong(PortfolioTransaction::getShares).sum(), is(500_000_001L));
+        assertThat(targetTxs.stream().mapToLong(PortfolioTransaction::getAmount).sum(), is(60_001L));
+        assertThat(targetTxs.stream()
+                        .flatMap(t -> ((FundTransferEntry) t.getCrossEntry()).getCarriedLots().stream())
+                        .mapToLong(FundTransferEntry.CarriedLot::getTargetShares).sum(), is(500_000_001L));
+        assertThat(targetTxs.stream()
+                        .flatMap(t -> ((FundTransferEntry) t.getCrossEntry()).getCarriedLots().stream())
+                        .mapToLong(lot -> lot.getAcquisitionValue().getAmount()).sum(), is(30_001L));
+
+        // Reverse direction: source @ 100%, target @ 50%.
+        Client sourceWeighted = new PortfolioClientFilter(Arrays.asList(sourcePortfolio, targetPortfolio),
+                        Collections.emptyList(), Map.of(targetPortfolio, HALF)).filter(fundTransferClient);
+
+        List<PortfolioTransaction> sourceTxs = sourceWeighted.getPortfolios().get(0).getTransactions().stream()
+                        .filter(t -> t.getType() == PortfolioTransaction.Type.FUND_TRANSFER_OUT).toList();
+
+        assertThat(sourceTxs.size(), is(2));
+        assertThat(sourceTxs.stream().mapToLong(PortfolioTransaction::getShares).sum(), is(300_000_001L));
+        assertThat(sourceTxs.stream().mapToLong(PortfolioTransaction::getAmount).sum(), is(60_001L));
+        assertThat(sourceTxs.stream()
+                        .flatMap(t -> ((FundTransferEntry) t.getCrossEntry()).getCarriedLots().stream())
+                        .mapToLong(FundTransferEntry.CarriedLot::getSourceShares).sum(), is(300_000_001L));
+        assertThat(sourceTxs.stream()
+                        .flatMap(t -> ((FundTransferEntry) t.getCrossEntry()).getCarriedLots().stream())
+                        .mapToLong(lot -> lot.getAcquisitionValue().getAmount()).sum(), is(30_001L));
+    }
+
+    @Test
+    public void testWeightedFundTransferCarriedLotsReconcileToCopiedTransactionTotals()
+    {
+        Client fundTransferClient = new Client();
+        Security sourceFund = new SecurityBuilder().addTo(fundTransferClient);
+        Security targetFund = new SecurityBuilder().addTo(fundTransferClient);
+        Account sourceAccount = new AccountBuilder().addTo(fundTransferClient);
+        Account targetAccount = new AccountBuilder().addTo(fundTransferClient);
+
+        Portfolio sourcePortfolio = new PortfolioBuilder(sourceAccount).addTo(fundTransferClient);
+        Portfolio targetPortfolio = new PortfolioBuilder(targetAccount).addTo(fundTransferClient);
+
+        // Two 101-atom lots (total 202) at 50% weight -> copied transaction is
+        // 101 atoms; lots must sum to exactly 101 instead of 100 or 102.
+        FundTransferEntry twoOddLots = new FundTransferEntry(sourcePortfolio, targetPortfolio);
+        twoOddLots.setDate(LocalDateTime.parse("2020-06-01T00:00"));
+        twoOddLots.setSourceSecurity(sourceFund);
+        twoOddLots.setTargetSecurity(targetFund);
+        twoOddLots.setSourceShares(202L);
+        twoOddLots.setTargetShares(202L);
+        twoOddLots.setSourceMonetaryAmount(Money.of(CurrencyUnit.EUR, 202L));
+        twoOddLots.setTargetMonetaryAmount(Money.of(CurrencyUnit.EUR, 202L));
+        twoOddLots.addCarriedLot(new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-01"), 101L, 101L,
+                        Money.of(CurrencyUnit.EUR, 101L), "lot-1"));
+        twoOddLots.addCarriedLot(new FundTransferEntry.CarriedLot(LocalDate.parse("2020-02-01"), 101L, 101L,
+                        Money.of(CurrencyUnit.EUR, 101L), "lot-2"));
+        twoOddLots.insert();
+
+        Client halfTargetOnly = new PortfolioClientFilter(Arrays.asList(targetPortfolio), Collections.emptyList(),
+                        Map.of(targetPortfolio, HALF)).filter(fundTransferClient);
+        PortfolioTransaction copiedTarget = findTransaction(halfTargetOnly.getPortfolios().get(0),
+                        PortfolioTransaction.Type.FUND_TRANSFER_IN);
+        FundTransferEntry copiedEntry = (FundTransferEntry) copiedTarget.getCrossEntry();
+
+        assertThat(copiedTarget.getShares(), is(101L));
+        assertThat(copiedEntry.getCarriedLots().size(), is(2));
+        assertThat(copiedEntry.getCarriedLots().stream().mapToLong(FundTransferEntry.CarriedLot::getTargetShares).sum(),
+                        is(101L));
+        assertThat(copiedEntry.getCarriedLots().stream().mapToLong(FundTransferEntry.CarriedLot::getSourceShares).sum(),
+                        is(101L));
+        assertThat(copiedEntry.getCarriedLots().stream().mapToLong(lot -> lot.getAcquisitionValue().getAmount()).sum(),
+                        is(101L));
+        assertThat(copiedEntry.getCarriedLots().stream().allMatch(lot -> lot.getTargetShares() > 0L), is(true));
+
+        // Full-weight copies must remain identical to the original lots.
+        FundTransferEntry fullCopy = ClientFilterHelper.copyFundTransfer(twoOddLots, sourcePortfolio, targetPortfolio);
+        assertThat(fullCopy.getCarriedLots().size(), is(2));
+        assertThat(fullCopy.getCarriedLots().get(0).getTargetShares(), is(101L));
+        assertThat(fullCopy.getCarriedLots().get(1).getTargetShares(), is(101L));
+        assertThat(fullCopy.getCarriedLots().get(0).getAcquisitionValue(), is(Money.of(CurrencyUnit.EUR, 101L)));
+        assertThat(fullCopy.getCarriedLots().get(1).getAcquisitionValue(), is(Money.of(CurrencyUnit.EUR, 101L)));
+
+        // Many lots at 46% weight must never produce a negative remainder on
+        // the last lot.
+        FundTransferEntry twentyLots = new FundTransferEntry(sourcePortfolio, targetPortfolio);
+        twentyLots.setDate(LocalDateTime.parse("2020-06-02T00:00"));
+        twentyLots.setSourceSecurity(sourceFund);
+        twentyLots.setTargetSecurity(targetFund);
+        twentyLots.setSourceShares(200L);
+        twentyLots.setTargetShares(200L);
+        twentyLots.setSourceMonetaryAmount(Money.of(CurrencyUnit.EUR, 200L));
+        twentyLots.setTargetMonetaryAmount(Money.of(CurrencyUnit.EUR, 200L));
+        for (int i = 0; i < 20; i++)
+            twentyLots.addCarriedLot(new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-01").plusDays(i), 10L,
+                            10L, Money.of(CurrencyUnit.EUR, 10L), "lot-" + i));
+
+        BigDecimal fortySixPercent = BigDecimal.valueOf(Classification.ONE_HUNDRED_PERCENT * 46 / 100);
+        FundTransferEntry scaledTwenty = ClientFilterHelper.copyFundTransfer(twentyLots, sourcePortfolio,
+                        targetPortfolio, fortySixPercent, fortySixPercent);
+        assertThat(scaledTwenty.getTargetTransaction().getShares(), is(92L));
+        assertThat(scaledTwenty.getCarriedLots().stream().mapToLong(FundTransferEntry.CarriedLot::getTargetShares).sum(),
+                        is(92L));
+        assertThat(scaledTwenty.getCarriedLots().stream().mapToLong(FundTransferEntry.CarriedLot::getSourceShares).sum(),
+                        is(92L));
+        assertThat(scaledTwenty.getCarriedLots().stream().mapToLong(lot -> lot.getAcquisitionValue().getAmount()).sum(),
+                        is(92L));
+        assertThat(scaledTwenty.getCarriedLots().stream()
+                        .allMatch(lot -> lot.getTargetShares() > 0L && lot.getSourceShares() > 0L), is(true));
+
+        // Tiny total (2 lots of 1 atom at 50% -> 1 share total): omit zero-share
+        // lots while keeping exact share and acquisition-value totals.
+        FundTransferEntry tinyEntry = new FundTransferEntry(sourcePortfolio, targetPortfolio);
+        tinyEntry.setDate(LocalDateTime.parse("2020-06-03T00:00"));
+        tinyEntry.setSourceSecurity(sourceFund);
+        tinyEntry.setTargetSecurity(targetFund);
+        tinyEntry.setSourceShares(2L);
+        tinyEntry.setTargetShares(2L);
+        tinyEntry.setSourceMonetaryAmount(Money.of(CurrencyUnit.EUR, 200L));
+        tinyEntry.setTargetMonetaryAmount(Money.of(CurrencyUnit.EUR, 200L));
+        tinyEntry.addCarriedLot(new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-01"), 1L, 1L,
+                        Money.of(CurrencyUnit.EUR, 100L), "tiny-1"));
+        tinyEntry.addCarriedLot(new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-02"), 1L, 1L,
+                        Money.of(CurrencyUnit.EUR, 100L), "tiny-2"));
+
+        BigDecimal fiftyPercent = BigDecimal.valueOf(HALF);
+        FundTransferEntry scaledTiny = ClientFilterHelper.copyFundTransfer(tinyEntry, sourcePortfolio, targetPortfolio,
+                        fiftyPercent, fiftyPercent);
+        assertThat(scaledTiny.getTargetTransaction().getShares(), is(1L));
+        assertThat(scaledTiny.getCarriedLots().size(), is(1));
+        assertThat(scaledTiny.getCarriedLots().get(0).getTargetShares(), is(1L));
+        assertThat(scaledTiny.getCarriedLots().get(0).getSourceShares(), is(1L));
+        assertThat(scaledTiny.getCarriedLots().get(0).getAcquisitionValue(), is(Money.of(CurrencyUnit.EUR, 100L)));
+
+        // Zero weight must not emit non-positive lots.
+        FundTransferEntry zeroScaled = ClientFilterHelper.copyFundTransfer(twoOddLots, sourcePortfolio, targetPortfolio,
+                        BigDecimal.ZERO, BigDecimal.ZERO);
+        assertThat(zeroScaled.getTargetTransaction().getShares(), is(0L));
+        assertThat(zeroScaled.getCarriedLots(), empty());
+
+        // Zero common weight in recreateFundTransfer must skip empty common
+        // legs and preserve only the positive side.
+        ReadOnlyPortfolio roSource = new ReadOnlyPortfolio(sourcePortfolio);
+        ReadOnlyPortfolio roTarget = new ReadOnlyPortfolio(targetPortfolio);
+        ClientFilterHelper.recreateFundTransfer(twoOddLots, roSource, roTarget, BigDecimal.ZERO,
+                        Classification.ONE_HUNDRED_PERCENT_BD);
+        assertThat(roSource.getTransactions(), empty());
+        assertThat(roTarget.getTransactions().size(), is(1));
+        assertThat(roTarget.getTransactions().get(0).getShares(), is(202L));
     }
 
     @Test
