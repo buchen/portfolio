@@ -8317,8 +8317,24 @@ public class ComdirectPDFExtractorTest
 
         extractor.postProcessing(items);
 
-        // the interest taxes treatment stays a separate transaction
+        assertThat(countSecurities(items), is(1L));
+        assertThat(countBuySell(items), is(1L));
+        assertThat(countAccountTransactions(items), is(1L));
+        assertThat(countAccountTransfers(items), is(0L));
+        assertThat(countItemsWithFailureMessage(items), is(0L));
+        assertThat(countSkippedItems(items), is(0L));
+        assertThat(items.size(), is(3));
         assertThat(items.contains(tax), is(true));
+
+        // the interest taxes treatment stays a separate transaction
+        assertThat(items, hasItem(taxes( //
+                        hasDate("2023-03-31"), hasShares(50.00), //
+                        hasSource("SteuerbehandlungVonZinsen01.txt"), //
+                        hasNote(null), //
+                        hasAmount("EUR", 17.67), hasGrossValue("EUR", 17.67), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+
+        // ... and the purchase keeps its amount
         assertThat(entry.getPortfolioTransaction().getMonetaryAmount(),
                         is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(1000.00))));
     }
