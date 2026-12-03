@@ -577,7 +577,20 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                                         section -> section //
                                                         .attributes("shares") //
                                                         .match("^[\\s]*Summe[\\s]{1,}St\\.[\\s]{1,}(?<shares>[\\.,\\d]+)[\\s]{1,}[A-Z]{3}.*$") //
-                                                        .assign((t, v) -> t.setShares(asShares(v.get("shares")))))
+                                                        .assign((t, v) -> t.setShares(asShares(v.get("shares")))),
+                                        // @formatter:off
+                                        // EUR  21.000               97,81%
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("shares") //
+                                                        .match("^[A-Z]{3}[\\s]{1,}(?<shares>[\\.,\\d]+)[\\s]{1,}[\\.,\\d]+%.*$") //
+                                                        .assign((t, v) -> {
+                                                            // @formatter:off
+                                                            // Percentage quotation, workaround for bonds
+                                                            // @formatter:on
+                                                            var shares = asBigDecimal(v.get("shares"));
+                                                            t.setShares(Values.Share.factorize(shares.doubleValue() / 100));
+                                                        }))
 
                         // @formatter:off
                         // Handelszeit       : 20:06 Uhr (MEZ/MESZ)

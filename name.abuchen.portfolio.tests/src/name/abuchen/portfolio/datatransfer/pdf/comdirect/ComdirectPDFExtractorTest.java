@@ -2455,6 +2455,45 @@ public class ComdirectPDFExtractorTest
     }
 
     @Test
+    public void testVerkaufAnleihe01()
+    {
+        var extractor = new ComdirectPDFExtractor(new Client());
+
+        var errors = new ArrayList<Exception>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "VerkaufAnleihe01.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(1L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("XS0222524372"), hasWkn("A0E6FU"), hasTicker(null), //
+                        hasName("Südzucker Intl Finance B.V. EO-FLR Bonds 2005(15/Und.)"), //
+                        hasCurrencyCode("EUR"))));
+
+        // @formatter:off
+        // The bond is quoted as a percentage of its nominal value:
+        // "EUR  21.000  97,81%" means 21,000 EUR nominal, which Portfolio
+        // Performance holds as 210 shares. Without the workaround the position
+        // would be a hundred times too large.
+        // @formatter:on
+        assertThat(results, hasItem(sale( //
+                        hasDate("2024-01-15T09:07"), hasShares(210.00), //
+                        hasSource("VerkaufAnleihe01.txt"), //
+                        hasNote("Ord.-Nr.: 371118348421-378 | R.-Nr.: 911883023167Rr21"), //
+                        hasAmount("EUR", 20542.98), hasGrossValue("EUR", 20617.96), //
+                        hasTaxes("EUR", 13.33), hasFees("EUR", 61.65))));
+    }
+
+    @Test
     public void testWertpapierSteuerbehandlungOhneVerkauf01()
     {
         var extractor = new ComdirectPDFExtractor(new Client());
