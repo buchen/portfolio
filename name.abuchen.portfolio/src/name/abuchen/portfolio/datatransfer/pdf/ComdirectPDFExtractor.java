@@ -1011,7 +1011,8 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                         + "|Ausl.ndische Investment\\-Aussch.ttung" //
                         + "|Einl.sung" //
                         + "|Einbuchung Sachaussch.ttung" //
-                        + "|Vorabpauschale)");
+                        + "|Vorabpauschale" //
+                        + "|Zinsen)");
         this.addDocumentTyp(type);
 
         var block = new Block("^Kundennr\\. .*$");

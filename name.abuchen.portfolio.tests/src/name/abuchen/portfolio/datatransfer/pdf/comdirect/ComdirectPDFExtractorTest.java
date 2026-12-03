@@ -8249,6 +8249,41 @@ public class ComdirectPDFExtractorTest
     }
 
     @Test
+    public void testSteuerbehandlungVonZinsen01()
+    {
+        var extractor = new ComdirectPDFExtractor(new Client());
+
+        var errors = new ArrayList<Exception>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "SteuerbehandlungVonZinsen01.txt"),
+                        errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("XS0222524372"), hasWkn("A0E6FU"), hasTicker(null), //
+                        hasName("SUEDZUCKER INTL05/UND.FLR"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check taxes transaction
+        assertThat(results, hasItem(taxes( //
+                        hasDate("2023-03-31T00:00"), hasShares(50.00), //
+                        hasSource("SteuerbehandlungVonZinsen01.txt"), //
+                        hasNote(null), //
+                        hasAmount("EUR", 17.67), hasGrossValue("EUR", 17.67), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+    }
+
+    @Test
     public void testVorabpauschaleSteuerbehandlung01()
     {
         var extractor = new ComdirectPDFExtractor(new Client());
