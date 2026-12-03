@@ -9454,9 +9454,34 @@ public class ComdirectPDFExtractorTest
         var results = extractor.extract(files, errors);
 
         assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(0L));
         assertThat(countAccountTransactions(results), is(2L));
-        assertThat(results, hasItem(dividend(hasSource("Dividende43.txt; SteuerbehandlungVonDividende43.txt"))));
-        assertThat(results, hasItem(dividend(hasSource("Dividende44.txt; SteuerbehandlungVonDividende44.txt"))));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(3));
+        new AssertImportActions().check(results, "EUR");
+
+        // check first dividends transaction
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2024-11-22"), hasExDate(null), //
+                        hasShares(53.00), //
+                        hasSource("Dividende43.txt; SteuerbehandlungVonDividende43.txt"), //
+                        hasNote("Ref.-Nr.: 2mSP4Ev4Bnr8930D"), //
+                        hasAmount("EUR", 2.98), hasGrossValue("EUR", 4.00), //
+                        hasForexGrossValue("USD", 4.24), //
+                        hasTaxes("EUR", 0.40 + 0.02 + 0.00 + 0.60), hasFees("EUR", 0.00))));
+
+        // check second dividends transaction
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2024-11-22"), hasExDate(null), //
+                        hasShares(53.00), //
+                        hasSource("Dividende44.txt; SteuerbehandlungVonDividende44.txt"), //
+                        hasNote("Ref.-Nr.: 2mSP4Ev4Lte222kS | Quartalsdividende"), //
+                        hasAmount("EUR", 14.90), hasGrossValue("EUR", 20.02), //
+                        hasForexGrossValue("USD", 21.20), //
+                        hasTaxes("EUR", 2.01 + 0.11 + 0.00 + 3.00), hasFees("EUR", 0.00))));
     }
 
     @Test
@@ -9483,9 +9508,32 @@ public class ComdirectPDFExtractorTest
         var results = extractor.extract(files, errors);
 
         assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(0L));
         assertThat(countAccountTransactions(results), is(2L));
-        assertThat(results, hasItem(dividend(hasSource("Dividende43.txt; SteuerbehandlungVonDividende43.txt"))));
-        assertThat(results, hasItem(dividend(hasSource("Dividende44.txt; SteuerbehandlungVonDividende44.txt"))));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(3));
+        new AssertImportActions().check(results, "EUR");
+
+        // check first dividends transaction
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2024-11-22"), hasExDate(null), //
+                        hasShares(53.00), //
+                        hasSource("Dividende43.txt; SteuerbehandlungVonDividende43.txt"), //
+                        hasNote(null), //
+                        hasAmount("EUR", 2.98), hasGrossValue("EUR", 4.00), //
+                        hasTaxes("EUR", 0.40 + 0.02 + 0.00 + 0.60), hasFees("EUR", 0.00))));
+
+        // check second dividends transaction
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2024-11-22"), hasExDate(null), //
+                        hasShares(53.00), //
+                        hasSource("Dividende44.txt; SteuerbehandlungVonDividende44.txt"), //
+                        hasNote("Quartalsdividende"), //
+                        hasAmount("EUR", 14.90), hasGrossValue("EUR", 20.02), //
+                        hasTaxes("EUR", 2.01 + 0.11 + 0.00 + 3.00), hasFees("EUR", 0.00))));
     }
 
     @Test
