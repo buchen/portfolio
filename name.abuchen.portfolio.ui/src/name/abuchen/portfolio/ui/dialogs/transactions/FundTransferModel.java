@@ -4,6 +4,7 @@ import java.text.MessageFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -15,6 +16,7 @@ import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.FundTransferEntry;
 import name.abuchen.portfolio.model.FundTransferLotBuilder;
 import name.abuchen.portfolio.model.Portfolio;
+import name.abuchen.portfolio.model.PortfolioTransaction;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.money.Money;
 import name.abuchen.portfolio.ui.Messages;
@@ -25,7 +27,23 @@ public class FundTransferModel extends AbstractModel
     {
         sourceSecurity, targetSecurity, sourceSecurityCurrencyCode, targetSecurityCurrencyCode, sourcePortfolio, //
         targetPortfolio, date, time, sourceShares, targetShares, sourceAmount, targetAmount, note, carriedLots, //
-        calculationStatus;
+        carriedLotsManuallyEdited, calculationStatus;
+    }
+
+    private static final class AvailableLot
+    {
+        private final LocalDate acquisitionDate;
+        private final String sourceTransactionUUID;
+        private final String currencyCode;
+        private long remainingShares;
+
+        private AvailableLot(FundTransferEntry.CarriedLot lot)
+        {
+            this.acquisitionDate = lot.getAcquisitionDate();
+            this.sourceTransactionUUID = lot.getSourceTransactionUUID();
+            this.currencyCode = lot.getAcquisitionValue() != null ? lot.getAcquisitionValue().getCurrencyCode() : null;
+            this.remainingShares = lot.getSourceShares();
+        }
     }
 
     private final Client client;
@@ -113,7 +131,7 @@ public class FundTransferModel extends AbstractModel
 
         targetAmountExplicit = false;
         targetPortfolioExplicit = false;
-        carriedLotsManuallyEdited = false;
+        setCarriedLotsManuallyEdited(false);
         setSourceShares(0);
         setTargetShares(0);
         setSourceAmount(0);
@@ -125,6 +143,8 @@ public class FundTransferModel extends AbstractModel
     {
         this.source = entry;
         fillFromSource(entry);
+        this.carriedLots = copyCarriedLots(entry.getCarriedLots());
+        setCarriedLotsManuallyEdited(true);
         recalculate();
     }
 
@@ -132,6 +152,11 @@ public class FundTransferModel extends AbstractModel
     {
         this.source = null;
         fillFromSource(entry);
+        // Duplicating a transfer rebuilds carried lots from the holdings
+        // currently available at the transfer date rather than reusing the
+        // original entry's historical allocation.
+        this.carriedLots = List.of();
+        setCarriedLotsManuallyEdited(false);
         recalculate();
     }
 
@@ -148,8 +173,6 @@ public class FundTransferModel extends AbstractModel
         this.sourceAmount = entry.getSourceTransaction().getAmount();
         this.targetAmount = entry.getTargetTransaction().getAmount();
         this.note = entry.getNote();
-        this.carriedLots = copyCarriedLots(entry.getCarriedLots());
-        this.carriedLotsManuallyEdited = true;
         this.targetAmountExplicit = true;
         this.targetPortfolioExplicit = true;
     }
@@ -216,6 +239,25 @@ public class FundTransferModel extends AbstractModel
 
     private IStatus validateCarriedLots()
     {
+        IStatus basicStatus = validateCarriedLotTotals();
+        if (basicStatus.getSeverity() != IStatus.OK)
+            return basicStatus;
+
+        List<FundTransferEntry.CarriedLot> availableLots;
+        try
+        {
+            availableLots = collectAvailableLots();
+        }
+        catch (IllegalArgumentException | ArithmeticException e)
+        {
+            return ValidationStatus.error(Messages.MsgFundTransferNotEnoughShares);
+        }
+
+        return validateCarriedLotsAgainstAvailableLots(availableLots);
+    }
+
+    private IStatus validateCarriedLotTotals()
+    {
         if (carriedLots.isEmpty())
             return ValidationStatus.error(Messages.MsgFundTransferCarriedLotsMissing);
 
@@ -225,15 +267,27 @@ public class FundTransferModel extends AbstractModel
         for (FundTransferEntry.CarriedLot lot : carriedLots)
         {
             Money acquisitionValue = lot.getAcquisitionValue();
-            if (lot.getSourceShares() <= 0 || lot.getTargetShares() <= 0 || acquisitionValue == null
-                            || acquisitionValue.getAmount() <= 0)
+            if (lot.getAcquisitionDate() == null || lot.getSourceShares() <= 0 || lot.getTargetShares() <= 0
+                            || acquisitionValue == null || acquisitionValue.getAmount() <= 0)
                 return ValidationStatus.error(Messages.MsgFundTransferCarriedLotValuesMustBePositive);
 
-            if (!getSourceSecurityCurrencyCode().equals(acquisitionValue.getCurrencyCode()))
-                return ValidationStatus.error(Messages.MsgFundTransferCarriedLotCurrencyMismatch);
+            try
+            {
+                carriedSourceShares = Math.addExact(carriedSourceShares, lot.getSourceShares());
+            }
+            catch (ArithmeticException e)
+            {
+                return ValidationStatus.error(Messages.MsgFundTransferCarriedLotSourceSharesMismatch);
+            }
 
-            carriedSourceShares += lot.getSourceShares();
-            carriedTargetShares += lot.getTargetShares();
+            try
+            {
+                carriedTargetShares = Math.addExact(carriedTargetShares, lot.getTargetShares());
+            }
+            catch (ArithmeticException e)
+            {
+                return ValidationStatus.error(Messages.MsgFundTransferCarriedLotTargetSharesMismatch);
+            }
         }
 
         if (carriedSourceShares != sourceShares)
@@ -243,6 +297,116 @@ public class FundTransferModel extends AbstractModel
             return ValidationStatus.error(Messages.MsgFundTransferCarriedLotTargetSharesMismatch);
 
         return ValidationStatus.ok();
+    }
+
+    /* package */ IStatus validateCarriedLotsAgainstAvailableLots(List<FundTransferEntry.CarriedLot> availableLots)
+    {
+        IStatus basicStatus = validateCarriedLotTotals();
+        if (basicStatus.getSeverity() != IStatus.OK)
+            return basicStatus;
+
+        if (availableLots.isEmpty())
+            return ValidationStatus.error(Messages.MsgFundTransferNotEnoughShares);
+
+        List<AvailableLot> openLots = new ArrayList<>(availableLots.size());
+        for (FundTransferEntry.CarriedLot availableLot : availableLots)
+            openLots.add(new AvailableLot(availableLot));
+
+        for (FundTransferEntry.CarriedLot lot : carriedLots)
+        {
+            List<AvailableLot> identityMatches = new ArrayList<>();
+            for (AvailableLot openLot : openLots)
+            {
+                if (matchesLotIdentity(openLot, lot))
+                    identityMatches.add(openLot);
+            }
+
+            if (identityMatches.isEmpty())
+                return ValidationStatus.error(Messages.MsgFundTransferCarriedLotExceedsAvailableShares);
+
+            String lotCurrency = lot.getAcquisitionValue().getCurrencyCode();
+            List<AvailableLot> currencyMatches = new ArrayList<>();
+            for (AvailableLot openLot : identityMatches)
+            {
+                String expectedCurrency = openLot.currencyCode != null ? openLot.currencyCode
+                                : getSourceSecurityCurrencyCode();
+                if (Objects.equals(expectedCurrency, lotCurrency))
+                    currencyMatches.add(openLot);
+            }
+
+            if (currencyMatches.isEmpty())
+                return ValidationStatus.error(Messages.MsgFundTransferCarriedLotCurrencyMismatch);
+
+            long remaining = lot.getSourceShares();
+            for (AvailableLot openLot : currencyMatches)
+            {
+                long take = Math.min(remaining, openLot.remainingShares);
+                openLot.remainingShares -= take;
+                remaining -= take;
+                if (remaining == 0)
+                    break;
+            }
+
+            if (remaining > 0)
+                return ValidationStatus.error(Messages.MsgFundTransferCarriedLotExceedsAvailableShares);
+        }
+
+        return ValidationStatus.ok();
+    }
+
+    private static boolean matchesLotIdentity(AvailableLot openLot, FundTransferEntry.CarriedLot carriedLot)
+    {
+        String uuid = carriedLot.getSourceTransactionUUID();
+        if (uuid != null && !uuid.isEmpty())
+            return Objects.equals(openLot.sourceTransactionUUID, uuid)
+                            && Objects.equals(openLot.acquisitionDate, carriedLot.getAcquisitionDate());
+
+        return Objects.equals(openLot.acquisitionDate, carriedLot.getAcquisitionDate());
+    }
+
+    private List<FundTransferEntry.CarriedLot> collectAvailableLots()
+    {
+        LocalDateTime transferDateTime = LocalDateTime.of(date, time);
+        long availableShares = calculateAvailableShares(transferDateTime.toLocalDate());
+        if (availableShares <= 0)
+            return List.of();
+
+        return FundTransferLotBuilder.build(client, sourcePortfolio, sourceSecurity, transferDateTime, availableShares,
+                        availableShares, getSourceSecurityCurrencyCode(), source);
+    }
+
+    private long calculateAvailableShares(LocalDate transferLocalDate)
+    {
+        long shares = 0;
+        for (PortfolioTransaction transaction : sourcePortfolio.getTransactions())
+        {
+            var crossEntry = transaction.getCrossEntry();
+            if (crossEntry != null && crossEntry.equals(source))
+                continue;
+
+            if (!sourceSecurity.equals(transaction.getSecurity())
+                            || transaction.getDateTime().toLocalDate().isAfter(transferLocalDate))
+                continue;
+
+            switch (transaction.getType())
+            {
+                case BUY:
+                case DELIVERY_INBOUND:
+                case TRANSFER_IN:
+                case FUND_TRANSFER_IN:
+                    shares = Math.addExact(shares, transaction.getShares());
+                    break;
+                case SELL:
+                case DELIVERY_OUTBOUND:
+                case TRANSFER_OUT:
+                case FUND_TRANSFER_OUT:
+                    shares = Math.subtractExact(shares, transaction.getShares());
+                    break;
+                default:
+                    throw new UnsupportedOperationException();
+            }
+        }
+        return shares;
     }
 
     public Security getSourceSecurity()
@@ -309,16 +473,17 @@ public class FundTransferModel extends AbstractModel
 
     public void setDate(LocalDate date)
     {
-        if (!Objects.equals(this.date, date))
-            invalidateCarriedLots();
+        // Keep explicit manual lot allocations intact on date changes and let
+        // validation report if any selected lot is no longer eligible on the
+        // new date, instead of silently replacing user overrides.
         firePropertyChange(Properties.date.name(), this.date, this.date = date);
         recalculate();
     }
 
     public void setTime(LocalTime time)
     {
-        if (!Objects.equals(this.time, time))
-            invalidateCarriedLots();
+        // Keep valid carried lots when only the time changes so broker-specific
+        // overrides are not silently discarded by a time correction.
         firePropertyChange(Properties.time.name(), this.time, this.time = time);
         recalculate();
     }
@@ -391,6 +556,17 @@ public class FundTransferModel extends AbstractModel
         return carriedLots;
     }
 
+    public boolean isCarriedLotsManuallyEdited()
+    {
+        return carriedLotsManuallyEdited;
+    }
+
+    public void resetCarriedLots()
+    {
+        invalidateCarriedLots();
+        recalculate();
+    }
+
     public void setCarriedLotSourceShares(FundTransferEntry.CarriedLot lot, long shares)
     {
         updateCarriedLot(lot, l -> l.setSourceShares(shares));
@@ -418,7 +594,7 @@ public class FundTransferModel extends AbstractModel
         IStatus oldStatus = this.calculationStatus;
 
         updater.accept(lot);
-        carriedLotsManuallyEdited = true;
+        setCarriedLotsManuallyEdited(true);
         this.calculationStatus = calculateStatus();
 
         firePropertyChange(Properties.carriedLots.name(), null, this.carriedLots);
@@ -427,7 +603,13 @@ public class FundTransferModel extends AbstractModel
 
     private void invalidateCarriedLots()
     {
-        carriedLotsManuallyEdited = false;
+        setCarriedLotsManuallyEdited(false);
+    }
+
+    private void setCarriedLotsManuallyEdited(boolean manuallyEdited)
+    {
+        firePropertyChange(Properties.carriedLotsManuallyEdited.name(), this.carriedLotsManuallyEdited,
+                        this.carriedLotsManuallyEdited = manuallyEdited);
     }
 
     private static List<FundTransferEntry.CarriedLot> copyCarriedLots(List<FundTransferEntry.CarriedLot> lots)

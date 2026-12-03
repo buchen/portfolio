@@ -57,6 +57,7 @@ public class Messages extends NLS
     public static String BtnLabelApply;
     public static String BtnLabelApplyAndClose;
     public static String BtnLabelOpenInvestmentPlanView;
+    public static String BtnLabelRecalculateCarriedLots;
     public static String BtnLabelResetToDefault;
     public static String BtnLabelRestartLater;
     public static String BtnLabelRestartNow;
@@ -1161,6 +1162,7 @@ public class Messages extends NLS
     public static String MsgErrorTradeCollectionWithErrors;
     public static String MsgErrorUpdating;
     public static String MsgFundTransferCarriedLotCurrencyMismatch;
+    public static String MsgFundTransferCarriedLotExceedsAvailableShares;
     public static String MsgFundTransferCarriedLotSourceSharesMismatch;
     public static String MsgFundTransferCarriedLotTargetSharesMismatch;
     public static String MsgFundTransferCarriedLotValuesMustBePositive;
@@ -1523,6 +1525,7 @@ public class Messages extends NLS
     public static String TooltipDateOfExchangeRate;
     public static String TooltipFIRENumber;
     public static String TooltipFundTransferCarriedLots;
+    public static String TooltipFundTransferCarriedLotsEnterOnly;
     public static String TooltipHintPressAlt;
     public static String TooltipMaxDrawdown;
     public static String TooltipMaxDrawdownDuration;

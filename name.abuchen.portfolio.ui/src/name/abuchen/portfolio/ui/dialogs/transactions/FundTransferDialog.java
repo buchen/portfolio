@@ -24,8 +24,10 @@ import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.jface.viewers.TableViewerColumn;
 import org.eclipse.jface.viewers.TextCellEditor;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.events.SelectionListener;
 import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.layout.FormAttachment;
+import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
@@ -40,6 +42,8 @@ import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.money.Money;
 import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.ui.Messages;
+import name.abuchen.portfolio.ui.PortfolioPlugin;
+import name.abuchen.portfolio.ui.UIConstants;
 import name.abuchen.portfolio.ui.dialogs.transactions.FundTransferModel.Properties;
 import name.abuchen.portfolio.ui.util.CurrencyToStringConverter;
 import name.abuchen.portfolio.ui.util.NumberVerifyListener;
@@ -122,10 +126,19 @@ public class FundTransferDialog extends AbstractTransactionDialog
         targetAmount.bindValue(Properties.targetAmount.name(), Messages.ColumnAmount, Values.Amount, true);
         targetAmount.bindCurrency(Properties.targetSecurityCurrencyCode.name());
 
+        String carriedLotsTooltip = getCarriedLotsTooltip();
+
         Label previewLabel = new Label(editArea, SWT.LEFT);
         previewLabel.setText(Messages.ColumnPurchaseValue);
-        previewLabel.setToolTipText(Messages.TooltipFundTransferCarriedLots);
-        Composite previewArea = createPreviewTable(editArea);
+        previewLabel.setToolTipText(carriedLotsTooltip);
+        Composite previewArea = createPreviewTable(editArea, carriedLotsTooltip);
+
+        Button resetCarriedLots = new Button(editArea, SWT.PUSH);
+        resetCarriedLots.setText(Messages.BtnLabelRecalculateCarriedLots);
+        resetCarriedLots.setEnabled(model().isCarriedLotsManuallyEdited());
+        resetCarriedLots.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> model().resetCarriedLots()));
+        model.addPropertyChangeListener(Properties.carriedLotsManuallyEdited.name(),
+                        e -> resetCarriedLots.setEnabled(model().isCarriedLotsManuallyEdited()));
 
         Label lblNote = new Label(editArea, SWT.LEFT);
         lblNote.setText(Messages.ColumnNote);
@@ -159,7 +172,9 @@ public class FundTransferDialog extends AbstractTransactionDialog
         startingWith(targetShares.value).thenBelow(previewArea).height(SWTHelper.lineHeight(valueNote) * 9)
                         .left(sourceSecurity.value.getControl()).right(new FormAttachment(100)).label(previewLabel);
 
-        startingWith(previewArea).thenBelow(valueNote).height(SWTHelper.lineHeight(valueNote) * 3)
+        startingWith(previewArea).thenBelow(resetCarriedLots).left(sourceSecurity.value.getControl());
+
+        startingWith(resetCarriedLots).thenBelow(valueNote).height(SWTHelper.lineHeight(valueNote) * 3)
                         .left(sourceSecurity.value.getControl()).right(new FormAttachment(100)).label(lblNote);
 
         int widest = widest(sourceSecurity.label, targetSecurity.label, sourcePortfolio.label, targetPortfolio.label,
@@ -176,9 +191,29 @@ public class FundTransferDialog extends AbstractTransactionDialog
         warnings.add(() -> model().getTargetSecurity() != null
                         ? new StockSplitWarning().check(model().getTargetSecurity(), model().getDate())
                         : null);
-        model.addPropertyChangeListener(Properties.sourceSecurity.name(), e -> warnings.check());
-        model.addPropertyChangeListener(Properties.targetSecurity.name(), e -> warnings.check());
-        model.addPropertyChangeListener(Properties.date.name(), e -> warnings.check());
+        registerWarningListeners(model, warnings::check);
+    }
+
+    /* package */ static void registerWarningListeners(AbstractModel model, Runnable check)
+    {
+        model.addPropertyChangeListener(Properties.sourceSecurity.name(), e -> check.run());
+        model.addPropertyChangeListener(Properties.targetSecurity.name(), e -> check.run());
+        model.addPropertyChangeListener(Properties.date.name(), e -> check.run());
+        model.addPropertyChangeListener(Properties.time.name(), e -> check.run());
+    }
+
+    private static String getCarriedLotsTooltip()
+    {
+        boolean doubleClickToEdit = PortfolioPlugin.getDefault() != null
+                        && PortfolioPlugin.getDefault().getPreferenceStore()
+                                        .getBoolean(UIConstants.Preferences.DOUBLE_CLICK_CELL_TO_EDIT);
+        return getCarriedLotsTooltip(doubleClickToEdit);
+    }
+
+    /* package */ static String getCarriedLotsTooltip(boolean doubleClickToEdit)
+    {
+        return doubleClickToEdit ? Messages.TooltipFundTransferCarriedLots
+                        : Messages.TooltipFundTransferCarriedLotsEnterOnly;
     }
 
     @Override
@@ -188,7 +223,7 @@ public class FundTransferDialog extends AbstractTransactionDialog
         return new Point(Math.max(size.x, MIN_DIALOG_WIDTH), Math.max(size.y, MIN_DIALOG_HEIGHT));
     }
 
-    private Composite createPreviewTable(Composite parent)
+    private Composite createPreviewTable(Composite parent, String tooltip)
     {
         Composite container = new Composite(parent, SWT.NONE);
         TableColumnLayout layout = new TableColumnLayout();
@@ -200,25 +235,25 @@ public class FundTransferDialog extends AbstractTransactionDialog
         Table table = viewer.getTable();
         table.setHeaderVisible(true);
         table.setLinesVisible(true);
-        table.setToolTipText(Messages.TooltipFundTransferCarriedLots);
+        table.setToolTipText(tooltip);
 
-        addColumn(viewer, layout, Messages.ColumnAcquisitionDate, 24, 120, SWT.NONE,
+        addColumn(viewer, layout, Messages.ColumnAcquisitionDate, 24, 120, SWT.NONE, tooltip,
                         lot -> Values.Date.format(lot.getAcquisitionDate()));
 
         TableViewerColumn sourceShares = addColumn(viewer, layout,
-                        Messages.ColumnAccountFrom + " " + Messages.ColumnShares, 25, 130, SWT.RIGHT, //$NON-NLS-1$
+                        Messages.ColumnAccountFrom + " " + Messages.ColumnShares, 25, 130, SWT.RIGHT, tooltip, //$NON-NLS-1$
                         lot -> Values.Share.format(lot.getSourceShares()));
         addValueEditingSupport(viewer, sourceShares, Values.Share, CarriedLot::getSourceShares,
                         model()::setCarriedLotSourceShares);
 
         TableViewerColumn targetShares = addColumn(viewer, layout,
-                        Messages.ColumnAccountTo + " " + Messages.ColumnShares, 25, 130, SWT.RIGHT, //$NON-NLS-1$
+                        Messages.ColumnAccountTo + " " + Messages.ColumnShares, 25, 130, SWT.RIGHT, tooltip, //$NON-NLS-1$
                         lot -> Values.Share.format(lot.getTargetShares()));
         addValueEditingSupport(viewer, targetShares, Values.Share, CarriedLot::getTargetShares,
                         model()::setCarriedLotTargetShares);
 
         TableViewerColumn acquisitionValue = addColumn(viewer, layout, Messages.ColumnPurchaseValue, 26, 160,
-                        SWT.RIGHT, this::formatAcquisitionValue);
+                        SWT.RIGHT, tooltip, this::formatAcquisitionValue);
         addValueEditingSupport(viewer, acquisitionValue, Values.Amount,
                         lot -> lot.getAcquisitionValue().getAmount(), model()::setCarriedLotAcquisitionAmount);
 
@@ -235,12 +270,12 @@ public class FundTransferDialog extends AbstractTransactionDialog
     }
 
     private TableViewerColumn addColumn(TableViewer viewer, TableColumnLayout layout, String label, int weight,
-                    int minimumWidth, int align,
+                    int minimumWidth, int align, String tooltip,
                     Function<CarriedLot, String> formatter)
     {
         TableViewerColumn column = new TableViewerColumn(viewer, align);
         column.getColumn().setText(label);
-        column.getColumn().setToolTipText(Messages.TooltipFundTransferCarriedLots);
+        column.getColumn().setToolTipText(tooltip);
         column.setLabelProvider(new ColumnLabelProvider()
         {
             @Override

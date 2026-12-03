@@ -5,6 +5,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 
 import org.eclipse.core.runtime.IStatus;
 import org.junit.Test;
@@ -109,10 +110,10 @@ public class FundTransferModelTest
         Security targetFund = new SecurityBuilder().addTo(client);
 
         Portfolio sourcePortfolio = new PortfolioBuilder() //
-                        .buy(sourceFund, "2020-01-01", Values.Share.factorize(3),
-                                        Values.Amount.factorize(300)) //
-                        .buy(sourceFund, "2020-02-01", Values.Share.factorize(7),
-                                        Values.Amount.factorize(700)) //
+                        .buy(sourceFund, "2020-01-01", Values.Share.factorize(5),
+                                        Values.Amount.factorize(500)) //
+                        .buy(sourceFund, "2020-02-01", Values.Share.factorize(10),
+                                        Values.Amount.factorize(1000)) //
                         .addTo(client);
         Portfolio targetPortfolio = new PortfolioBuilder().addTo(client);
 
@@ -164,10 +165,10 @@ public class FundTransferModelTest
         Security targetFund = new SecurityBuilder().addTo(client);
 
         Portfolio sourcePortfolio = new PortfolioBuilder() //
-                        .buy(sourceFund, "2020-01-01", Values.Share.factorize(3),
-                                        Values.Amount.factorize(300)) //
-                        .buy(sourceFund, "2020-02-01", Values.Share.factorize(7),
-                                        Values.Amount.factorize(700)) //
+                        .buy(sourceFund, "2020-01-01", Values.Share.factorize(5),
+                                        Values.Amount.factorize(500)) //
+                        .buy(sourceFund, "2020-02-01", Values.Share.factorize(10),
+                                        Values.Amount.factorize(1000)) //
                         .addTo(client);
         Portfolio targetPortfolio = new PortfolioBuilder().addTo(client);
 
@@ -365,5 +366,317 @@ public class FundTransferModelTest
         model.setTargetAmount(-Values.Amount.factorize(750));
 
         assertThat(model.getCalculationStatus().getSeverity(), is(IStatus.ERROR));
+    }
+
+    @Test
+    public void testManualCarriedLotSourceSharesCannotExceedOpenLotAvailability()
+    {
+        Client client = new Client();
+        Security sourceFund = new SecurityBuilder().addTo(client);
+        Security targetFund = new SecurityBuilder().addTo(client);
+
+        Portfolio sourcePortfolio = new PortfolioBuilder() //
+                        .buy(sourceFund, "2020-01-01", Values.Share.factorize(5), Values.Amount.factorize(500)) //
+                        .buy(sourceFund, "2020-02-01", Values.Share.factorize(10), Values.Amount.factorize(1200)) //
+                        .addTo(client);
+        Portfolio targetPortfolio = new PortfolioBuilder().addTo(client);
+
+        FundTransferModel model = new FundTransferModel(client);
+        model.setSourcePortfolio(sourcePortfolio);
+        model.setTargetPortfolio(targetPortfolio);
+        model.setSourceSecurity(sourceFund);
+        model.setTargetSecurity(targetFund);
+        model.setDate(LocalDate.parse("2020-06-01"));
+        model.setSourceShares(Values.Share.factorize(10));
+        model.setTargetShares(Values.Share.factorize(10));
+        model.setSourceAmount(Values.Amount.factorize(1500));
+        model.setTargetAmount(Values.Amount.factorize(1500));
+
+        assertThat(model.getCalculationStatus().getSeverity(), is(IStatus.OK));
+
+        FundTransferEntry.CarriedLot firstLot = model.getCarriedLots().get(0);
+        FundTransferEntry.CarriedLot secondLot = model.getCarriedLots().get(1);
+
+        // Requesting 8 shares from the 5-share lot and 2 from the 10-share lot
+        // matches the transfer total (10) but exceeds the first lot's open quantity.
+        model.setCarriedLotSourceShares(firstLot, Values.Share.factorize(8));
+        model.setCarriedLotSourceShares(secondLot, Values.Share.factorize(2));
+
+        assertThat(model.getCalculationStatus().getSeverity(), is(IStatus.ERROR));
+        assertThat(model.getCalculationStatus().getMessage(),
+                        is(Messages.MsgFundTransferCarriedLotExceedsAvailableShares));
+
+        // A valid override within each open lot's available quantity is accepted.
+        model.setCarriedLotSourceShares(firstLot, Values.Share.factorize(4));
+        model.setCarriedLotSourceShares(secondLot, Values.Share.factorize(6));
+
+        assertThat(model.getCalculationStatus().getSeverity(), is(IStatus.OK));
+    }
+
+    @Test
+    public void testCarriedLotShareAccumulationRejectsLongOverflow()
+    {
+        Client client = new Client();
+        Security sourceFund = new SecurityBuilder().addTo(client);
+        Security targetFund = new SecurityBuilder().addTo(client);
+
+        Portfolio sourcePortfolio = new PortfolioBuilder() //
+                        .buy(sourceFund, "2020-01-01", Values.Share.factorize(10), Values.Amount.factorize(1000)) //
+                        .addTo(client);
+        Portfolio targetPortfolio = new PortfolioBuilder().addTo(client);
+        PortfolioTransaction buy = sourcePortfolio.getTransactions().get(0);
+
+        long transferShares = Values.Share.factorize(5);
+        // Three positive values whose 64-bit unsigned/two's-complement sum wraps to transferShares:
+        // Long.MAX_VALUE + Long.MAX_VALUE + (transferShares + 2) == transferShares (mod 2^64).
+        FundTransferEntry sourceOverflowEntry = new FundTransferEntry(sourcePortfolio, targetPortfolio);
+        sourceOverflowEntry.setDate(LocalDate.parse("2020-06-01").atStartOfDay());
+        sourceOverflowEntry.setSourceSecurity(sourceFund);
+        sourceOverflowEntry.setTargetSecurity(targetFund);
+        sourceOverflowEntry.setSourceShares(transferShares);
+        sourceOverflowEntry.setTargetShares(transferShares);
+        sourceOverflowEntry.setSourceMonetaryAmount(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(500)));
+        sourceOverflowEntry.setTargetMonetaryAmount(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(500)));
+        sourceOverflowEntry.addCarriedLot(new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-01"),
+                        Long.MAX_VALUE, Values.Share.factorize(1),
+                        Money.of(CurrencyUnit.EUR, Values.Amount.factorize(100)), buy.getUUID()));
+        sourceOverflowEntry.addCarriedLot(new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-01"),
+                        Long.MAX_VALUE, Values.Share.factorize(1),
+                        Money.of(CurrencyUnit.EUR, Values.Amount.factorize(100)), buy.getUUID()));
+        sourceOverflowEntry.addCarriedLot(new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-01"),
+                        transferShares + 2L, Values.Share.factorize(3),
+                        Money.of(CurrencyUnit.EUR, Values.Amount.factorize(300)), buy.getUUID()));
+
+        FundTransferModel sourceOverflowModel = new FundTransferModel(client);
+        sourceOverflowModel.setSource(sourceOverflowEntry);
+
+        assertThat(sourceOverflowModel.getCalculationStatus().getSeverity(), is(IStatus.ERROR));
+        assertThat(sourceOverflowModel.getCalculationStatus().getMessage(),
+                        is(Messages.MsgFundTransferCarriedLotSourceSharesMismatch));
+
+        FundTransferEntry targetOverflowEntry = new FundTransferEntry(sourcePortfolio, targetPortfolio);
+        targetOverflowEntry.setDate(LocalDate.parse("2020-06-01").atStartOfDay());
+        targetOverflowEntry.setSourceSecurity(sourceFund);
+        targetOverflowEntry.setTargetSecurity(targetFund);
+        targetOverflowEntry.setSourceShares(transferShares);
+        targetOverflowEntry.setTargetShares(transferShares);
+        targetOverflowEntry.setSourceMonetaryAmount(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(500)));
+        targetOverflowEntry.setTargetMonetaryAmount(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(500)));
+        targetOverflowEntry.addCarriedLot(new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-01"),
+                        Values.Share.factorize(1), Long.MAX_VALUE,
+                        Money.of(CurrencyUnit.EUR, Values.Amount.factorize(100)), buy.getUUID()));
+        targetOverflowEntry.addCarriedLot(new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-01"),
+                        Values.Share.factorize(1), Long.MAX_VALUE,
+                        Money.of(CurrencyUnit.EUR, Values.Amount.factorize(100)), buy.getUUID()));
+        targetOverflowEntry.addCarriedLot(new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-01"),
+                        Values.Share.factorize(3), transferShares + 2L,
+                        Money.of(CurrencyUnit.EUR, Values.Amount.factorize(300)), buy.getUUID()));
+
+        FundTransferModel targetOverflowModel = new FundTransferModel(client);
+        targetOverflowModel.setSource(targetOverflowEntry);
+
+        assertThat(targetOverflowModel.getCalculationStatus().getSeverity(), is(IStatus.ERROR));
+        assertThat(targetOverflowModel.getCalculationStatus().getMessage(),
+                        is(Messages.MsgFundTransferCarriedLotTargetSharesMismatch));
+    }
+
+    @Test
+    public void testChangingTimePreservesManualCarriedLots()
+    {
+        Client client = new Client();
+        Security sourceFund = new SecurityBuilder().addTo(client);
+        Security targetFund = new SecurityBuilder().addTo(client);
+
+        Portfolio sourcePortfolio = new PortfolioBuilder() //
+                        .buy(sourceFund, "2020-01-01", Values.Share.factorize(10), Values.Amount.factorize(1000)) //
+                        .addTo(client);
+        Portfolio targetPortfolio = new PortfolioBuilder().addTo(client);
+        PortfolioTransaction buy = sourcePortfolio.getTransactions().get(0);
+
+        FundTransferEntry entry = new FundTransferEntry(sourcePortfolio, targetPortfolio);
+        entry.setDate(LocalDate.parse("2020-06-01").atTime(10, 0));
+        entry.setSourceSecurity(sourceFund);
+        entry.setTargetSecurity(targetFund);
+        entry.setSourceShares(Values.Share.factorize(5));
+        entry.setTargetShares(Values.Share.factorize(8));
+        entry.setSourceMonetaryAmount(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(750)));
+        entry.setTargetMonetaryAmount(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(750)));
+        entry.addCarriedLot(new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-01"),
+                        Values.Share.factorize(5), Values.Share.factorize(8),
+                        Money.of(CurrencyUnit.EUR, Values.Amount.factorize(525)), buy.getUUID()));
+        entry.insert();
+
+        FundTransferModel model = new FundTransferModel(client);
+        model.setSource(entry);
+        model.setTime(LocalTime.of(11, 0));
+
+        assertThat(model.getCalculationStatus().getSeverity(), is(IStatus.OK));
+        assertThat(model.isCarriedLotsManuallyEdited(), is(true));
+        assertThat(model.getCarriedLots().size(), is(1));
+        assertThat(model.getCarriedLots().get(0).getAcquisitionValue(),
+                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(525))));
+    }
+
+    @Test
+    public void testPresetFromSourceRebuildsCarriedLotsInsteadOfReusingOriginalLots()
+    {
+        Client client = new Client();
+        Security sourceFund = new SecurityBuilder().addTo(client);
+        Security targetFund = new SecurityBuilder().addTo(client);
+
+        Portfolio sourcePortfolio = new PortfolioBuilder() //
+                        .buy(sourceFund, "2020-01-01", Values.Share.factorize(5), Values.Amount.factorize(100)) //
+                        .buy(sourceFund, "2020-02-01", Values.Share.factorize(5), Values.Amount.factorize(200)) //
+                        .addTo(client);
+        Portfolio targetPortfolio = new PortfolioBuilder().addTo(client);
+        PortfolioTransaction firstBuy = sourcePortfolio.getTransactions().get(0);
+        PortfolioTransaction secondBuy = sourcePortfolio.getTransactions().get(1);
+
+        FundTransferEntry entry = new FundTransferEntry(sourcePortfolio, targetPortfolio);
+        entry.setDate(LocalDate.parse("2020-03-01").atStartOfDay());
+        entry.setSourceSecurity(sourceFund);
+        entry.setTargetSecurity(targetFund);
+        entry.setSourceShares(Values.Share.factorize(5));
+        entry.setTargetShares(Values.Share.factorize(5));
+        entry.setSourceMonetaryAmount(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(250)));
+        entry.setTargetMonetaryAmount(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(250)));
+        entry.addCarriedLot(new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-01"),
+                        Values.Share.factorize(5), Values.Share.factorize(5),
+                        Money.of(CurrencyUnit.EUR, Values.Amount.factorize(100)), firstBuy.getUUID()));
+        entry.insert();
+
+        // Duplicating must rebuild carried lots from the remaining holdings (February lot),
+        // not reuse the original January lot as manually edited.
+        FundTransferModel duplicateModel = new FundTransferModel(client);
+        duplicateModel.presetFromSource(entry);
+
+        assertThat(duplicateModel.getCalculationStatus().getSeverity(), is(IStatus.OK));
+        assertThat(duplicateModel.isCarriedLotsManuallyEdited(), is(false));
+        assertThat(duplicateModel.getCarriedLots().size(), is(1));
+        assertThat(duplicateModel.getCarriedLots().get(0).getSourceTransactionUUID(), is(secondBuy.getUUID()));
+        assertThat(duplicateModel.getCarriedLots().get(0).getAcquisitionDate(), is(LocalDate.parse("2020-02-01")));
+        assertThat(duplicateModel.getCarriedLots().get(0).getAcquisitionValue(),
+                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(200))));
+
+        // Editing the original entry via setSource must still keep its existing carried lots.
+        FundTransferModel editModel = new FundTransferModel(client);
+        editModel.setSource(entry);
+
+        assertThat(editModel.getCalculationStatus().getSeverity(), is(IStatus.OK));
+        assertThat(editModel.isCarriedLotsManuallyEdited(), is(true));
+        assertThat(editModel.getCarriedLots().size(), is(1));
+        assertThat(editModel.getCarriedLots().get(0).getSourceTransactionUUID(), is(firstBuy.getUUID()));
+        assertThat(editModel.getCarriedLots().get(0).getAcquisitionValue(),
+                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(100))));
+    }
+
+    @Test
+    public void testChangingDatePreservesValidManualLotsAndRejectsInvalidManualLots()
+    {
+        Client client = new Client();
+        Security sourceFund = new SecurityBuilder().addTo(client);
+        Security targetFund = new SecurityBuilder().addTo(client);
+
+        Portfolio sourcePortfolio = new PortfolioBuilder() //
+                        .buy(sourceFund, "2020-01-01", Values.Share.factorize(5), Values.Amount.factorize(500)) //
+                        .buy(sourceFund, "2020-02-01", Values.Share.factorize(10), Values.Amount.factorize(1200)) //
+                        .sell(sourceFund, "2020-05-01", Values.Share.factorize(3), Values.Amount.factorize(360)) //
+                        .addTo(client);
+        Portfolio targetPortfolio = new PortfolioBuilder().addTo(client);
+
+        FundTransferModel model = new FundTransferModel(client);
+        model.setSourcePortfolio(sourcePortfolio);
+        model.setTargetPortfolio(targetPortfolio);
+        model.setSourceSecurity(sourceFund);
+        model.setTargetSecurity(targetFund);
+        model.setDate(LocalDate.parse("2020-04-01"));
+        model.setSourceShares(Values.Share.factorize(10));
+        model.setTargetShares(Values.Share.factorize(10));
+        model.setSourceAmount(Values.Amount.factorize(1500));
+        model.setTargetAmount(Values.Amount.factorize(1500));
+
+        FundTransferEntry.CarriedLot firstLot = model.getCarriedLots().get(0);
+        FundTransferEntry.CarriedLot secondLot = model.getCarriedLots().get(1);
+
+        model.setCarriedLotSourceShares(firstLot, Values.Share.factorize(4));
+        model.setCarriedLotSourceShares(secondLot, Values.Share.factorize(6));
+        model.setCarriedLotAcquisitionAmount(firstLot, Values.Amount.factorize(410));
+        model.setCarriedLotAcquisitionAmount(secondLot, Values.Amount.factorize(710));
+        assertThat(model.getCalculationStatus().getSeverity(), is(IStatus.OK));
+
+        // Moving to another date where both open lots still cover 4/6 keeps the manual allocation.
+        model.setDate(LocalDate.parse("2020-04-15"));
+        assertThat(model.getCalculationStatus().getSeverity(), is(IStatus.OK));
+        assertThat(model.isCarriedLotsManuallyEdited(), is(true));
+        assertThat(model.getCarriedLots().get(0).getSourceShares(), is(Values.Share.factorize(4)));
+        assertThat(model.getCarriedLots().get(1).getSourceShares(), is(Values.Share.factorize(6)));
+        assertThat(model.getCarriedLots().get(0).getAcquisitionValue(),
+                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(410))));
+        assertThat(model.getCarriedLots().get(1).getAcquisitionValue(),
+                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(710))));
+
+        // Moving before the February lot surfaces a validation error instead of silently overwriting.
+        model.setDate(LocalDate.parse("2020-01-15"));
+        assertThat(model.getCalculationStatus().getSeverity(), is(IStatus.ERROR));
+        assertThat(model.getCalculationStatus().getMessage(),
+                        is(Messages.MsgFundTransferCarriedLotExceedsAvailableShares));
+        assertThat(model.isCarriedLotsManuallyEdited(), is(true));
+        assertThat(model.getCarriedLots().get(0).getAcquisitionValue(),
+                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(410))));
+
+        // Moving after the May sale (which reduces the January lot to 2 shares) also fails validation.
+        model.setDate(LocalDate.parse("2020-06-01"));
+        assertThat(model.getCalculationStatus().getSeverity(), is(IStatus.ERROR));
+        assertThat(model.getCalculationStatus().getMessage(),
+                        is(Messages.MsgFundTransferCarriedLotExceedsAvailableShares));
+        assertThat(model.isCarriedLotsManuallyEdited(), is(true));
+
+        // Explicitly resetting recalculates FIFO lots for the new date (2 from Jan + 8 from Feb).
+        model.resetCarriedLots();
+        assertThat(model.getCalculationStatus().getSeverity(), is(IStatus.OK));
+        assertThat(model.isCarriedLotsManuallyEdited(), is(false));
+        assertThat(model.getCarriedLots().size(), is(2));
+        assertThat(model.getCarriedLots().get(0).getSourceShares(), is(Values.Share.factorize(2)));
+        assertThat(model.getCarriedLots().get(1).getSourceShares(), is(Values.Share.factorize(8)));
+    }
+
+    @Test
+    public void testValidateCarriedLotsAllowsInheritedCrossCurrencyOpenLot()
+    {
+        Client client = new Client();
+        Security usdSourceFund = new SecurityBuilder(CurrencyUnit.USD).addTo(client);
+        Security usdTargetFund = new SecurityBuilder(CurrencyUnit.USD).addTo(client);
+        Portfolio sourcePortfolio = new PortfolioBuilder().addTo(client);
+        Portfolio targetPortfolio = new PortfolioBuilder().addTo(client);
+
+        FundTransferEntry entry = new FundTransferEntry(sourcePortfolio, targetPortfolio);
+        entry.setDate(LocalDate.parse("2020-06-01").atStartOfDay());
+        entry.setSourceSecurity(usdSourceFund);
+        entry.setTargetSecurity(usdTargetFund);
+        entry.setSourceShares(Values.Share.factorize(5));
+        entry.setTargetShares(Values.Share.factorize(5));
+        entry.setSourceMonetaryAmount(Money.of(CurrencyUnit.USD, Values.Amount.factorize(600)));
+        entry.setTargetMonetaryAmount(Money.of(CurrencyUnit.USD, Values.Amount.factorize(600)));
+        entry.addCarriedLot(new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-01"),
+                        Values.Share.factorize(5), Values.Share.factorize(5),
+                        Money.of(CurrencyUnit.EUR, Values.Amount.factorize(500)), "origin-eur-buy"));
+
+        FundTransferModel model = new FundTransferModel(client);
+        model.setSource(entry);
+
+        List<FundTransferEntry.CarriedLot> inheritedOpenLots = List.of(new FundTransferEntry.CarriedLot(
+                        LocalDate.parse("2020-01-01"), Values.Share.factorize(10), Values.Share.factorize(10),
+                        Money.of(CurrencyUnit.EUR, Values.Amount.factorize(1000)), "origin-eur-buy"));
+
+        assertThat(model.validateCarriedLotsAgainstAvailableLots(inheritedOpenLots).getSeverity(), is(IStatus.OK));
+
+        // Mismatched currency relative to the open lot's inherited currency is still rejected.
+        List<FundTransferEntry.CarriedLot> gbpOpenLots = List.of(new FundTransferEntry.CarriedLot(
+                        LocalDate.parse("2020-01-01"), Values.Share.factorize(10), Values.Share.factorize(10),
+                        Money.of("GBP", Values.Amount.factorize(1000)), "origin-eur-buy"));
+
+        IStatus mismatch = model.validateCarriedLotsAgainstAvailableLots(gbpOpenLots);
+        assertThat(mismatch.getSeverity(), is(IStatus.ERROR));
+        assertThat(mismatch.getMessage(), is(Messages.MsgFundTransferCarriedLotCurrencyMismatch));
     }
 }
