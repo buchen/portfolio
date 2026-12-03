@@ -44,10 +44,10 @@ import java.util.ArrayList;
 import org.junit.Test;
 
 import name.abuchen.portfolio.Messages;
+import name.abuchen.portfolio.datatransfer.Extractor;
 import name.abuchen.portfolio.datatransfer.actions.AssertImportActions;
 import name.abuchen.portfolio.datatransfer.pdf.ComdirectPDFExtractor;
 import name.abuchen.portfolio.datatransfer.pdf.PDFInputFile;
-import name.abuchen.portfolio.datatransfer.Extractor;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.Security;
 
@@ -9256,7 +9256,7 @@ public class ComdirectPDFExtractorTest
 
         // check dividends transaction
         assertThat(results, hasItem(dividend( //
-                        hasDate("2024-11-22T00:00"), hasExDate(null), //
+                        hasDate("2024-11-22"), hasExDate(null), //
                         hasShares(53.00), //
                         hasSource("Dividende43.txt"), //
                         hasNote("Ref.-Nr.: 2mSP4Ev4Bnr8930D"), //
@@ -9292,7 +9292,7 @@ public class ComdirectPDFExtractorTest
 
         // check dividends transaction
         assertThat(results, hasItem(dividend( //
-                        hasDate("2024-11-22T00:00"), hasExDate(null), //
+                        hasDate("2024-11-22"), hasExDate(null), //
                         hasShares(53.00), //
                         hasSource("Dividende44.txt"), //
                         hasNote("Ref.-Nr.: 2mSP4Ev4Lte222kS | Quartalsdividende"), //
@@ -9329,7 +9329,7 @@ public class ComdirectPDFExtractorTest
 
         // check taxes transaction
         assertThat(results, hasItem(taxes( //
-                        hasDate("2024-11-22T00:00"), hasShares(53.00), //
+                        hasDate("2024-11-22"), hasShares(53.00), //
                         hasSource("SteuerbehandlungVonDividende43.txt"), //
                         hasNote(null), //
                         hasAmount("EUR", 0.40 + 0.02 + 0.00 + 0.60), //
@@ -9365,7 +9365,7 @@ public class ComdirectPDFExtractorTest
 
         // check taxes transaction
         assertThat(results, hasItem(taxes( //
-                        hasDate("2024-11-22T00:00"), hasShares(53.00), //
+                        hasDate("2024-11-22"), hasShares(53.00), //
                         hasSource("SteuerbehandlungVonDividende44.txt"), //
                         hasNote(null), //
                         hasAmount("EUR", 2.01 + 0.11 + 0.00 + 3.00), //
@@ -9409,7 +9409,7 @@ public class ComdirectPDFExtractorTest
 
         // check first dividends transaction
         assertThat(results, hasItem(dividend( //
-                        hasDate("2024-11-22T00:00"), hasExDate(null), //
+                        hasDate("2024-11-22"), hasExDate(null), //
                         hasShares(53.00), //
                         hasSource("Dividende43.txt; SteuerbehandlungVonDividende43.txt"), //
                         hasNote("Ref.-Nr.: 2mSP4Ev4Bnr8930D"), //
@@ -9419,7 +9419,7 @@ public class ComdirectPDFExtractorTest
 
         // check second dividends transaction
         assertThat(results, hasItem(dividend( //
-                        hasDate("2024-11-22T00:00"), hasExDate(null), //
+                        hasDate("2024-11-22"), hasExDate(null), //
                         hasShares(53.00), //
                         hasSource("Dividende44.txt; SteuerbehandlungVonDividende44.txt"), //
                         hasNote("Ref.-Nr.: 2mSP4Ev4Lte222kS | Quartalsdividende"), //
@@ -9490,11 +9490,13 @@ public class ComdirectPDFExtractorTest
     {
         // @formatter:off
         // Without the reference number, the amounts identify the pairs
-        // unambiguously -- also in reversed file order.
+        // unambiguously. Taxes treatments and dividends are loaded in
+        // opposite orders, so pairing by document order alone would
+        // assign them crosswise.
         // @formatter:on
         var files = new ArrayList<Extractor.InputFile>();
-        files.addAll(PDFInputFile.loadTestCase(getClass(), "SteuerbehandlungVonDividende44.txt",
-                        "SteuerbehandlungVonDividende43.txt"));
+        files.addAll(PDFInputFile.loadTestCase(getClass(), "SteuerbehandlungVonDividende43.txt",
+                        "SteuerbehandlungVonDividende44.txt"));
         for (var name : new String[] { "Dividende44.txt", "Dividende43.txt" })
         {
             var text = PDFInputFile.loadSingleTestCase(getClass(), name).getText();
@@ -9565,7 +9567,7 @@ public class ComdirectPDFExtractorTest
 
         // check first dividends transaction
         assertThat(results, hasItem(dividend( //
-                        hasDate("2024-11-22T00:00"), hasExDate(null), //
+                        hasDate("2024-11-22"), hasExDate(null), //
                         hasShares(53.00), //
                         hasSource("Dividende43.txt; SteuerbehandlungVonDividende43.txt"), //
                         hasNote("Ref.-Nr.: 2mSP4Ev4Bnr8930D"), //
@@ -9574,7 +9576,7 @@ public class ComdirectPDFExtractorTest
 
         // check second dividends transaction
         assertThat(results, hasItem(dividend( //
-                        hasDate("2024-11-22T00:00"), hasExDate(null), //
+                        hasDate("2024-11-22"), hasExDate(null), //
                         hasShares(53.00), //
                         hasSource("Dividende44.txt; SteuerbehandlungVonDividende44.txt"), //
                         hasNote("Ref.-Nr.: 2mSP4Ev4Lte222kS | Quartalsdividende"), //
