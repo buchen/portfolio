@@ -714,7 +714,7 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
      */
     private void addRedemptionTransaction()
     {
-        final var type = new DocumentType("Einl.sung zum Kurs von");
+        final var type = new DocumentType("Einlösung zum Kurs von");
         this.addDocumentTyp(type);
 
         var pdfTransaction = new Transaction<BuySellEntry>();
@@ -740,10 +740,7 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                         .section("name", "wkn", "currency", "shares", "nameContinued", "isin") //
                         .prepareLine(TextUtil::trim) //
                         .find("Depotbestand[\\s]{1,}Zinssatz[\\s]{1,}Wertpapier\\-Bezeichnung.*") //
-                        // the interest rate column ("Zinssatz") may be empty or
-                        // hold a rate such as "5,000" or "6 ,0 0" -- it must not
-                        // become part of the name
-                        .match("^per [\\d]{2}\\.[\\d]{2}\\.[\\d]{4}(?:[\\s]{1,}[\\d][\\.,\\d\\s]*%?)?[\\s]{2,}(?<name>.*)[\\s]{2,}(?<wkn>[A-Z0-9]{6})$") //
+                        .match("^per [\\d]{2}\\.[\\d]{2}\\.[\\d]{4}[\\s]{2,}(?<name>.*)[\\s]{2,}(?<wkn>[A-Z0-9]{6})$") //
                         .match("^(?<currency>[A-Z]{3})[\\s]{1,}(?<shares>[\\.,\\d]+)[\\s]{1,}(?<nameContinued>.*)[\\s]{2,}(?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
                         .assign((t, v) -> {
                             v.put("name", trim(replaceMultipleBlanks(replaceSingleBlank(v.get("name")))));
@@ -752,11 +749,7 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
 
                             t.setSecurity(getOrCreateSecurity(v));
 
-                            // @formatter:off
-                            // Percentage quotation, workaround for bonds
-                            // @formatter:on
-                            var shares = asBigDecimal(v.get("shares"));
-                            t.setShares(Values.Share.factorize(shares.doubleValue() / 100));
+                            t.setShares(asBondNominal(v.get("shares")));
                         })
 
                         // @formatter:off

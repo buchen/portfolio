@@ -34,7 +34,6 @@ import static name.abuchen.portfolio.datatransfer.ExtractorTestUtilities.countSe
 import static name.abuchen.portfolio.datatransfer.ExtractorTestUtilities.countSkippedItems;
 import static org.hamcrest.CoreMatchers.hasItem;
 import static org.hamcrest.CoreMatchers.is;
-import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.collection.IsEmptyCollection.empty;
 
@@ -8180,13 +8179,13 @@ public class ComdirectPDFExtractorTest
     }
 
     @Test
-    public void testEinloesung01()
+    public void testEinloesung02()
     {
         var extractor = new ComdirectPDFExtractor(new Client());
 
         var errors = new ArrayList<Exception>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Einloesung01.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Einloesung02.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
@@ -8206,54 +8205,11 @@ public class ComdirectPDFExtractorTest
 
         // check buy sell transaction
         assertThat(results, hasItem(sale( //
-                        hasDate("2023-03-29T00:00"), hasShares(10.00), //
-                        hasSource("Einloesung01.txt"), //
+                        hasDate("2023-03-29"), hasShares(10.00), //
+                        hasSource("Einloesung02.txt"), //
                         hasNote("R.-Nr.: 006806660306cp26"), //
                         hasAmount("EUR", 1000.00), hasGrossValue("EUR", 1000.00), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
-    }
-
-    @Test
-    public void testEinloesung01WithInterestRate() throws Exception
-    {
-        // Einloesung01 has an empty "Zinssatz" cell. Fill it (plain and
-        // letter-spaced as in Dividende10) and check that the rate does not
-        // end up in the security name.
-        var text = PDFInputFile.loadSingleTestCase(getClass(), "Einloesung01.txt").getText();
-
-        for (var rate : new String[] { "5,000", "6 ,0 0" })
-        {
-            var withRate = text.replaceFirst("(per 28\\.03\\.2023 {11}) {" + rate.length() + "}", "$1" + rate);
-            assertThat(withRate, not(is(text)));
-
-            var extractor = new ComdirectPDFExtractor(new Client());
-            var errors = new ArrayList<Exception>();
-            var results = extractor.extract(PDFInputFile.createTestCase("Einloesung01.txt", withRate), errors);
-
-            assertThat(errors, empty());
-            assertThat(countSecurities(results), is(1L));
-            assertThat(countBuySell(results), is(1L));
-            assertThat(countAccountTransactions(results), is(0L));
-            assertThat(countAccountTransfers(results), is(0L));
-            assertThat(countItemsWithFailureMessage(results), is(0L));
-            assertThat(countSkippedItems(results), is(0L));
-            assertThat(results.size(), is(2));
-            new AssertImportActions().check(results, "EUR");
-
-            // check security
-            assertThat(results, hasItem(security( //
-                            hasIsin("DE000A19WVN8"), hasWkn("A19WVN"), hasTicker(null), //
-                            hasName("R-Logitech S.A.R.L. EO-Anl. 2018(21/23)"), //
-                            hasCurrencyCode("EUR"))));
-
-            // check buy sell transaction
-            assertThat(results, hasItem(sale( //
-                            hasDate("2023-03-29"), hasShares(10.00), //
-                            hasSource("Einloesung01.txt"), //
-                            hasNote("R.-Nr.: 006806660306cp26"), //
-                            hasAmount("EUR", 1000.00), hasGrossValue("EUR", 1000.00), //
-                            hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
-        }
     }
 
     @Test
