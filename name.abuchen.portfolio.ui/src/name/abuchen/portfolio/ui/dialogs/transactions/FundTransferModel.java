@@ -16,7 +16,6 @@ import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.FundTransferEntry;
 import name.abuchen.portfolio.model.FundTransferLotBuilder;
 import name.abuchen.portfolio.model.Portfolio;
-import name.abuchen.portfolio.model.PortfolioTransaction;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.money.Money;
 import name.abuchen.portfolio.ui.Messages;
@@ -30,19 +29,19 @@ public class FundTransferModel extends AbstractModel
         carriedLotsManuallyEdited, calculationStatus;
     }
 
-    private static final class AvailableLot
+    private static final class OpenLotAvailability
     {
         private final LocalDate acquisitionDate;
         private final String sourceTransactionUUID;
         private final String currencyCode;
         private long remainingShares;
 
-        private AvailableLot(FundTransferEntry.CarriedLot lot)
+        private OpenLotAvailability(FundTransferLotBuilder.AvailableLot lot)
         {
-            this.acquisitionDate = lot.getAcquisitionDate();
-            this.sourceTransactionUUID = lot.getSourceTransactionUUID();
-            this.currencyCode = lot.getAcquisitionValue() != null ? lot.getAcquisitionValue().getCurrencyCode() : null;
-            this.remainingShares = lot.getSourceShares();
+            this.acquisitionDate = lot.acquisitionDate();
+            this.sourceTransactionUUID = lot.sourceTransactionUUID();
+            this.currencyCode = lot.acquisitionValue() != null ? lot.acquisitionValue().getCurrencyCode() : null;
+            this.remainingShares = lot.shares();
         }
     }
 
@@ -243,7 +242,7 @@ public class FundTransferModel extends AbstractModel
         if (basicStatus.getSeverity() != IStatus.OK)
             return basicStatus;
 
-        List<FundTransferEntry.CarriedLot> availableLots;
+        List<FundTransferLotBuilder.AvailableLot> availableLots;
         try
         {
             availableLots = collectAvailableLots();
@@ -299,7 +298,8 @@ public class FundTransferModel extends AbstractModel
         return ValidationStatus.ok();
     }
 
-    /* package */ IStatus validateCarriedLotsAgainstAvailableLots(List<FundTransferEntry.CarriedLot> availableLots)
+    /* package */ IStatus validateCarriedLotsAgainstAvailableLots(
+                    List<FundTransferLotBuilder.AvailableLot> availableLots)
     {
         IStatus basicStatus = validateCarriedLotTotals();
         if (basicStatus.getSeverity() != IStatus.OK)
@@ -308,14 +308,14 @@ public class FundTransferModel extends AbstractModel
         if (availableLots.isEmpty())
             return ValidationStatus.error(Messages.MsgFundTransferNotEnoughShares);
 
-        List<AvailableLot> openLots = new ArrayList<>(availableLots.size());
-        for (FundTransferEntry.CarriedLot availableLot : availableLots)
-            openLots.add(new AvailableLot(availableLot));
+        List<OpenLotAvailability> openLots = new ArrayList<>(availableLots.size());
+        for (FundTransferLotBuilder.AvailableLot availableLot : availableLots)
+            openLots.add(new OpenLotAvailability(availableLot));
 
         for (FundTransferEntry.CarriedLot lot : carriedLots)
         {
-            List<AvailableLot> identityMatches = new ArrayList<>();
-            for (AvailableLot openLot : openLots)
+            List<OpenLotAvailability> identityMatches = new ArrayList<>();
+            for (OpenLotAvailability openLot : openLots)
             {
                 if (matchesLotIdentity(openLot, lot))
                     identityMatches.add(openLot);
@@ -325,8 +325,8 @@ public class FundTransferModel extends AbstractModel
                 return ValidationStatus.error(Messages.MsgFundTransferCarriedLotExceedsAvailableShares);
 
             String lotCurrency = lot.getAcquisitionValue().getCurrencyCode();
-            List<AvailableLot> currencyMatches = new ArrayList<>();
-            for (AvailableLot openLot : identityMatches)
+            List<OpenLotAvailability> currencyMatches = new ArrayList<>();
+            for (OpenLotAvailability openLot : identityMatches)
             {
                 String expectedCurrency = openLot.currencyCode != null ? openLot.currencyCode
                                 : getSourceSecurityCurrencyCode();
@@ -338,7 +338,7 @@ public class FundTransferModel extends AbstractModel
                 return ValidationStatus.error(Messages.MsgFundTransferCarriedLotCurrencyMismatch);
 
             long remaining = lot.getSourceShares();
-            for (AvailableLot openLot : currencyMatches)
+            for (OpenLotAvailability openLot : currencyMatches)
             {
                 long take = Math.min(remaining, openLot.remainingShares);
                 openLot.remainingShares -= take;
@@ -354,7 +354,7 @@ public class FundTransferModel extends AbstractModel
         return ValidationStatus.ok();
     }
 
-    private static boolean matchesLotIdentity(AvailableLot openLot, FundTransferEntry.CarriedLot carriedLot)
+    private static boolean matchesLotIdentity(OpenLotAvailability openLot, FundTransferEntry.CarriedLot carriedLot)
     {
         String uuid = carriedLot.getSourceTransactionUUID();
         if (uuid != null && !uuid.isEmpty())
@@ -364,49 +364,10 @@ public class FundTransferModel extends AbstractModel
         return Objects.equals(openLot.acquisitionDate, carriedLot.getAcquisitionDate());
     }
 
-    private List<FundTransferEntry.CarriedLot> collectAvailableLots()
+    private List<FundTransferLotBuilder.AvailableLot> collectAvailableLots()
     {
-        LocalDateTime transferDateTime = LocalDateTime.of(date, time);
-        long availableShares = calculateAvailableShares(transferDateTime.toLocalDate());
-        if (availableShares <= 0)
-            return List.of();
-
-        return FundTransferLotBuilder.build(client, sourcePortfolio, sourceSecurity, transferDateTime, availableShares,
-                        availableShares, getSourceSecurityCurrencyCode(), source);
-    }
-
-    private long calculateAvailableShares(LocalDate transferLocalDate)
-    {
-        long shares = 0;
-        for (PortfolioTransaction transaction : sourcePortfolio.getTransactions())
-        {
-            var crossEntry = transaction.getCrossEntry();
-            if (crossEntry != null && crossEntry.equals(source))
-                continue;
-
-            if (!sourceSecurity.equals(transaction.getSecurity())
-                            || transaction.getDateTime().toLocalDate().isAfter(transferLocalDate))
-                continue;
-
-            switch (transaction.getType())
-            {
-                case BUY:
-                case DELIVERY_INBOUND:
-                case TRANSFER_IN:
-                case FUND_TRANSFER_IN:
-                    shares = Math.addExact(shares, transaction.getShares());
-                    break;
-                case SELL:
-                case DELIVERY_OUTBOUND:
-                case TRANSFER_OUT:
-                case FUND_TRANSFER_OUT:
-                    shares = Math.subtractExact(shares, transaction.getShares());
-                    break;
-                default:
-                    throw new UnsupportedOperationException();
-            }
-        }
-        return shares;
+        return FundTransferLotBuilder.getAvailableLots(client, sourcePortfolio, sourceSecurity,
+                        LocalDateTime.of(date, time), source);
     }
 
     public Security getSourceSecurity()
