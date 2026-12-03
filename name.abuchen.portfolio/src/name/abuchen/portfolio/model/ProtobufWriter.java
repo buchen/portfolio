@@ -305,7 +305,7 @@ import name.abuchen.portfolio.money.Money;
         }
     }
 
-    private void loadTransactions(PClient newClient, Lookup lookup)
+    private void loadTransactions(PClient newClient, Lookup lookup) throws IOException
     {
         for (PTransaction newTransaction : newClient.getTransactionsList())
         {
@@ -436,12 +436,24 @@ import name.abuchen.portfolio.money.Money;
                     // persisted explicitly because they are asymmetric.
                     for (PFundTransferLot newLot : newTransaction.getCarriedLotsList())
                     {
+                        if (newLot.getAcquisitionCurrencyCode().isBlank())
+                            throw new IOException("fund transfer carried lot currency code is missing"); //$NON-NLS-1$
+
                         fundTransfer.addCarriedLot(new FundTransferEntry.CarriedLot( //
                                         LocalDate.ofEpochDay(newLot.getAcquisitionDate()), //
                                         newLot.getSourceShares(), //
                                         newLot.getTargetShares(), //
                                         Money.of(newLot.getAcquisitionCurrencyCode(), newLot.getAcquisitionAmount()), //
                                         newLot.hasSourceTransaction() ? newLot.getSourceTransaction() : null));
+                    }
+
+                    try
+                    {
+                        fundTransfer.validateCarriedLots();
+                    }
+                    catch (IllegalArgumentException e)
+                    {
+                        throw new IOException(e.getMessage(), e);
                     }
 
                     loadTransactionUnits(newTransaction, fundTransferSourceTx);

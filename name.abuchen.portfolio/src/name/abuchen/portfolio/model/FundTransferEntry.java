@@ -236,6 +236,56 @@ public class FundTransferEntry implements CrossEntry, Annotated
     }
 
     /**
+     * Validates that the carried acquisition lots satisfy the structural
+     * invariants required for cost and capital-gains calculations.
+     */
+    public void validateCarriedLots()
+    {
+        if (sourceTransaction == null || targetTransaction == null)
+            throw new IllegalArgumentException("fund transfer transactions are missing"); //$NON-NLS-1$
+
+        if (sourceTransaction.getShares() <= 0 || targetTransaction.getShares() <= 0)
+            throw new IllegalArgumentException("fund transfer shares must be positive"); //$NON-NLS-1$
+
+        if (carriedLots == null || carriedLots.isEmpty())
+            throw new IllegalArgumentException("fund transfer carried lots must not be empty"); //$NON-NLS-1$
+
+        long carriedSourceShares = 0;
+        long carriedTargetShares = 0;
+
+        for (CarriedLot lot : carriedLots)
+        {
+            if (lot == null)
+                throw new IllegalArgumentException("fund transfer carried lot must not be null"); //$NON-NLS-1$
+
+            if (lot.getAcquisitionDate() == null)
+                throw new IllegalArgumentException("fund transfer carried lot acquisition date is missing"); //$NON-NLS-1$
+
+            Money acquisitionValue = lot.getAcquisitionValue();
+            if (lot.getSourceShares() <= 0 || lot.getTargetShares() <= 0 || acquisitionValue == null
+                            || acquisitionValue.getCurrencyCode() == null
+                            || acquisitionValue.getCurrencyCode().isBlank() || acquisitionValue.getAmount() <= 0)
+                throw new IllegalArgumentException("fund transfer carried lot values must be positive"); //$NON-NLS-1$
+
+            try
+            {
+                carriedSourceShares = Math.addExact(carriedSourceShares, lot.getSourceShares());
+                carriedTargetShares = Math.addExact(carriedTargetShares, lot.getTargetShares());
+            }
+            catch (ArithmeticException e)
+            {
+                throw new IllegalArgumentException("fund transfer carried lot shares overflow", e); //$NON-NLS-1$
+            }
+        }
+
+        if (carriedSourceShares != sourceTransaction.getShares())
+            throw new IllegalArgumentException("fund transfer carried source shares do not match transfer"); //$NON-NLS-1$
+
+        if (carriedTargetShares != targetTransaction.getShares())
+            throw new IllegalArgumentException("fund transfer carried target shares do not match transfer"); //$NON-NLS-1$
+    }
+
+    /**
      * Returns whether both sides of this transfer belong to the given client.
      * Filtered clients can intentionally contain only one side; that visible
      * leg is an external flow for performance reporting while still carrying

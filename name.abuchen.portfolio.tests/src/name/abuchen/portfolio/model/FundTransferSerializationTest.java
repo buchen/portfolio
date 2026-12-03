@@ -3,6 +3,7 @@ package name.abuchen.portfolio.model;
 import static org.hamcrest.CoreMatchers.instanceOf;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.Assert.assertThrows;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -11,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.junit.Test;
 
@@ -71,6 +73,147 @@ public class FundTransferSerializationTest
 
         Client reloaded = ClientFactory.load(new ByteArrayInputStream(stream.toByteArray()));
         assertFundTransfer(reloaded);
+    }
+
+    @Test
+    public void testXmlLoadRejectsEmptyCarriedLots() throws IOException
+    {
+        Client client = buildClient();
+        FundTransferEntry entry = findFundTransferEntry(client);
+        entry.setCarriedLots(List.of());
+
+        ByteArrayOutputStream stream = new ByteArrayOutputStream();
+        new ClientFactory.XmlSerialization(false).save(client, stream);
+
+        assertThrows(IOException.class, () -> ClientFactory.load(new ByteArrayInputStream(stream.toByteArray())));
+    }
+
+    @Test
+    public void testXmlLoadRejectsMismatchedCarriedLotTargetShares() throws IOException
+    {
+        Client client = buildClient();
+        FundTransferEntry entry = findFundTransferEntry(client);
+        entry.getCarriedLots().get(0).setTargetShares(Values.Share.factorize(7));
+
+        ByteArrayOutputStream stream = new ByteArrayOutputStream();
+        new ClientFactory.XmlSerialization(false).save(client, stream);
+
+        assertThrows(IOException.class, () -> ClientFactory.load(new ByteArrayInputStream(stream.toByteArray())));
+    }
+
+    @Test
+    public void testXmlLoadRejectsNonPositiveCarriedLotValues() throws IOException
+    {
+        Client client = buildClient();
+        FundTransferEntry entry = findFundTransferEntry(client);
+        entry.getCarriedLots().get(0).setAcquisitionValue(Money.of(CurrencyUnit.EUR, 0L));
+
+        ByteArrayOutputStream stream = new ByteArrayOutputStream();
+        new ClientFactory.XmlSerialization(false).save(client, stream);
+
+        assertThrows(IOException.class, () -> ClientFactory.load(new ByteArrayInputStream(stream.toByteArray())));
+    }
+
+    @Test
+    public void testProtobufLoadRejectsEmptyCarriedLots() throws IOException
+    {
+        Client client = buildClient();
+        FundTransferEntry entry = findFundTransferEntry(client);
+        entry.setCarriedLots(List.of());
+
+        ProtobufWriter protobufWriter = new ProtobufWriter();
+        ByteArrayOutputStream stream = new ByteArrayOutputStream();
+        protobufWriter.save(client, stream);
+
+        assertThrows(IOException.class, () -> protobufWriter.load(new ByteArrayInputStream(stream.toByteArray())));
+    }
+
+    @Test
+    public void testProtobufLoadRejectsMismatchedCarriedLotTargetShares() throws IOException
+    {
+        Client client = buildClient();
+        FundTransferEntry entry = findFundTransferEntry(client);
+        entry.getCarriedLots().get(1).setTargetShares(Values.Share.factorize(2));
+
+        ProtobufWriter protobufWriter = new ProtobufWriter();
+        ByteArrayOutputStream stream = new ByteArrayOutputStream();
+        protobufWriter.save(client, stream);
+
+        assertThrows(IOException.class, () -> protobufWriter.load(new ByteArrayInputStream(stream.toByteArray())));
+    }
+
+    @Test
+    public void testProtobufLoadRejectsMismatchedCarriedLotSourceShares() throws IOException
+    {
+        Client client = buildClient();
+        FundTransferEntry entry = findFundTransferEntry(client);
+        entry.getCarriedLots().get(1).setSourceShares(Values.Share.factorize(1));
+
+        ProtobufWriter protobufWriter = new ProtobufWriter();
+        ByteArrayOutputStream stream = new ByteArrayOutputStream();
+        protobufWriter.save(client, stream);
+
+        assertThrows(IOException.class, () -> protobufWriter.load(new ByteArrayInputStream(stream.toByteArray())));
+    }
+
+    @Test
+    public void testProtobufLoadRejectsNonPositiveCarriedLotValues() throws IOException
+    {
+        Client client = buildClient();
+        FundTransferEntry entry = findFundTransferEntry(client);
+        entry.getCarriedLots().get(0).setAcquisitionValue(Money.of(CurrencyUnit.EUR, -100L));
+
+        ProtobufWriter protobufWriter = new ProtobufWriter();
+        ByteArrayOutputStream stream = new ByteArrayOutputStream();
+        protobufWriter.save(client, stream);
+
+        assertThrows(IOException.class, () -> protobufWriter.load(new ByteArrayInputStream(stream.toByteArray())));
+    }
+
+    @Test
+    public void testXmlLoadRejectsMissingCarriedLotsElement() throws IOException
+    {
+        Client client = buildClient();
+
+        ByteArrayOutputStream stream = new ByteArrayOutputStream();
+        new ClientFactory.XmlSerialization(false).save(client, stream);
+
+        String xml = new String(stream.toByteArray(), StandardCharsets.UTF_8)
+                        .replaceAll("(?s)<carriedLots>.*?</carriedLots>", "");
+
+        assertThrows(IOException.class,
+                        () -> ClientFactory.load(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8))));
+    }
+
+    @Test
+    public void testXmlAndProtobufRoundTripPreserveCrossCurrencyCarriedLot() throws IOException
+    {
+        Client client = buildClient();
+        FundTransferEntry entry = findFundTransferEntry(client);
+        entry.getSourceTransaction().setMonetaryAmount(Money.of(CurrencyUnit.USD, Values.Amount.factorize(1100)));
+        entry.getTargetTransaction().setMonetaryAmount(Money.of("CHF", Values.Amount.factorize(1050)));
+
+        // Carried lots retain their original EUR acquisition currency
+        ByteArrayOutputStream xmlStream = new ByteArrayOutputStream();
+        new ClientFactory.XmlSerialization(false).save(client, xmlStream);
+        Client xmlReloaded = ClientFactory.load(new ByteArrayInputStream(xmlStream.toByteArray()));
+        assertThat(findFundTransferEntry(xmlReloaded).getCarriedLots().get(0).getAcquisitionValue().getCurrencyCode(),
+                        is(CurrencyUnit.EUR));
+
+        ProtobufWriter protobufWriter = new ProtobufWriter();
+        ByteArrayOutputStream pbStream = new ByteArrayOutputStream();
+        protobufWriter.save(client, pbStream);
+        Client pbReloaded = protobufWriter.load(new ByteArrayInputStream(pbStream.toByteArray()));
+        assertThat(findFundTransferEntry(pbReloaded).getCarriedLots().get(0).getAcquisitionValue().getCurrencyCode(),
+                        is(CurrencyUnit.EUR));
+    }
+
+    private FundTransferEntry findFundTransferEntry(Client client)
+    {
+        return (FundTransferEntry) client.getPortfolios().stream() //
+                        .flatMap(p -> p.getTransactions().stream()) //
+                        .filter(t -> t.getType() == PortfolioTransaction.Type.FUND_TRANSFER_OUT) //
+                        .findAny().orElseThrow(IllegalArgumentException::new).getCrossEntry();
     }
 
     private Client buildClient()

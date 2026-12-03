@@ -3,11 +3,13 @@ package name.abuchen.portfolio.model;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.nullValue;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.fail;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Month;
+import java.util.List;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -324,5 +326,58 @@ public class CrossEntryTest
         targetPortfolio.deleteTransaction(targetTx, client);
         assertThat(sourcePortfolio.getTransactions().size(), is(0));
         assertThat(targetPortfolio.getTransactions().size(), is(0));
+    }
+
+    @Test
+    @SuppressWarnings("nls")
+    public void testFundTransferEntryValidateCarriedLots()
+    {
+        Security sourceSecurity = client.getSecurities().get(0);
+        Security targetSecurity = new Security();
+        targetSecurity.setName("Target security");
+        client.addSecurity(targetSecurity);
+
+        Portfolio sourcePortfolio = client.getPortfolios().get(0);
+        Portfolio targetPortfolio = client.getPortfolios().get(1);
+
+        FundTransferEntry entry = new FundTransferEntry(sourcePortfolio, targetPortfolio);
+        entry.setDate(LocalDateTime.of(2021, Month.JUNE, 1, 0, 0));
+        entry.setSourceSecurity(sourceSecurity);
+        entry.setTargetSecurity(targetSecurity);
+        entry.setSourceShares(Values.Share.factorize(5));
+        entry.setTargetShares(Values.Share.factorize(10));
+        entry.setSourceMonetaryAmount(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(750)));
+        entry.setTargetMonetaryAmount(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(750)));
+
+        // Empty lots rejected
+        assertThrows(IllegalArgumentException.class, entry::validateCarriedLots);
+
+        // Valid lot accepted
+        entry.setCarriedLots(List.of(new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-01"),
+                        Values.Share.factorize(5), Values.Share.factorize(10),
+                        Money.of(CurrencyUnit.EUR, Values.Amount.factorize(500)), "source-uuid")));
+        entry.validateCarriedLots();
+
+        // Mismatched source shares rejected
+        entry.setCarriedLots(List.of(new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-01"),
+                        Values.Share.factorize(4), Values.Share.factorize(10),
+                        Money.of(CurrencyUnit.EUR, Values.Amount.factorize(500)), "source-uuid")));
+        assertThrows(IllegalArgumentException.class, entry::validateCarriedLots);
+
+        // Mismatched target shares rejected
+        entry.setCarriedLots(List.of(new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-01"),
+                        Values.Share.factorize(5), Values.Share.factorize(9),
+                        Money.of(CurrencyUnit.EUR, Values.Amount.factorize(500)), "source-uuid")));
+        assertThrows(IllegalArgumentException.class, entry::validateCarriedLots);
+
+        // Overflowing shares rejected
+        entry.setCarriedLots(List.of(
+                        new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-01"), Long.MAX_VALUE,
+                                        Values.Share.factorize(5),
+                                        Money.of(CurrencyUnit.EUR, Values.Amount.factorize(250)), "source-uuid-1"),
+                        new FundTransferEntry.CarriedLot(LocalDate.parse("2020-02-01"), 10L,
+                                        Values.Share.factorize(5),
+                                        Money.of(CurrencyUnit.EUR, Values.Amount.factorize(250)), "source-uuid-2")));
+        assertThrows(IllegalArgumentException.class, entry::validateCarriedLots);
     }
 }
