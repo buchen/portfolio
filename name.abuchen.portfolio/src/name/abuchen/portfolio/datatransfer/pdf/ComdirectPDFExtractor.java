@@ -1396,7 +1396,8 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                         // @formatter:on
                         .section("interest").optional() //
                         .match("^Steuerliche Behandlung: (?<interest>Zinsen) .*$") //
-                        .assign((t, v) -> v.getTransactionContext().put(ATTRIBUTE_INTEREST_TAXES_TREATMENT, Boolean.TRUE))
+                        .assign((t, v) -> v.getTransactionContext() //
+                                        .put(ATTRIBUTE_INTEREST_TAXES_TREATMENT, Boolean.TRUE))
 
                         // @formatter:off
                         // 643  R  e  f e  r e  n  z  - N   u mmer:    2 G   I G   7  N   0  V  BSQ00112
@@ -1419,7 +1420,8 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
 
                             // Store attribute in item data map
                             item.setData(ATTRIBUTE_GROSS_TAXES_TREATMENT, ctx.get(ATTRIBUTE_GROSS_TAXES_TREATMENT));
-                            item.setData(ATTRIBUTE_INTEREST_TAXES_TREATMENT, ctx.get(ATTRIBUTE_INTEREST_TAXES_TREATMENT));
+                            item.setData(ATTRIBUTE_INTEREST_TAXES_TREATMENT,
+                                            ctx.get(ATTRIBUTE_INTEREST_TAXES_TREATMENT));
 
                             if (t.getCurrencyCode() != null && t.getAmount() == 0)
                                 ctx.markAsFailure(Messages.MsgErrorTransactionTypeNotSupportedOrRequired);
@@ -2056,7 +2058,8 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                         .filter(i -> !Boolean.TRUE.equals(i.getData(ATTRIBUTE_INTEREST_TAXES_TREATMENT))) //
                         .toList();
 
-        var purchaseSaleListTaxPairs = matchTransactionPair(purchaseSaleTransactionList, purchaseSaleTaxesTreatmentList);
+        var purchaseSaleListTaxPairs = matchTransactionPair(purchaseSaleTransactionList,
+                        purchaseSaleTaxesTreatmentList);
         var dividendTaxPairs = matchTransactionPair(dividendTransactionList, taxesTreatmentList);
 
         applyMissingCurrencyConversionBetweenTaxesAndPurchaseSale(purchaseSaleListTaxPairs);
@@ -2161,6 +2164,14 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                 ExtractorUtils.fixGrossValue().accept(dividendTransaction);
             }
         }
+
+        // An interest taxes treatment without its interest credit is not
+        // imported on its own: the interest credit ("Zinsgutschrift") is
+        // required as well
+        taxesTreatmentList.stream() //
+                        .filter(i -> Boolean.TRUE.equals(i.getData(ATTRIBUTE_INTEREST_TAXES_TREATMENT))) //
+                        .filter(items::contains) //
+                        .forEach(i -> i.setFailureMessage(Messages.MsgErrorTransactionAlternativeDocumentRequired));
     }
 
     /**
