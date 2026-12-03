@@ -46,6 +46,14 @@ import name.abuchen.portfolio.Messages;
 import name.abuchen.portfolio.datatransfer.actions.AssertImportActions;
 import name.abuchen.portfolio.datatransfer.pdf.ComdirectPDFExtractor;
 import name.abuchen.portfolio.datatransfer.pdf.PDFInputFile;
+import name.abuchen.portfolio.datatransfer.Extractor.Item;
+import name.abuchen.portfolio.datatransfer.Extractor.TransactionItem;
+import name.abuchen.portfolio.datatransfer.Extractor.BuySellEntryItem;
+import name.abuchen.portfolio.model.BuySellEntry;
+import name.abuchen.portfolio.model.PortfolioTransaction;
+import name.abuchen.portfolio.money.CurrencyUnit;
+import name.abuchen.portfolio.money.Money;
+import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.Security;
 
@@ -8281,6 +8289,38 @@ public class ComdirectPDFExtractorTest
                         hasNote(null), //
                         hasAmount("EUR", 17.67), hasGrossValue("EUR", 17.67), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+    }
+
+    @Test
+    public void testSteuerbehandlungVonZinsen01NotMatchedWithPurchaseOnSameDay()
+    {
+        var extractor = new ComdirectPDFExtractor(new Client());
+
+        var errors = new ArrayList<Exception>();
+
+        var items = new ArrayList<Item>(extractor
+                        .extract(PDFInputFile.loadTestCase(getClass(), "SteuerbehandlungVonZinsen01.txt"), errors));
+        assertThat(errors, empty());
+
+        var tax = items.stream().filter(TransactionItem.class::isInstance).findFirst().orElseThrow();
+
+        // purchase of the same bond on the same day
+        var entry = new BuySellEntry();
+        entry.setType(PortfolioTransaction.Type.BUY);
+        entry.setSecurity(tax.getSecurity());
+        entry.setDate(tax.getDate());
+        entry.setCurrencyCode(CurrencyUnit.EUR);
+        entry.setAmount(Values.Amount.factorize(1000.00));
+        entry.setShares(Values.Share.factorize(10));
+        var purchase = new BuySellEntryItem(entry);
+        items.add(purchase);
+
+        extractor.postProcessing(items);
+
+        // the interest taxes treatment stays a separate transaction
+        assertThat(items.contains(tax), is(true));
+        assertThat(entry.getPortfolioTransaction().getMonetaryAmount(),
+                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(1000.00))));
     }
 
     @Test
