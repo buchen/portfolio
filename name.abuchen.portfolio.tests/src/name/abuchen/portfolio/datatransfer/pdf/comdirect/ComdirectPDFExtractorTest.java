@@ -8231,10 +8231,28 @@ public class ComdirectPDFExtractorTest
             var results = extractor.extract(PDFInputFile.createTestCase("Einloesung01.txt", withRate), errors);
 
             assertThat(errors, empty());
+            assertThat(countSecurities(results), is(1L));
+            assertThat(countBuySell(results), is(1L));
+            assertThat(countAccountTransactions(results), is(0L));
+            assertThat(countAccountTransfers(results), is(0L));
+            assertThat(countItemsWithFailureMessage(results), is(0L));
+            assertThat(countSkippedItems(results), is(0L));
+            assertThat(results.size(), is(2));
+            new AssertImportActions().check(results, "EUR");
+
+            // check security
             assertThat(results, hasItem(security( //
                             hasIsin("DE000A19WVN8"), hasWkn("A19WVN"), hasTicker(null), //
                             hasName("R-Logitech S.A.R.L. EO-Anl. 2018(21/23)"), //
                             hasCurrencyCode("EUR"))));
+
+            // check buy sell transaction
+            assertThat(results, hasItem(sale( //
+                            hasDate("2023-03-29"), hasShares(10.00), //
+                            hasSource("Einloesung01.txt"), //
+                            hasNote("R.-Nr.: 006806660306cp26"), //
+                            hasAmount("EUR", 1000.00), hasGrossValue("EUR", 1000.00), //
+                            hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
         }
     }
 
