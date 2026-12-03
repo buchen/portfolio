@@ -2455,13 +2455,13 @@ public class ComdirectPDFExtractorTest
     }
 
     @Test
-    public void testVerkaufAnleihe01()
+    public void testVerkaufMitSteuerbehandlung26()
     {
         var extractor = new ComdirectPDFExtractor(new Client());
 
         var errors = new ArrayList<Exception>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "VerkaufAnleihe01.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "VerkaufMitSteuerbehandlung26.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
@@ -2479,16 +2479,10 @@ public class ComdirectPDFExtractorTest
                         hasName("Südzucker Intl Finance B.V. EO-FLR Bonds 2005(15/Und.)"), //
                         hasCurrencyCode("EUR"))));
 
-        // @formatter:off
-        // The bond is quoted as a percentage of its nominal value:
-        // "EUR  21.000  97,81%" means 21,000 EUR nominal, which Portfolio
-        // Performance holds as 210 shares. Without the workaround the position
-        // would be a hundred times too large.
-        // @formatter:on
         assertThat(results, hasItem(sale( //
                         hasDate("2024-01-15T09:07"), hasShares(210.00), //
-                        hasSource("VerkaufAnleihe01.txt"), //
-                        hasNote("Ord.-Nr.: 371118348421-378 | R.-Nr.: 911883023167Rr21"), //
+                        hasSource("VerkaufMitSteuerbehandlung26.txt"), //
+                        hasNote("Ord.-Nr.: 371118348421-378 | R.-Nr.: 911883023167Rr21 | Stückzins 19 Tage 77,86 EUR"), //
                         hasAmount("EUR", 20542.98), hasGrossValue("EUR", 20617.96), //
                         hasTaxes("EUR", 13.33), hasFees("EUR", 61.65))));
     }
