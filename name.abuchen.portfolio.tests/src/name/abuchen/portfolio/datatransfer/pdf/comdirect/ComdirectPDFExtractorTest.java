@@ -8214,21 +8214,21 @@ public class ComdirectPDFExtractorTest
     }
 
     @Test
-    public void testSteuerbehandlungVonStornoEinloesung01()
+    public void testSteuerbehandlungVonStornoEinloesung02()
     {
         var extractor = new ComdirectPDFExtractor(new Client());
 
         var errors = new ArrayList<Exception>();
 
         var results = extractor.extract(
-                        PDFInputFile.loadTestCase(getClass(), "SteuerbehandlungVonStornoEinloesung01.txt"), errors);
+                        PDFInputFile.loadTestCase(getClass(), "SteuerbehandlungVonStornoEinloesung02.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
         assertThat(countBuySell(results), is(0L));
         assertThat(countAccountTransactions(results), is(1L));
         assertThat(countAccountTransfers(results), is(0L));
-        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(1L));
         assertThat(countSkippedItems(results), is(0L));
         assertThat(results.size(), is(2));
         new AssertImportActions().check(results, "EUR");
@@ -8239,13 +8239,15 @@ public class ComdirectPDFExtractorTest
                         hasName("R-LOGITECH 18/24"), //
                         hasCurrencyCode("EUR"))));
 
-        // check tax refund transaction
-        assertThat(results, hasItem(taxRefund( //
-                        hasDate("2023-03-29T00:00"), hasShares(10.00), //
-                        hasSource("SteuerbehandlungVonStornoEinloesung01.txt"), //
-                        hasNote("Ref.-Nr.: 8q0KsGdxGwc2953R"), //
-                        hasAmount("EUR", 36.42), hasGrossValue("EUR", 36.42), //
-                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+        // check failure message
+        assertThat(results, hasItem(withFailureMessage( //
+                        Messages.MsgErrorTransactionOrderCancellationUnsupported, //
+                        taxRefund( //
+                                        hasDate("2023-03-29"), hasShares(10.00), //
+                                        hasSource("SteuerbehandlungVonStornoEinloesung02.txt"), //
+                                        hasNote("Ref.-Nr.: 8q0KsGdxGwc2953R"), //
+                                        hasAmount("EUR", 36.42), hasGrossValue("EUR", 36.42), //
+                                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00)))));
     }
 
     @Test

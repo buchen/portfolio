@@ -1012,7 +1012,7 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                         + "|Einl.sung" //
                         // @formatter:off
                         // A redemption can be reversed by the bank. The
-                        // document then reads "Storno - Einloesung vom ..."
+                        // document then reads "Storno - Einlösung vom ..."
                         // and states the refunded taxes.
                         // @formatter:on
                         + "|Storno \\- Einl.sung" //
@@ -1416,6 +1416,13 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                             if (t.getType().isCredit())
                                 t.setNote(concatenate(t.getNote(), "Ref.-Nr.: " + note, " | "));
                         })
+
+                        // @formatter:off
+                        // Steuerliche Behandlung: Storno - Einlösung vom 29.03.2023
+                        // @formatter:on
+                        .section("type").optional() //
+                        .match("^Steuerliche Behandlung: (?<type>Storno) \\- .*$") //
+                        .assign((t, v) -> v.markAsFailure(Messages.MsgErrorTransactionOrderCancellationUnsupported))
 
                         .wrap((t, ctx) -> {
                             var item = new TransactionItem(t);
