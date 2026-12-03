@@ -9,13 +9,12 @@ import static name.abuchen.portfolio.util.TextUtil.trim;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.regex.Pattern;
 
 import name.abuchen.portfolio.Messages;
@@ -2148,12 +2147,17 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
 
     /**
      * @formatter:off
-     * Matches transactions and taxes treatment's, ensuring unique pairs based on date and security.
+     * Matches transactions and taxes treatment's based on date and security.
      *
-     * This method matches transactions and taxes treatment's by creating a Pair consisting of the transaction's
-     * date and security. It uses a Set called 'keys' to prevent duplicates based on these Pair keys,
-     * ensuring that the same combination of date and security is not processed multiple times.
-     * Duplicate transactions for the same security on the same day are avoided.
+     * This method groups the transactions by a Pair consisting of the transaction's date and security.
+     * A security can be paid out or traded more than once on the same day, so a key may hold several
+     * transactions, each with its own taxes treatment.
+     *
+     * The taxes treatment's are assigned in two passes: the first pass assigns a taxes treatment to the
+     * transaction whose amount equals the gross amount stated on the taxes treatment, the second pass
+     * assigns the remaining ones in document order. Without the first pass, two payouts of the same
+     * security on the same day would each keep its own reference number while carrying the amounts of
+     * the other one.
      *
      * @param transactionList      A list of transactions to be matched.
      * @param taxesTreatmentList   A list of taxes treatment's to be considered for matching.
@@ -2163,45 +2167,72 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
     private Collection<TransactionTaxesPair> matchTransactionPair(List<Item> transactionList,
                     List<Item> taxesTreatmentList)
     {
-        // Use a Set to prevent duplicates
-        Set<Pair<LocalDate, Security>> keys = new HashSet<>();
-        Map<Pair<LocalDate, Security>, TransactionTaxesPair> pairs = new HashMap<>();
+        // @formatter:off
+        // A key is not unique: the same security can be paid out or traded
+        // more than once on the same day, and each of these transactions has
+        // its own taxes treatment. Every transaction is therefore kept.
+        // @formatter:on
+        Map<Pair<LocalDate, Security>, List<TransactionTaxesPair>> pairs = new HashMap<>();
 
-        // Match identified transactions and taxes treatment's
         transactionList.forEach( //
                         transaction -> {
                             var key = new Pair<>(transaction.getDate().toLocalDate(), transaction.getSecurity());
 
-                            // Prevent duplicates
-                            if (keys.add(key))
-                                pairs.put(key, new TransactionTaxesPair(transaction, null));
+                            pairs.computeIfAbsent(key, k -> new ArrayList<>())
+                                            .add(new TransactionTaxesPair(transaction, null));
                         } //
         );
 
-        // Iterate through the list of taxes treatment's to match them with
-        // transactions
-        taxesTreatmentList.forEach( //
-                        tax -> {
-                            // Check if the taxes treatment has a security
-                            if (tax.getSecurity() == null)
-                                return;
+        // @formatter:off
+        // Two passes. The first assigns a taxes treatment to the transaction
+        // whose amount equals the gross amount stated on it; the second
+        // assigns whatever is left in document order.
+        //
+        // Matching by amount matters when a security pays out twice on the
+        // same day: the documents are otherwise indistinguishable, and each
+        // transaction would keep its own reference number while carrying the
+        // other one's amounts.
+        // @formatter:on
+        assignTaxesTreatment(pairs, taxesTreatmentList, true);
+        assignTaxesTreatment(pairs, taxesTreatmentList, false);
 
-                            // Create a key based on the taxes treatment date
-                            // and security
-                            var key = new Pair<>(tax.getDate().toLocalDate(), tax.getSecurity());
+        return pairs.values().stream().flatMap(List::stream).toList();
+    }
 
-                            // Retrieve the TransactionTaxesPair associated with
-                            // this key, if it exists
-                            var pair = pairs.get(key);
+    private void assignTaxesTreatment(Map<Pair<LocalDate, Security>, List<TransactionTaxesPair>> pairs,
+                    List<Item> taxesTreatmentList, boolean byAmount)
+    {
+        for (Item tax : taxesTreatmentList)
+        {
+            // Check if the taxes treatment has a security
+            if (tax.getSecurity() == null)
+                continue;
 
-                            // Skip if no transaction is found or if a taxes
-                            // treatment already exists
-                            if (pair != null && pair.tax() == null)
-                                pairs.put(key, new TransactionTaxesPair(pair.transaction(), tax));
-                        } //
-        );
+            var key = new Pair<>(tax.getDate().toLocalDate(), tax.getSecurity());
+            var candidates = pairs.get(key);
 
-        return pairs.values();
+            // Skip if no transaction is found or if this taxes treatment has
+            // already been assigned in the first pass
+            if (candidates == null || candidates.stream().anyMatch(pair -> pair.tax() == tax))
+                continue;
+
+            var grossTaxesTreatment = (Money) tax.getData(ATTRIBUTE_GROSS_TAXES_TREATMENT);
+
+            for (var i = 0; i < candidates.size(); i++)
+            {
+                var candidate = candidates.get(i);
+
+                if (candidate.tax() != null)
+                    continue;
+
+                if (byAmount && (grossTaxesTreatment == null
+                                || !grossTaxesTreatment.equals(candidate.transaction().getAmount())))
+                    continue;
+
+                candidates.set(i, new TransactionTaxesPair(candidate.transaction(), tax));
+                break;
+            }
+        }
     }
 
     /**

@@ -9165,21 +9165,14 @@ public class ComdirectPDFExtractorTest
     public void testCheckIfSellWithTwoBuyTaxesTransactionsOnTheSameDate()
     {
         // @formatter:off
-        // {
-        // "2013-05-15T00":00={
-        //                 "Google Inc. Reg. Shares Class A DL -",
-        //                    001=[
-        //                           15.05.2013 Verkauf EUR 1.366, 60 Google Inc. Reg. Shares Class A DL -, 001 VerkaufMitSteuerbehandlung13.txt,
-        //                           15.05.2013 Steuern EUR 0,00 Google Inc. Reg. Shares Class A DL -, 001 VerkaufMitSteuerbehandlung13.txt
-        //                         ]
-        //                      },
-        //  "2022-10-04T00":00={
-        //                 "BASF SE Namens-Aktien o.N.="[
-        //                    04.10.2022 Steuern EUR 0,00 BASF SE Namens-Aktien o.N. KaufMitSteuerbehandlung13.txt,
-        //                    04.10.2022 Steuern EUR 0,00 BASF SE Namens-Aktien o.N. KaufMitSteuerbehandlung14.txt
-        //                  ]
-        // }
-        // @formatter:off
+        // BASF SE is bought twice on 04.10.2022, and each purchase comes with
+        // its own taxes treatment:
+        //
+        //    04.10.2022 Steuern EUR 0,00 BASF SE Namens-Aktien o.N. KaufMitSteuerbehandlung13.txt
+        //    04.10.2022 Steuern EUR 0,00 BASF SE Namens-Aktien o.N. KaufMitSteuerbehandlung14.txt
+        //
+        // Both are assigned, so neither is left over as an unsupported item.
+        // @formatter:on
         var extractor = new ComdirectPDFExtractor(new Client());
 
         var errors = new ArrayList<Exception>();
@@ -9190,11 +9183,11 @@ public class ComdirectPDFExtractorTest
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(2L));
         assertThat(countBuySell(results), is(3L));
-        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countAccountTransactions(results), is(0L));
         assertThat(countAccountTransfers(results), is(0L));
-        assertThat(countItemsWithFailureMessage(results), is(1L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
         assertThat(countSkippedItems(results), is(0L));
-        assertThat(results.size(), is(6));
+        assertThat(results.size(), is(5));
         new AssertImportActions().check(results, "EUR");
 
         // check security
@@ -9232,15 +9225,250 @@ public class ComdirectPDFExtractorTest
                         hasNote("Ord.-Nr.: 000312226831-001 | R.-Nr.: 591958998217D175"), //
                         hasAmount("EUR", 220.85), hasGrossValue("EUR", 207.50), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 9.90 + 0.95 + 2.50))));
+    }
 
-        // check cancellation transaction
-        assertThat(results, hasItem(withFailureMessage( //
-                        Messages.MsgErrorTransactionTypeNotSupportedOrRequired, //
-                        taxes( //
-                                        hasDate("2022-10-04T00:00"), hasShares(5.00), //
-                                        hasSource("KaufMitSteuerbehandlung14.txt"), //
-                                        hasNote(null), //
-                                        hasAmount("EUR", 0.00), hasGrossValue("EUR", 0.00), //
-                                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00)))));
+    @Test
+    public void testDividende43()
+    {
+        var extractor = new ComdirectPDFExtractor(new Client());
+
+        var errors = new ArrayList<Exception>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Dividende43.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("US4270965084"), hasWkn("A0ERTZ"), hasTicker(null), //
+                        hasName("H e r c u l e s C a p i t a l I n c . R e g i s t e r e d S h a r e s D L - , 0 0 1"), //
+                        hasCurrencyCode("USD"))));
+
+        // check dividends transaction
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2024-11-22T00:00"), hasExDate(null), //
+                        hasShares(53.00), //
+                        hasSource("Dividende43.txt"), //
+                        hasNote("Ref.-Nr.: 6WZd4ZP8eNE5874t"), //
+                        hasAmount("EUR", 4.00), hasGrossValue("EUR", 4.00), //
+                        hasForexGrossValue("USD", 4.24), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+    }
+
+    @Test
+    public void testDividende44()
+    {
+        var extractor = new ComdirectPDFExtractor(new Client());
+
+        var errors = new ArrayList<Exception>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Dividende44.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("US4270965084"), hasWkn("A0ERTZ"), hasTicker(null), //
+                        hasName("H e r c u l e s C a p i t a l I n c . R e g i s t e r e d S h a r e s D L - , 0 0 1"), //
+                        hasCurrencyCode("USD"))));
+
+        // check dividends transaction
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2024-11-22T00:00"), hasExDate(null), //
+                        hasShares(53.00), //
+                        hasSource("Dividende44.txt"), //
+                        hasNote("Ref.-Nr.: 1XBo4AL1hDF024Dl | Quartalsdividende"), //
+                        hasAmount("EUR", 20.02), hasGrossValue("EUR", 20.02), //
+                        hasForexGrossValue("USD", 21.20), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+    }
+
+    @Test
+    public void testSteuerbehandlungVonDividende43()
+    {
+        var extractor = new ComdirectPDFExtractor(new Client());
+
+        var errors = new ArrayList<Exception>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "SteuerbehandlungVonDividende43.txt"),
+                        errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("US4270965084"), hasWkn("A0ERTZ"), hasTicker(null), //
+                        hasName("HERCULES CAP INC. DL-,001"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check taxes transaction
+        assertThat(results, hasItem(taxes( //
+                        hasDate("2024-11-22T00:00"), hasShares(53.00), //
+                        hasSource("SteuerbehandlungVonDividende43.txt"), //
+                        hasNote(null), //
+                        hasAmount("EUR", 0.40 + 0.02 + 0.00 + 0.60), //
+                        hasGrossValue("EUR", 0.40 + 0.02 + 0.00 + 0.60), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+    }
+
+    @Test
+    public void testSteuerbehandlungVonDividende44()
+    {
+        var extractor = new ComdirectPDFExtractor(new Client());
+
+        var errors = new ArrayList<Exception>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "SteuerbehandlungVonDividende44.txt"),
+                        errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("US4270965084"), hasWkn("A0ERTZ"), hasTicker(null), //
+                        hasName("HERCULES CAP INC. DL-,001"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check taxes transaction
+        assertThat(results, hasItem(taxes( //
+                        hasDate("2024-11-22T00:00"), hasShares(53.00), //
+                        hasSource("SteuerbehandlungVonDividende44.txt"), //
+                        hasNote(null), //
+                        hasAmount("EUR", 2.01 + 0.11 + 0.00 + 3.00), //
+                        hasGrossValue("EUR", 2.01 + 0.11 + 0.00 + 3.00), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+    }
+
+    @Test
+    public void testDividende43und44MitSteuerbehandlungVonDividende43und44()
+    {
+        // @formatter:off
+        // The security is paid out twice on the same day. Both payouts have
+        // their own taxes treatment, and the two documents differ only in
+        // their amounts. Assigning them in document order pairs each payout
+        // with the other one's taxes treatment: the totals still add up,
+        // because the gross amount is taken from the taxes treatment, but
+        // each reference number then sits on the wrong amounts.
+        // @formatter:on
+        var extractor = new ComdirectPDFExtractor(new Client());
+
+        var errors = new ArrayList<Exception>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Dividende43.txt", "Dividende44.txt",
+                        "SteuerbehandlungVonDividende43.txt", "SteuerbehandlungVonDividende44.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(2L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(3));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("US4270965084"), hasWkn("A0ERTZ"), hasTicker(null), //
+                        hasName("H e r c u l e s C a p i t a l I n c . R e g i s t e r e d S h a r e s D L - , 0 0 1"), //
+                        hasCurrencyCode("USD"))));
+
+        // check first dividends transaction
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2024-11-22T00:00"), hasExDate(null), //
+                        hasShares(53.00), //
+                        hasSource("Dividende43.txt; SteuerbehandlungVonDividende43.txt"), //
+                        hasNote("Ref.-Nr.: 6WZd4ZP8eNE5874t"), //
+                        hasAmount("EUR", 2.98), hasGrossValue("EUR", 4.00), //
+                        hasForexGrossValue("USD", 4.24), //
+                        hasTaxes("EUR", 0.40 + 0.02 + 0.00 + 0.60), hasFees("EUR", 0.00))));
+
+        // check second dividends transaction
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2024-11-22T00:00"), hasExDate(null), //
+                        hasShares(53.00), //
+                        hasSource("Dividende44.txt; SteuerbehandlungVonDividende44.txt"), //
+                        hasNote("Ref.-Nr.: 1XBo4AL1hDF024Dl | Quartalsdividende"), //
+                        hasAmount("EUR", 14.90), hasGrossValue("EUR", 20.02), //
+                        hasForexGrossValue("USD", 21.20), //
+                        hasTaxes("EUR", 2.01 + 0.11 + 0.00 + 3.00), hasFees("EUR", 0.00))));
+    }
+
+    @Test
+    public void testDividende43und44MitSteuerbehandlungVonDividende43und44_SourceFilesReversed()
+    {
+        var extractor = new ComdirectPDFExtractor(new Client());
+
+        var errors = new ArrayList<Exception>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(),
+                        "SteuerbehandlungVonDividende44.txt", "SteuerbehandlungVonDividende43.txt", "Dividende44.txt",
+                        "Dividende43.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(2L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(3));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("US4270965084"), hasWkn("A0ERTZ"), hasTicker(null), //
+                        hasName("HERCULES CAP INC. DL-,001"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check first dividends transaction
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2024-11-22T00:00"), hasExDate(null), //
+                        hasShares(53.00), //
+                        hasSource("Dividende43.txt; SteuerbehandlungVonDividende43.txt"), //
+                        hasNote("Ref.-Nr.: 6WZd4ZP8eNE5874t"), //
+                        hasAmount("EUR", 2.98), hasGrossValue("EUR", 4.00), //
+                        hasTaxes("EUR", 0.40 + 0.02 + 0.00 + 0.60), hasFees("EUR", 0.00))));
+
+        // check second dividends transaction
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2024-11-22T00:00"), hasExDate(null), //
+                        hasShares(53.00), //
+                        hasSource("Dividende44.txt; SteuerbehandlungVonDividende44.txt"), //
+                        hasNote("Ref.-Nr.: 1XBo4AL1hDF024Dl | Quartalsdividende"), //
+                        hasAmount("EUR", 14.90), hasGrossValue("EUR", 20.02), //
+                        hasTaxes("EUR", 2.01 + 0.11 + 0.00 + 3.00), hasFees("EUR", 0.00))));
     }
 }
