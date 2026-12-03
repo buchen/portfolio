@@ -762,4 +762,54 @@ public class TradeRepublicCSVExtractorTest
                         hasAmount("EUR", 4.21), hasGrossValue("EUR", 4.21), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
     }
+
+    @Test
+    public void testTransactionReport07() throws IOException
+    {
+        var client = new Client();
+        var extractor = new TradeRepublicCSVExtractor(client);
+        var errors = new ArrayList<Exception>();
+        var filename = "TransactionExport07.csv";
+
+        var results = TestExtractorHelper.runExtractor(extractor, client, getClass(), filename, errors);
+
+        assertThat(errors, empty());
+
+        // Dividend, its reinvestment and a regular savings plan BUY.
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(2L));
+        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(4));
+
+        new AssertImportActions().check(results, "EUR");
+
+        // DIVIDEND 2026-11-17: amount=10.00, tax=-1.50 -> 8.50 net
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2026-11-17T09:00"), hasShares(40.00), //
+                        hasSource(filename), //
+                        hasAmount("EUR", 8.50), hasGrossValue("EUR", 10.00), //
+                        hasTaxes("EUR", 1.50), hasFees("EUR", 0.00))));
+
+        // Dividend reinvestment BUY 2026-11-17: the export leaves amount
+        // empty but has shares and price -> 0.17 x 50.00 = 8.50, the net
+        // dividend. Booked as 0.00 before, which left the cash in the
+        // account and the shares without purchase value.
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-11-17T15:30"), hasShares(0.17), //
+                        hasSource(filename), //
+                        hasNote("BUY US7561091049"), //
+                        hasAmount("EUR", 8.50), hasGrossValue("EUR", 8.50), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+
+        // Regular BUY with amount: unchanged, amount wins over shares x price
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-11-18T10:00"), hasShares(2.00), //
+                        hasSource(filename), //
+                        hasNote("Savings plan execution US7561091049 Realty Income"), //
+                        hasAmount("EUR", 99.00), hasGrossValue("EUR", 99.00), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+    }
 }

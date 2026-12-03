@@ -3,6 +3,7 @@ package name.abuchen.portfolio.datatransfer.traderepublic;
 import java.io.IOException;
 import java.io.StringReader;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.text.MessageFormat;
@@ -183,7 +184,8 @@ public class TradeRepublicCSVExtractor implements Extractor
         var shares = parseShares(csvRecord);
         var fee = parseFee(csvRecord);
         var tax = parseTax(csvRecord);
-        var proceeds = Math.abs(parseAmount(csvRecord));
+        var amount = parseTradeAmount(csvRecord, txType);
+        var proceeds = Math.abs(amount);
 
         // PP cannot represent a SELL where fees and taxes exceed the
         // proceeds. Split into a SELL without fees/taxes and separate
@@ -237,7 +239,7 @@ public class TradeRepublicCSVExtractor implements Extractor
             return;
         }
 
-        var totalAmount = computeTotalAmount(csvRecord);
+        var totalAmount = Math.abs(amount + parseFeeRaw(csvRecord) + parseTaxRaw(csvRecord));
 
         var entry = new BuySellEntry();
         entry.setType(txType);
@@ -850,6 +852,30 @@ public class TradeRepublicCSVExtractor implements Extractor
         if (amountStr.isEmpty())
             return 0;
         return Math.round(Double.parseDouble(amountStr) * Values.Amount.factor());
+    }
+
+    /**
+     * Signed amount of a BUY or SELL. Dividend reinvestments are exported as
+     * BUY rows with an empty amount, but with shares and price; the amount
+     * is then shares x price, negative for a BUY (cash out) and positive for
+     * a SELL. Rows with an amount are taken as they are.
+     */
+    private long parseTradeAmount(CSVRecord csvRecord, PortfolioTransaction.Type txType)
+    {
+        if (!getField(csvRecord, "amount").isEmpty())
+            return parseAmount(csvRecord);
+
+        var priceStr = getField(csvRecord, "price");
+        var sharesStr = getField(csvRecord, "shares");
+        if (priceStr.isEmpty() || sharesStr.isEmpty())
+            return 0;
+
+        var gross = new BigDecimal(sharesStr).abs() //
+                        .multiply(new BigDecimal(priceStr).abs()) //
+                        .multiply(Values.Amount.getBigDecimalFactor()) //
+                        .setScale(0, RoundingMode.HALF_UP).longValueExact();
+
+        return txType == PortfolioTransaction.Type.BUY ? -gross : gross;
     }
 
     private long parseFee(CSVRecord csvRecord)

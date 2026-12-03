@@ -1,0 +1,4 @@
+datetime,date,account_type,category,type,asset_class,name,symbol,shares,price,amount,fee,tax,currency,original_amount,original_currency,fx_rate,description,transaction_id,counterparty_name,counterparty_iban,payment_reference,mcc_code
+2026-11-17T09:00:00.000000Z,2026-11-17,DEFAULT,CASH,DIVIDEND,STOCK,Realty Income,US7561091049,40.0000000000,,10.000000,,-1.50,EUR,,,,Cash Dividend for ISIN US7561091049,b30fb3b8-b71b-4ab8-a8f1-9f2ba3c09b7d,,,,
+2026-11-17T15:30:00.000Z,2026-11-17,DEFAULT,TRADING,BUY,STOCK,Realty Income,US7561091049,0.1700000000,50.0000000000,,,,EUR,,,,BUY US7561091049,a8cf4de4-b9b8-4d5e-85dc-8beff5ac48ba,,,,
+2026-11-18T10:00:00.000Z,2026-11-18,DEFAULT,TRADING,BUY,STOCK,Realty Income,US7561091049,2.0000000000,49.5000000000,-99.00,,,EUR,,,,Savings plan execution US7561091049 Realty Income,917e9f2f-b127-4444-907e-f48bdaca1190,,,,
