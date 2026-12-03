@@ -740,7 +740,10 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                         .section("name", "wkn", "currency", "shares", "nameContinued", "isin") //
                         .prepareLine(TextUtil::trim) //
                         .find("Depotbestand[\\s]{1,}Zinssatz[\\s]{1,}Wertpapier\\-Bezeichnung.*") //
-                        .match("^per [\\d]{2}\\.[\\d]{2}\\.[\\d]{4}[\\s]{1,}(?<name>.*)[\\s]{2,}(?<wkn>[A-Z0-9]{6})$") //
+                        // the interest rate column ("Zinssatz") may be empty or
+                        // hold a rate such as "5,000" or "6 ,0 0" -- it must not
+                        // become part of the name
+                        .match("^per [\\d]{2}\\.[\\d]{2}\\.[\\d]{4}(?:[\\s]{1,}[\\d][\\.,\\d\\s]*%?)?[\\s]{2,}(?<name>.*)[\\s]{2,}(?<wkn>[A-Z0-9]{6})$") //
                         .match("^(?<currency>[A-Z]{3})[\\s]{1,}(?<shares>[\\.,\\d]+)[\\s]{1,}(?<nameContinued>.*)[\\s]{2,}(?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
                         .assign((t, v) -> {
                             v.put("name", trim(replaceMultipleBlanks(replaceSingleBlank(v.get("name")))));
