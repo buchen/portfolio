@@ -361,6 +361,12 @@ import name.abuchen.portfolio.snapshot.trail.TrailRecord;
 
     private void insertIntoFifo(LineItem newItem)
     {
+        if (fifo.isEmpty() || !fifo.get(fifo.size() - 1).date.isAfter(newItem.date))
+        {
+            fifo.add(newItem);
+            return;
+        }
+
         for (int index = 0; index < fifo.size(); index++)
         {
             if (fifo.get(index).date.isAfter(newItem.date))
@@ -471,9 +477,9 @@ import name.abuchen.portfolio.snapshot.trail.TrailRecord;
 
             long movedShares = Math.min(remaining, item.shares);
             long movedValue = movedShares == item.shares ? item.value
-                            : Math.round((double) movedShares / item.shares * item.value);
+                            : proportional(movedShares, item.shares, item.value);
             long movedValueForex = movedShares == item.shares ? item.valueForex
-                            : Math.round((double) movedShares / item.shares * item.valueForex);
+                            : proportional(movedShares, item.shares, item.valueForex);
 
             item.shares -= movedShares;
             item.value -= movedValue;
@@ -483,6 +489,14 @@ import name.abuchen.portfolio.snapshot.trail.TrailRecord;
         }
 
         return remaining;
+    }
+
+    private static long proportional(long part, long whole, long total)
+    {
+        return BigDecimal.valueOf(total) //
+                        .multiply(BigDecimal.valueOf(part)) //
+                        .divide(BigDecimal.valueOf(whole), 0, RoundingMode.HALF_UP) //
+                        .longValueExact();
     }
 
     @Override

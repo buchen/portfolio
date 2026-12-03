@@ -403,6 +403,9 @@ import name.abuchen.portfolio.money.Money;
                     PortfolioTransaction fundTransferTargetTx = new PortfolioTransaction(newTransaction.getOtherUuid());
                     Portfolio fundTransferTarget = lookup.getPortfolio(newTransaction.getOtherPortfolio());
 
+                    if (fundTransferSource == null || fundTransferTarget == null)
+                        throw new IOException("fund transfer portfolio reference is missing"); //$NON-NLS-1$
+
                     FundTransferEntry fundTransfer = new FundTransferEntry(fundTransferSource, fundTransferSourceTx,
                                     fundTransferTarget, fundTransferTargetTx);
 

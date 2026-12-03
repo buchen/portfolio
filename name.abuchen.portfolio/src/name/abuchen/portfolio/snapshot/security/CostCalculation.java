@@ -250,7 +250,14 @@ import name.abuchen.portfolio.snapshot.trail.TrailRecord;
 
     private void insertIntoFifo(LineItem newItem)
     {
-        if (newItem.fifoDate == null)
+        if (newItem.fifoDate == null || fifo.isEmpty())
+        {
+            fifo.add(newItem);
+            return;
+        }
+
+        LocalDate tailDate = fifo.get(fifo.size() - 1).fifoDate;
+        if (tailDate != null && !tailDate.isAfter(newItem.fifoDate))
         {
             fifo.add(newItem);
             return;

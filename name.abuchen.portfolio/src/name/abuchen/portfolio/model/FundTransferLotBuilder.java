@@ -167,10 +167,12 @@ public final class FundTransferLotBuilder
                 if (txDateTime.toLocalDate().isAfter(transferLocalDate))
                     break;
 
-                if (transferHasTime && txDateTime.toLocalDate().equals(transferLocalDate)
-                                && !txDateTime.toLocalTime().equals(LocalTime.MIDNIGHT)
-                                && txDateTime.toLocalTime().isAfter(transferLocalTime))
-                    continue;
+                if (transferHasTime && txDateTime.toLocalDate().equals(transferLocalDate))
+                {
+                    int bucket = intraDayBucket(transaction);
+                    if (bucket > 1 || (bucket == 1 && txDateTime.toLocalTime().isAfter(transferLocalTime)))
+                        break;
+                }
             }
 
             // When editing an existing transfer, rebuild the preview from the

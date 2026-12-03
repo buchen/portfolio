@@ -514,6 +514,12 @@ public class TradeCollector
     private void insertOpenLot(List<TransactionPair<PortfolioTransaction>> openLots,
                     TransactionPair<PortfolioTransaction> newLot)
     {
+        if (openLots.isEmpty() || BY_FIFO_DATE_AND_TYPE.compare(openLots.get(openLots.size() - 1), newLot) <= 0)
+        {
+            openLots.add(newLot);
+            return;
+        }
+
         for (int index = 0; index < openLots.size(); index++)
         {
             if (BY_FIFO_DATE_AND_TYPE.compare(openLots.get(index), newLot) > 0)

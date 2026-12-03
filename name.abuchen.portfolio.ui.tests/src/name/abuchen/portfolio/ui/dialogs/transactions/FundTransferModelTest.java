@@ -834,4 +834,32 @@ public class FundTransferModelTest
         staleModel.setCarriedLotAcquisitionAmount(staleModel.getCarriedLots().get(0), Values.Amount.factorize(510));
         assertThat(staleModel.getCalculationStatus().getSeverity(), is(IStatus.OK));
     }
+
+    @Test
+    public void testAutomaticCarriedLotsRejectZeroRoundedBasis()
+    {
+        Client client = new Client();
+        Security sourceFund = new SecurityBuilder().addTo(client);
+        Security targetFund = new SecurityBuilder().addTo(client);
+
+        Portfolio sourcePortfolio = new PortfolioBuilder() //
+                        .buy(sourceFund, "2020-01-01", Values.Share.factorize(100), Values.Amount.factorize(1)) //
+                        .addTo(client);
+        Portfolio targetPortfolio = new PortfolioBuilder().addTo(client);
+
+        FundTransferModel model = new FundTransferModel(client);
+        model.setSourcePortfolio(sourcePortfolio);
+        model.setTargetPortfolio(targetPortfolio);
+        model.setSourceSecurity(sourceFund);
+        model.setTargetSecurity(targetFund);
+        model.setDate(LocalDate.parse("2020-06-01"));
+        model.setTime(LocalTime.MIDNIGHT);
+        model.setSourceShares(Values.Share.factorize(0.1));
+        model.setTargetShares(Values.Share.factorize(0.1));
+        model.setSourceAmount(Values.Amount.factorize(1));
+        model.setTargetAmount(Values.Amount.factorize(1));
+
+        assertThat(model.getCalculationStatus().getSeverity(), is(IStatus.ERROR));
+        assertThat(model.getCalculationStatus().getMessage(), is(Messages.MsgFundTransferCarriedLotValuesMustBePositive));
+    }
 }

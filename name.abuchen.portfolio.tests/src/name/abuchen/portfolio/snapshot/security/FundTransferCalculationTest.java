@@ -254,6 +254,41 @@ public class FundTransferCalculationTest
                         is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(800))));
     }
 
+    @Test
+    public void testSourceCapitalGainsUsesExactHalfUpRoundingOnFundTransferOut()
+    {
+        Client client = new Client();
+        Security sourceFund = new SecurityBuilder().addTo(client);
+        Security targetFund = new SecurityBuilder().addTo(client);
+
+        Portfolio sourcePortfolio = new PortfolioBuilder() //
+                        .buy(sourceFund, "2020-01-01", Values.Share.factorize(100), 50L) //
+                        .addTo(client);
+        Portfolio targetPortfolio = new PortfolioBuilder().addTo(client);
+
+        PortfolioTransaction buy = sourcePortfolio.getTransactions().get(0);
+
+        // 29 / 100 * 50 cents = 14.5 cents -> exact HALF_UP rounds to 15 cents, leaving 35 cents basis on source.
+        insertFundTransfer(sourcePortfolio, targetPortfolio, sourceFund, targetFund, Values.Share.factorize(29),
+                        Values.Share.factorize(29), 29L,
+                        new FundTransferEntry.CarriedLot(LocalDate.parse("2020-01-01"), Values.Share.factorize(29),
+                                        Values.Share.factorize(29), Money.of(CurrencyUnit.EUR, 15L), buy.getUUID()));
+
+        PortfolioTransaction sale = new PortfolioTransaction();
+        sale.setType(PortfolioTransaction.Type.SELL);
+        sale.setDateTime(LocalDateTime.parse("2020-07-01T00:00"));
+        sale.setSecurity(sourceFund);
+        sale.setShares(Values.Share.factorize(71));
+        sale.setMonetaryAmount(Money.of(CurrencyUnit.EUR, 71L));
+        sourcePortfolio.addTransaction(sale);
+
+        LazySecurityPerformanceRecord sourceRecord = createSnapshot(client).getRecord(sourceFund)
+                        .orElseThrow(IllegalArgumentException::new);
+
+        assertThat(sourceRecord.getRealizedCapitalGains(CostMethod.FIFO).getCapitalGains(),
+                        is(Money.of(CurrencyUnit.EUR, 36L)));
+    }
+
     private LazySecurityPerformanceSnapshot createSnapshot(Client client)
     {
         return LazySecurityPerformanceSnapshot.create(client, new TestCurrencyConverter(),

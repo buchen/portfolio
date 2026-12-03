@@ -233,7 +233,7 @@ public class FundTransferModel extends AbstractModel
             return ValidationStatus.error(Messages.MsgFundTransferNotEnoughShares);
         }
 
-        return ValidationStatus.ok();
+        return validateCarriedLotTotals();
     }
 
     private IStatus validateCarriedLots()

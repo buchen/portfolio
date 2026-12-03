@@ -673,4 +673,28 @@ public class FundTransferLotBuilderTest
         assertThat(lots.get(0).getAcquisitionValue(), is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(100))));
         assertThat(lots.get(0).getSourceTransactionUUID(), is(firstBuy.getUUID()));
     }
+
+    @Test
+    public void testTimedPreviewIgnoresSameDayDateOnlySale()
+    {
+        Client client = new Client();
+        Security sourceFund = new SecurityBuilder().addTo(client);
+
+        Portfolio sourcePortfolio = new PortfolioBuilder() //
+                        .buy(sourceFund, "2020-01-01", Values.Share.factorize(10), Values.Amount.factorize(1000)) //
+                        .buy(sourceFund, "2020-06-01T15:00", Values.Share.factorize(10), Values.Amount.factorize(1200)) //
+                        .sell(sourceFund, "2020-06-01", Values.Share.factorize(15), Values.Amount.factorize(1800)) //
+                        .addTo(client);
+
+        PortfolioTransaction janBuy = sourcePortfolio.getTransactions().get(0);
+
+        List<FundTransferEntry.CarriedLot> lots = FundTransferLotBuilder.build(client, sourcePortfolio, sourceFund,
+                        LocalDateTime.parse("2020-06-01T10:00"), Values.Share.factorize(5), Values.Share.factorize(5),
+                        CurrencyUnit.EUR);
+
+        assertThat(lots.size(), is(1));
+        assertThat(lots.get(0).getAcquisitionDate(), is(LocalDate.parse("2020-01-01")));
+        assertThat(lots.get(0).getAcquisitionValue(), is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(500))));
+        assertThat(lots.get(0).getSourceTransactionUUID(), is(janBuy.getUUID()));
+    }
 }

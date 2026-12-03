@@ -12,12 +12,15 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.Test;
 
 import name.abuchen.portfolio.junit.PortfolioBuilder;
 import name.abuchen.portfolio.junit.SecurityBuilder;
+import name.abuchen.portfolio.model.proto.v1.PClient;
+import name.abuchen.portfolio.model.proto.v1.PTransaction;
 import name.abuchen.portfolio.money.CurrencyUnit;
 import name.abuchen.portfolio.money.Money;
 import name.abuchen.portfolio.money.Values;
@@ -206,6 +209,32 @@ public class FundTransferSerializationTest
         Client pbReloaded = protobufWriter.load(new ByteArrayInputStream(pbStream.toByteArray()));
         assertThat(findFundTransferEntry(pbReloaded).getCarriedLots().get(0).getAcquisitionValue().getCurrencyCode(),
                         is(CurrencyUnit.EUR));
+    }
+
+    @Test
+    public void testProtobufLoadRejectsMissingPortfolioReference() throws IOException
+    {
+        Client client = buildClient();
+
+        ProtobufWriter protobufWriter = new ProtobufWriter();
+        ByteArrayOutputStream stream = new ByteArrayOutputStream();
+        protobufWriter.save(client, stream);
+
+        byte[] raw = stream.toByteArray();
+        PClient parsed = PClient.parseFrom(Arrays.copyOfRange(raw, 6, raw.length));
+        PClient.Builder mutated = parsed.toBuilder();
+        for (int i = 0; i < mutated.getTransactionsCount(); i++)
+        {
+            PTransaction tx = mutated.getTransactions(i);
+            if (tx.getType() == PTransaction.Type.FUND_TRANSFER)
+                mutated.setTransactions(i, tx.toBuilder().setOtherPortfolio("missing-portfolio").build());
+        }
+
+        ByteArrayOutputStream corrupted = new ByteArrayOutputStream();
+        corrupted.write(raw, 0, 6);
+        mutated.build().writeTo(corrupted);
+
+        assertThrows(IOException.class, () -> protobufWriter.load(new ByteArrayInputStream(corrupted.toByteArray())));
     }
 
     private FundTransferEntry findFundTransferEntry(Client client)
