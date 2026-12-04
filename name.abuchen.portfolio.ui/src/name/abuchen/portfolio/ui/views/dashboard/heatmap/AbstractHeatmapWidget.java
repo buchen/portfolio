@@ -10,18 +10,13 @@ import java.util.function.Supplier;
 import org.eclipse.jface.layout.GridDataFactory;
 import org.eclipse.jface.layout.GridLayoutFactory;
 import org.eclipse.swt.SWT;
-import org.eclipse.swt.custom.CLabel;
 import org.eclipse.swt.graphics.Color;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Label;
 
 import name.abuchen.portfolio.model.Dashboard.Widget;
-import name.abuchen.portfolio.money.Values;
-import name.abuchen.portfolio.ui.UIConstants;
-import name.abuchen.portfolio.ui.util.InfoToolTip;
 import name.abuchen.portfolio.ui.util.SWTHelper;
-import name.abuchen.portfolio.ui.util.swt.ColoredLabel;
 import name.abuchen.portfolio.ui.views.dashboard.DashboardData;
 import name.abuchen.portfolio.ui.views.dashboard.DashboardResources;
 import name.abuchen.portfolio.ui.views.dashboard.ReportingPeriodConfig;
@@ -32,6 +27,7 @@ public abstract class AbstractHeatmapWidget<N extends Number> extends WidgetDele
 {
     protected Composite table;
     protected Label title;
+    private HeatmapCanvas<N> canvas;
     private DashboardResources resources;
 
     public AbstractHeatmapWidget(Widget widget, DashboardData data)
@@ -55,7 +51,8 @@ public abstract class AbstractHeatmapWidget<N extends Number> extends WidgetDele
         title.setText(getWidget().getLabel() != null ? TextUtil.tooltip(getWidget().getLabel()) : ""); //$NON-NLS-1$
         GridDataFactory.fillDefaults().grab(true, false).applyTo(title);
 
-        table = new Composite(container, SWT.NONE);
+        canvas = new HeatmapCanvas<>(container);
+        table = canvas;
         GridDataFactory.fillDefaults().grab(true, false).applyTo(table);
         table.setBackground(container.getBackground());
 
@@ -63,71 +60,6 @@ public abstract class AbstractHeatmapWidget<N extends Number> extends WidgetDele
     }
 
     protected abstract HeatmapModel<N> build();
-
-    private void fillTable(HeatmapModel<N> model, Composite table, DashboardResources resources)
-    {
-        addHeaderRow(table, model);
-
-        DoubleFunction<Color> coloring = optionallyGet(ColorSchemaConfig.class)
-                        .map(s -> s.getValue().buildColorFunction(resources.getResourceManager())).orElse(null);
-
-        Values<N> formatter = model.getFormatter();
-
-        model.getRows().forEach(row -> {
-
-            Label label = new Label(table, SWT.CENTER);
-            label.setBackground(table.getBackground());
-            label.setText(row.getLabel());
-            if (row.getToolTip() != null)
-                InfoToolTip.attach(label, row.getToolTip());
-
-            row.getData().forEach(data -> {
-
-                Control lbl = null;
-
-                if (data != null)
-                {
-                    ColoredLabel dataLabel = new ColoredLabel(table, SWT.CENTER);
-                    dataLabel.setData(UIConstants.CSS.CLASS_NAME, UIConstants.CSS.DATAPOINT);
-                    dataLabel.setText(formatter.format(data));
-                    if (coloring != null)
-                        dataLabel.setBackdropColor(coloring.apply((double) data));
-
-                    lbl = dataLabel;
-                }
-                else
-                {
-                    lbl = new Label(table, SWT.LEFT);
-                }
-
-                if (model.getCellToolTip() != null)
-                    InfoToolTip.attach(lbl, model.getCellToolTip().apply(data));
-            });
-        });
-
-        SimpleGridLayout layout = new SimpleGridLayout();
-        layout.setNumColumns(model.getHeaderSize() + 1);
-        layout.setNumRows((int) model.getRows().count() + 1);
-        layout.setRowHeight(SWTHelper.lineHeight(table) + 6);
-
-        table.setLayout(layout);
-        table.layout(true);
-    }
-
-    private void addHeaderRow(Composite table, HeatmapModel<?> model)
-    {
-        // Top Left is empty
-        Label topLeft = new Label(table, SWT.NONE);
-        topLeft.setBackground(table.getBackground());
-
-        model.getHeader().forEach(header -> {
-            CLabel l = new CLabel(table, SWT.CENTER);
-            l.setText(TextUtil.tooltip(header.getLabel()));
-            l.setBackground(table.getBackground());
-
-            InfoToolTip.attach(l, header.getToolTip() != null ? header.getToolTip() : header.getLabel());
-        });
-    }
 
     @Override
     public Supplier<HeatmapModel<N>> getUpdateTask()
@@ -140,10 +72,12 @@ public abstract class AbstractHeatmapWidget<N extends Number> extends WidgetDele
     {
         title.setText(getWidget().getLabel() != null ? TextUtil.tooltip(getWidget().getLabel()) : ""); //$NON-NLS-1$
 
-        for (Control child : table.getChildren())
-            child.dispose();
+        DoubleFunction<Color> coloring = optionallyGet(ColorSchemaConfig.class)
+                        .map(s -> s.getValue().buildColorFunction(resources.getResourceManager())).orElse(null);
 
-        fillTable(model, table, resources);
+        // the canvas paints the values with the (smaller) data point font,
+        // hence the row height is computed with the font of the parent
+        canvas.setModel(model, coloring, SWTHelper.lineHeight(table.getParent()) + 6);
 
         table.getParent().getParent().layout(true);
     }
