@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.math.BigDecimal;
+import java.text.MessageFormat;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -110,6 +111,10 @@ import name.abuchen.portfolio.money.Money;
             throw new IOException(Messages.MsgNotAPortfolioFile);
 
         PClient newClient = PClient.parseFrom(input);
+
+        if (newClient.getVersion() > Client.CURRENT_VERSION)
+            throw new IOException(
+                            MessageFormat.format(Messages.MsgUnsupportedVersionClientFiled, newClient.getVersion()));
 
         Client client = new Client();
         client.setVersion(newClient.getVersion());
