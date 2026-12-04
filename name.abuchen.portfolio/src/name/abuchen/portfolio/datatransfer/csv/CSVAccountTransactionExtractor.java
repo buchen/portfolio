@@ -90,11 +90,10 @@ import name.abuchen.portfolio.money.Values;
         var amountBeforeCosts = amount.getAmount();
         if (grossAmountBeforeCosts)
         {
+            validateCashDirection(type, amount);
             long costs = (taxes == null ? 0 : taxes) + (fees == null ? 0 : fees);
             amount = Money.of(amount.getCurrencyCode(), amountBeforeCosts - costs);
-            if (type.isDebit() ? amount.getAmount() > 0 : amount.getAmount() < 0)
-                throw new ParseException(MessageFormat.format(Messages.MsgUnexpectedValue, Values.Money.format(amount)),
-                                0);
+            validateCashDirection(type, amount);
         }
 
         var amountForGrossValue = grossAmountBeforeCosts
@@ -242,6 +241,12 @@ import name.abuchen.portfolio.money.Values;
         item.setPortfolioPrimary(portfolio);
 
         items.add(item);
+    }
+
+    private void validateCashDirection(Type type, Money amount) throws ParseException
+    {
+        if (type.isDebit() ? amount.getAmount() > 0 : amount.getAmount() < 0)
+            throw new ParseException(MessageFormat.format(Messages.MsgUnexpectedValue, Values.Money.format(amount)), 0);
     }
 
     private PortfolioTransaction convertToOutboundDelivery(PortfolioTransaction tx)

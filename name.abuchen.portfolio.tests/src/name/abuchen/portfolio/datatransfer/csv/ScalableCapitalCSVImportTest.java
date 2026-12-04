@@ -82,6 +82,8 @@ public class ScalableCapitalCSVImportTest
                         2026-01-03;10:00:00;Executed;2;SAP SE;Security;Sell;DE0007164600;1;1;1;2;0;EUR
                         2026-01-04;10:00:00;Executed;3;SAP SE;Cash;Distribution;DE0007164600;;;1;0;2;EUR
                         2026-01-05;10:00:00;Executed;4;SAP SE;Security;Sell;DE0007164600;1;100;-100;1;0;EUR
+                        2026-01-06;10:00:00;Executed;5;SAP SE;Security;Sell;DE0007164600;1;100;-100;0;-150;EUR
+                        2026-01-07;10:00:00;Executed;6;SAP SE;Security;Buy;DE0007164600;1;100;100;101;0;EUR
                         """);
 
         var importer = new CSVImporter(new Client(), file);
@@ -90,7 +92,7 @@ public class ScalableCapitalCSVImportTest
 
         var errors = new ArrayList<Exception>();
         var transactions = importer.createItems(errors).stream().filter(item -> item.getAmount() != null).toList();
-        assertThat(errors.size(), is(3));
+        assertThat(errors.size(), is(5));
         assertThat(transactions.size(), is(1));
         assertTrade((BuySellEntry) transactions.getFirst().getSubject(), PortfolioTransaction.Type.SELL, 0L, 100L, 100L,
                         0L);
