@@ -1,13 +1,20 @@
 package name.abuchen.portfolio.model;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.EnumSet;
+import java.util.List;
+import java.util.stream.Stream;
 
+import org.eclipse.core.runtime.NullProgressMonitor;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -206,5 +213,47 @@ public class ClientFactoryTest
         var flags = ClientFactory.getFlags(file);
         assertTrue(flags.contains(SaveFlag.XML));
         assertTrue(flags.contains(SaveFlag.ID_REFERENCES));
+    }
+
+    @Test
+    public void testSaveBinaryWithoutUpdatedAt() throws IOException
+    {
+        var client = new Client();
+        var security = new Security();
+        security.setName("Security");
+        security.setUpdatedAt(null);
+        client.addSecurity(security);
+
+        var file = new File(tempFolder.getRoot(), "client.portfolio");
+        ClientFactory.saveAs(client, file, null, EnumSet.of(SaveFlag.BINARY, SaveFlag.COMPRESSED));
+
+        var reloaded = ClientFactory.load(file, null, new NullProgressMonitor());
+        assertNull(reloaded.getSecurities().get(0).getUpdatedAt());
+    }
+
+    @Test
+    public void testNewObjectsKeepUpdatedAtThroughXmlAndBinary() throws IOException
+    {
+        var client = new Client();
+        client.addSecurity(new Security("Security", "EUR"));
+        client.addAccount(new Account("Account"));
+        client.addPortfolio(new Portfolio("Portfolio"));
+        var expected = updatedAt(client);
+        assertFalse(expected.contains(null));
+
+        var xml = new File(tempFolder.getRoot(), "client.xml");
+        ClientFactory.saveAs(client, xml, null, EnumSet.of(SaveFlag.XML));
+        var fromXml = ClientFactory.load(xml, null, new NullProgressMonitor());
+        assertEquals(expected, updatedAt(fromXml));
+
+        var binary = new File(tempFolder.getRoot(), "client.portfolio");
+        ClientFactory.saveAs(fromXml, binary, null, EnumSet.of(SaveFlag.BINARY, SaveFlag.COMPRESSED));
+        assertEquals(expected, updatedAt(ClientFactory.load(binary, null, new NullProgressMonitor())));
+    }
+
+    private static List<Instant> updatedAt(Client client)
+    {
+        return Stream.of(client.getSecurities().get(0).getUpdatedAt(), client.getAccounts().get(0).getUpdatedAt(),
+                        client.getPortfolios().get(0).getUpdatedAt()).toList();
     }
 }

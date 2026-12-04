@@ -23,6 +23,7 @@ public class Portfolio implements Named, TransactionOwner<PortfolioTransaction>,
     public Portfolio()
     {
         this.uuid = UUID.randomUUID().toString();
+        this.updatedAt = Instant.now();
     }
 
     public Portfolio(String name)
