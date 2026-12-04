@@ -42,6 +42,7 @@ public class Messages extends NLS
     public static String BaseCurrencySelectionPage_ExplanationIndividualCurrency;
     public static String BaseCurrencySelectionPage_Title;
     public static String BookmarkMenu_EditBookmarks;
+    public static String BookmarksListView_AddMissingTemplates;
     public static String BookmarksListView_addSeparator;
     public static String BookmarksListView_bookmark;
     public static String BookmarksListView_delete;
