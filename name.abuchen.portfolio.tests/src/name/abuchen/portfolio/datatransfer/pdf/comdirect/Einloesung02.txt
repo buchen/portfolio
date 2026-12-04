@@ -1,5 +1,6 @@
-PDFBox Version: 3.0.7
-Portfolio Performance Version: 0.76.0.qualifier
+PDFBox Version: 3.0.8
+Portfolio Performance Version: 0.90.0
+System: linux | x86_64 | 21.0.13 | Flathub
 -----------------------------------------
 @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 25449 Quickborn
