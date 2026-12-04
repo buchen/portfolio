@@ -3,12 +3,14 @@ package name.abuchen.portfolio.model;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.text.MessageFormat;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
@@ -18,6 +20,8 @@ import org.eclipse.core.runtime.NullProgressMonitor;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
+
+import name.abuchen.portfolio.Messages;
 
 @SuppressWarnings("nls")
 public class ClientFactoryTest
@@ -249,6 +253,33 @@ public class ClientFactoryTest
         var binary = new File(tempFolder.getRoot(), "client.portfolio");
         ClientFactory.saveAs(fromXml, binary, null, EnumSet.of(SaveFlag.BINARY, SaveFlag.COMPRESSED));
         assertEquals(expected, updatedAt(ClientFactory.load(binary, null, new NullProgressMonitor())));
+    }
+
+    @Test
+    public void testRejectFileFromNewerVersion() throws IOException
+    {
+        var newerVersion = Client.CURRENT_VERSION + 1;
+        var expected = MessageFormat.format(Messages.MsgUnsupportedVersionClientFiled, newerVersion);
+        var password = "secret".toCharArray();
+
+        var flagsList = List.of(EnumSet.of(SaveFlag.XML), //
+                        EnumSet.of(SaveFlag.XML, SaveFlag.COMPRESSED), //
+                        EnumSet.of(SaveFlag.BINARY, SaveFlag.COMPRESSED), //
+                        EnumSet.of(SaveFlag.BINARY, SaveFlag.ENCRYPTED));
+
+        for (var flags : flagsList)
+        {
+            var client = new Client();
+            client.setVersion(newerVersion);
+
+            var encrypted = flags.contains(SaveFlag.ENCRYPTED);
+            var file = new File(tempFolder.getRoot(), "client-" + flags.hashCode() + ".portfolio");
+            ClientFactory.saveAs(client, file, encrypted ? password : null, flags);
+
+            var exception = assertThrows(flags.toString(), IOException.class,
+                            () -> ClientFactory.load(file, encrypted ? password : null, new NullProgressMonitor()));
+            assertEquals(flags.toString(), expected, exception.getMessage());
+        }
     }
 
     private static List<Instant> updatedAt(Client client)
