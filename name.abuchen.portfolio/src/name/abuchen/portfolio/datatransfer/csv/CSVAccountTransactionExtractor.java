@@ -90,8 +90,7 @@ import name.abuchen.portfolio.money.Values;
         if (grossAmountBeforeCosts && (type == Type.BUY || type == Type.SELL || type == Type.DIVIDENDS))
         {
             long costs = (taxes == null ? 0 : taxes) + (fees == null ? 0 : fees);
-            long grossCashFlow = type.isDebit() ? -Math.abs(amountBeforeCosts) : Math.abs(amountBeforeCosts);
-            amount = Money.of(amount.getCurrencyCode(), grossCashFlow - costs);
+            amount = Money.of(amount.getCurrencyCode(), amountBeforeCosts - costs);
             if (type.isDebit() ? amount.getAmount() > 0 : amount.getAmount() < 0)
                 throw new ParseException(MessageFormat.format(Messages.MsgUnexpectedValue, Values.Money.format(amount)),
                                 0);
