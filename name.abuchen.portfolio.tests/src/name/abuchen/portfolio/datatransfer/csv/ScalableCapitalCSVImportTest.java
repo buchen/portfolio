@@ -4,6 +4,7 @@ import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.collection.IsEmptyCollection.empty;
 
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -12,6 +13,7 @@ import java.util.ArrayList;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
 import org.json.simple.JSONValue;
+import org.json.simple.parser.ParseException;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -41,21 +43,8 @@ public class ScalableCapitalCSVImportTest
                         2026-01-06;10:00:00;Executed;5;SAP SE;Security;Sell;DE0007164600;1;100;100;0,99;-5,25;EUR
                         """);
 
-        var config = new CSVConfig();
-        try (var reader = new InputStreamReader(CSVImporter.class.getResourceAsStream("csv-config.json"),
-                        StandardCharsets.UTF_8))
-        {
-            var templates = (JSONArray) JSONValue.parseWithException(reader);
-            for (var entry : templates)
-            {
-                var template = (JSONObject) entry;
-                if ("Scalable Capital".equals(template.get("label")))
-                    config.fromJSON(template);
-            }
-        }
-
         var importer = new CSVImporter(new Client(), file);
-        config.writeTo(importer);
+        loadTemplate().writeTo(importer);
         importer.processFile(false);
 
         var errors = new ArrayList<Exception>();
@@ -77,6 +66,49 @@ public class ScalableCapitalCSVImportTest
         assertThat(dividend.getGrossValue().getAmount(), is(8_00L));
         assertThat(dividend.getUnitSum(Unit.Type.FEE).getAmount(), is(25L));
         assertThat(dividend.getUnitSum(Unit.Type.TAX).getAmount(), is(2_00L));
+    }
+
+    @Test
+    public void testZeroAndNegativeProceeds() throws Exception
+    {
+        var file = folder.newFile("proceeds.csv");
+        Files.writeString(file.toPath(), """
+                        date;time;status;reference;description;assetType;type;isin;shares;price;amount;fee;tax;currency
+                        2026-01-02;10:00:00;Executed;1;SAP SE;Security;Sell;DE0007164600;1;1;1;1;0;EUR
+                        2026-01-03;10:00:00;Executed;2;SAP SE;Security;Sell;DE0007164600;1;1;1;2;0;EUR
+                        2026-01-04;10:00:00;Executed;3;SAP SE;Cash;Distribution;DE0007164600;;;1;0;2;EUR
+                        """);
+
+        var importer = new CSVImporter(new Client(), file);
+        loadTemplate().writeTo(importer);
+        importer.processFile(false);
+
+        var errors = new ArrayList<Exception>();
+        var transactions = importer.createItems(errors).stream().filter(item -> item.getAmount() != null).toList();
+        assertThat(errors.size(), is(2));
+        assertThat(transactions.size(), is(1));
+        assertTrade((BuySellEntry) transactions.getFirst().getSubject(), PortfolioTransaction.Type.SELL, 0L, 100L, 100L,
+                        0L);
+    }
+
+    private CSVConfig loadTemplate() throws IOException, ParseException
+    {
+        try (var reader = new InputStreamReader(CSVImporter.class.getResourceAsStream("csv-config.json"),
+                        StandardCharsets.UTF_8))
+        {
+            var templates = (JSONArray) JSONValue.parseWithException(reader);
+            for (var entry : templates)
+            {
+                var template = (JSONObject) entry;
+                if ("Scalable Capital".equals(template.get("label")))
+                {
+                    var config = new CSVConfig();
+                    config.fromJSON(template);
+                    return config;
+                }
+            }
+        }
+        throw new IllegalStateException("Scalable Capital template is missing");
     }
 
     private void assertTrade(BuySellEntry entry, PortfolioTransaction.Type type, long amount, long gross, long fee,
