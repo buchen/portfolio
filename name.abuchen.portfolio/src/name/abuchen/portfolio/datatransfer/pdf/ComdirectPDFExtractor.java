@@ -1430,7 +1430,10 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                             // Store attribute in item data map
                             item.setData(ATTRIBUTE_GROSS_TAXES_TREATMENT, ctx.get(ATTRIBUTE_GROSS_TAXES_TREATMENT));
 
-                            if (t.getCurrencyCode() != null && t.getAmount() == 0)
+                            // Keep a failure set before, e.g. the one of a
+                            // reversal ("Storno"), so that postProcessing()
+                            // still recognizes it
+                            if (t.getCurrencyCode() != null && t.getAmount() == 0 && ctx.getFailureReason() == null)
                                 ctx.markAsFailure(Messages.MsgErrorTransactionTypeNotSupportedOrRequired);
 
                             return item;
