@@ -905,6 +905,39 @@ public class TradeRepublicCSVExtractorTest
     }
 
     @Test
+    public void testTransactionReport09() throws IOException
+    {
+        var client = new Client();
+        var extractor = new TradeRepublicCSVExtractor(client);
+        var errors = new ArrayList<Exception>();
+        var filename = "TransactionExport09.csv";
+
+        var results = TestExtractorHelper.runExtractor(extractor, client, getClass(), filename, errors);
+
+        assertThat(errors, empty());
+
+        // CARD_ORDERING_FEE with the fee only in the fee column (issue #6459)
+        assertThat(countSecurities(results), is(0L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(1));
+
+        new AssertImportActions().check(results, "EUR");
+
+        // CARD_ORDERING_FEE 2026-12-02: amount=0, fee=-5.00 -> FEES of 5.00,
+        // no transaction of 0.00
+        assertThat(results, hasItem(fee( //
+                        hasDate("2026-12-02T18:10:49.481784"), hasShares(0.00), //
+                        hasSource(filename), //
+                        hasNote("Trade Republic Card"), //
+                        hasAmount("EUR", 5.00), hasGrossValue("EUR", 5.00), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+    }
+
+    @Test
     public void testTransactionReport06WithByteOrderMark() throws IOException
     {
         var client = new Client();
