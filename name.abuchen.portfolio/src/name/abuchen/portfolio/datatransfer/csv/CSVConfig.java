@@ -32,7 +32,7 @@ public class CSVConfig
         String SKIP_LINES = "skipLines";
         String IS_FIRST_LINE_HEADER = "isFirstLineHeader";
         String COLUMNS = "columns";
-        String GROSS_TRADE_AMOUNT = "grossTradeAmount";
+        String GROSS_AMOUNT_BEFORE_COSTS = "grossAmountBeforeCosts";
     }
 
     private static class CSVColumnConfig
@@ -40,7 +40,7 @@ public class CSVConfig
         private String label;
         private String code;
         private String format;
-        private boolean grossTradeAmount;
+        private boolean grossAmountBeforeCosts;
 
         public String getLabel()
         {
@@ -123,7 +123,7 @@ public class CSVConfig
             if (field != null)
             {
                 copy.setCode(field.getCode());
-                copy.grossTradeAmount = column.isGrossTradeAmount();
+                copy.grossAmountBeforeCosts = column.isGrossAmountBeforeCosts();
 
                 FieldFormat format = column.getFormat();
                 if (format != null)
@@ -155,7 +155,7 @@ public class CSVConfig
             if (field.isPresent())
             {
                 copy.setField(field.get());
-                copy.setGrossTradeAmount(column.grossTradeAmount);
+                copy.setGrossAmountBeforeCosts(column.grossAmountBeforeCosts);
 
                 String format = column.getFormat();
                 if (format != null)
@@ -200,8 +200,8 @@ public class CSVConfig
             if (c.getFormat() != null)
                 col.put(Key.FORMAT, c.getFormat());
 
-            if (c.grossTradeAmount)
-                col.put(Key.GROSS_TRADE_AMOUNT, true);
+            if (c.grossAmountBeforeCosts)
+                col.put(Key.GROSS_AMOUNT_BEFORE_COSTS, true);
             return col;
         }).forEach(columnArray::add);
 
@@ -263,7 +263,7 @@ public class CSVConfig
                             MessageFormat.format(Messages.MsgErrorMissingKeyValueInJSON, Key.LABEL)));
             column.setCode((String) col.get(Key.FIELD));
             column.setFormat((String) col.get(Key.FORMAT));
-            column.grossTradeAmount = Boolean.TRUE.equals(col.get(Key.GROSS_TRADE_AMOUNT));
+            column.grossAmountBeforeCosts = Boolean.TRUE.equals(col.get(Key.GROSS_AMOUNT_BEFORE_COSTS));
 
             this.columns.add(column);
         }

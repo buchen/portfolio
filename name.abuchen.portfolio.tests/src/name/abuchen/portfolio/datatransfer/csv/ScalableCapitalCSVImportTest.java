@@ -37,7 +37,7 @@ public class ScalableCapitalCSVImportTest
                         2026-01-02;10:00:00;Executed;1;SAP SE;Security;Buy;DE0007164600;1;100;-100;0,99;;EUR
                         2026-01-03;10:00:00;Executed;2;SAP SE;Security;Sell;DE0007164600;1;120;120;0,99;5,25;EUR
                         2026-01-04;10:00:00;Executed;3;SAP SE;Security;Savings plan;DE0007164600;0,5;100;-50;;;EUR
-                        2026-01-05;10:00:00;Executed;4;SAP SE;Cash;Distribution;DE0007164600;;;8;0;2;EUR
+                        2026-01-05;10:00:00;Executed;4;SAP SE;Cash;Distribution;DE0007164600;;;8;0,25;2;EUR
                         2026-01-06;10:00:00;Executed;5;SAP SE;Security;Sell;DE0007164600;1;100;100;0,99;-5,25;EUR
                         """);
 
@@ -73,8 +73,10 @@ public class ScalableCapitalCSVImportTest
         var dividend = items.stream().map(item -> item.getSubject()).filter(AccountTransaction.class::isInstance)
                         .map(AccountTransaction.class::cast).findFirst().orElseThrow();
         assertThat(dividend.getType(), is(AccountTransaction.Type.DIVIDENDS));
-        assertThat(dividend.getAmount(), is(8_00L));
-        assertThat(dividend.getGrossValue().getAmount(), is(10_00L));
+        assertThat(dividend.getAmount(), is(5_75L));
+        assertThat(dividend.getGrossValue().getAmount(), is(8_00L));
+        assertThat(dividend.getUnitSum(Unit.Type.FEE).getAmount(), is(25L));
+        assertThat(dividend.getUnitSum(Unit.Type.TAX).getAmount(), is(2_00L));
     }
 
     private void assertTrade(BuySellEntry entry, PortfolioTransaction.Type type, long amount, long gross, long fee,

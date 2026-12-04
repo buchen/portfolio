@@ -643,7 +643,7 @@
             "field": "value",
             "format": "0.000,00",
             "label": "amount",
-            "grossTradeAmount": true
+            "grossAmountBeforeCosts": true
         },
         {
             "field": "fees",

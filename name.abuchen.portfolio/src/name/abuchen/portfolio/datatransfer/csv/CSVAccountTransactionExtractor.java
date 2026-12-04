@@ -84,8 +84,8 @@ import name.abuchen.portfolio.money.Money;
         var taxes = getAmount(FieldCode.TAXES, rawValues, field2column);
         var fees = getAmount(FieldCode.FEES, rawValues, field2column);
 
-        var grossTradeAmount = field2column.get(FieldCode.VALUE).isGrossTradeAmount();
-        if (grossTradeAmount && (type == Type.BUY || type == Type.SELL))
+        var grossAmountBeforeCosts = field2column.get(FieldCode.VALUE).isGrossAmountBeforeCosts();
+        if (grossAmountBeforeCosts && (type == Type.BUY || type == Type.SELL || type == Type.DIVIDENDS))
         {
             long costs = (taxes == null ? 0 : taxes) + (fees == null ? 0 : fees);
             long grossCashFlow = type == Type.BUY ? -Math.abs(amount.getAmount()) : Math.abs(amount.getAmount());
@@ -145,11 +145,11 @@ import name.abuchen.portfolio.money.Money;
 
                 if (taxes != null && taxes.longValue() != 0)
                     buySellEntry.getPortfolioTransaction().addUnit(new Unit(Unit.Type.TAX, Money
-                                    .of(amount.getCurrencyCode(), grossTradeAmount ? taxes : Math.abs(taxes))));
+                                    .of(amount.getCurrencyCode(), grossAmountBeforeCosts ? taxes : Math.abs(taxes))));
 
                 if (fees != null && fees.longValue() != 0)
                     buySellEntry.getPortfolioTransaction().addUnit(new Unit(Unit.Type.FEE, Money
-                                    .of(amount.getCurrencyCode(), grossTradeAmount ? fees : Math.abs(fees))));
+                                    .of(amount.getCurrencyCode(), grossAmountBeforeCosts ? fees : Math.abs(fees))));
 
                 if (!grossAmount.isPresent())
                     createGrossValueIfNecessary(rawValues, field2column, buySellEntry.getPortfolioTransaction());
@@ -197,10 +197,12 @@ import name.abuchen.portfolio.money.Money;
                         t.setShares(Math.abs(shares));
 
                     if (taxes != null && taxes.longValue() != 0)
-                        t.addUnit(new Unit(Unit.Type.TAX, Money.of(t.getCurrencyCode(), Math.abs(taxes))));
+                        t.addUnit(new Unit(Unit.Type.TAX, Money.of(t.getCurrencyCode(),
+                                        grossAmountBeforeCosts ? taxes : Math.abs(taxes))));
 
                     if (fees != null && fees.longValue() != 0)
-                        t.addUnit(new Unit(Unit.Type.FEE, Money.of(t.getCurrencyCode(), Math.abs(fees))));
+                        t.addUnit(new Unit(Unit.Type.FEE,
+                                        Money.of(t.getCurrencyCode(), grossAmountBeforeCosts ? fees : Math.abs(fees))));
                 }
 
                 if (type == Type.INTEREST && taxes != null && taxes.longValue() != 0)
