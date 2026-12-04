@@ -918,6 +918,18 @@ public class DashboardView extends AbstractHistoricView
 
         container.layout(true);
 
+        // clearing the results replaces the result cache map
+        if (this.dashboardData.getResultCache() != currentCache)
+        {
+            // The results were discarded while the controls were built (e.g.
+            // the model or the reporting period changed while a browser
+            // control processed events). The cached and pending results may be
+            // outdated and widgets built afterwards were not recalculated.
+            pendingResults = null;
+            updateWidgets();
+            return;
+        }
+
         cachedResults.forEach(
                         (delegate, data) -> delegate.update(DashboardData.EMPTY_RESULT.equals(data) ? null : data));
 
