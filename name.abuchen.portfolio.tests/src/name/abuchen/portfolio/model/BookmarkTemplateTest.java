@@ -122,6 +122,52 @@ public class BookmarkTemplateTest
                         is("http://www.finanztreff.de/kurse_einzelkurs_suche.htn?suchbegriff={isin}"));
     }
 
+    @Test
+    public void testUpgradeLinksCurrentAndFormerDefaultPatterns()
+    {
+        var client = new Client();
+        var settings = client.getSettings();
+        settings.clearBookmarks();
+
+        var oldYahoo = new Bookmark("Yahoo Finance", "http://de.finance.yahoo.com/q?s={tickerSymbol}");
+        var currentOnvista = new Bookmark("onvista.de", "https://www.onvista.de/suche.html?SEARCH_VALUE={isin}");
+        var renamedAriva = new Bookmark("Ariva", "https://www.ariva.de/{isin}");
+        var custom = new Bookmark("my bank", "https://example.com/{isin}");
+        var changedYahoo = new Bookmark("Yahoo", "https://finance.yahoo.com/quote/{tickerSymbol}/news");
+        var removedTemplate = new Bookmark("finanztreff.de",
+                        "http://www.finanztreff.de/kurse_einzelkurs_suche.htn?suchbegriff={isin}");
+        var separator = new Bookmark("-", "");
+
+        settings.getBookmarks().add(oldYahoo);
+        settings.getBookmarks().add(currentOnvista);
+        settings.getBookmarks().add(renamedAriva);
+        settings.getBookmarks().add(custom);
+        settings.getBookmarks().add(changedYahoo);
+        settings.getBookmarks().add(removedTemplate);
+        settings.getBookmarks().add(separator);
+
+        client.setVersion(70);
+        ClientFactory.upgradeModel(client);
+
+        assertThat(client.getVersion(), is(Client.CURRENT_VERSION));
+
+        assertThat(oldYahoo.getTemplateId(), is("yahoo"));
+        assertThat(oldYahoo.getPattern(), is("https://finance.yahoo.com/quote/{tickerSymbol}"));
+        assertThat(oldYahoo.getLabel(), is("finance.yahoo.com"));
+
+        assertThat(currentOnvista.getTemplateId(), is("onvista"));
+        assertThat(renamedAriva.getTemplateId(), is("ariva"));
+
+        assertThat(custom.getTemplateId(), is(nullValue()));
+        assertThat(changedYahoo.getTemplateId(), is(nullValue()));
+        assertThat(changedYahoo.getPattern(), is("https://finance.yahoo.com/quote/{tickerSymbol}/news"));
+        assertThat(removedTemplate.getTemplateId(), is(nullValue()));
+        assertThat(separator.getTemplateId(), is(nullValue()));
+        assertThat(separator.isSeparator(), is(true));
+
+        assertThat(settings.getBookmarks().size(), is(7));
+    }
+
     private static Client clientWithLinkedAndUnlinkedBookmark()
     {
         var client = new Client();

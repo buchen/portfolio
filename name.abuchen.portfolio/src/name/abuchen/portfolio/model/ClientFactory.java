@@ -963,6 +963,8 @@ public class ClientFactory
                 // added exDate date field
             case 69: // NOSONAR
                 // add (optional) weight to client filter
+            case 70: // NOSONAR
+                linkBookmarksToTemplates(client);
 
                 client.setVersion(Client.CURRENT_VERSION);
                 break;
@@ -1815,6 +1817,24 @@ public class ClientFactory
 
         for (var t : client.getTaxonomies())
             t.setSource(null);
+    }
+
+    private static void linkBookmarksToTemplates(Client client)
+    {
+        // bookmarks used to be copies of the templates; link the unchanged
+        // ones (also with patterns of earlier versions) so that they receive
+        // future updates, see #3811
+
+        for (var bookmark : client.getSettings().getBookmarks())
+        {
+            if (bookmark.getTemplateId() != null || bookmark.isSeparator())
+                continue;
+
+            ClientSettings.getBookmarkTemplates().stream() //
+                            .filter(t -> t.matches(bookmark.getPattern())) //
+                            .findFirst() //
+                            .ifPresent(bookmark::linkTemplate);
+        }
     }
 
     private static synchronized XStream xstreamReader()
