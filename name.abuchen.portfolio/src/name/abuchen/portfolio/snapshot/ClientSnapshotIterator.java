@@ -242,11 +242,22 @@ import name.abuchen.portfolio.money.Values;
 
             }
 
-            long marketValue = BigDecimal.valueOf(position.shares) //
-                            .movePointLeft(Values.Share.precision())
-                            .multiply(BigDecimal.valueOf(price.getValue()), Values.MC)
-                            .movePointLeft(Values.Quote.precisionDeltaToMoney()) //
-                            .setScale(0, RoundingMode.HALF_UP).longValue();
+            long marketValue;
+
+            if (EquityValuation.isLeveraged(position.security))
+            {
+                // capital plus leveraged profit or loss instead of market value
+                marketValue = EquityValuation.calculate(position.security, position.transactions, price.getValue(),
+                                converter.with(position.security.getCurrencyCode()));
+            }
+            else
+            {
+                marketValue = BigDecimal.valueOf(position.shares) //
+                                .movePointLeft(Values.Share.precision())
+                                .multiply(BigDecimal.valueOf(price.getValue()), Values.MC)
+                                .movePointLeft(Values.Quote.precisionDeltaToMoney()) //
+                                .setScale(0, RoundingMode.HALF_UP).longValue();
+            }
 
             if (converter.getTermCurrency().equals(position.security.getCurrencyCode()))
             {

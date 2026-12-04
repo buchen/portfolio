@@ -128,6 +128,30 @@ public class ClientSnapshot
         return this.assets;
     }
 
+    /**
+     * Returns the monetary assets used to calculate the performance: positions
+     * in securities with a multiplier other than 1 are valued at the capital
+     * invested plus the leveraged profit or loss (see
+     * {@link SecurityPosition#calculateEquityValue()}). Without such
+     * positions, it returns {@link #getMonetaryAssets()}.
+     */
+    public Money getMonetaryAssetsAtEquity()
+    {
+        PortfolioSnapshot joint = getJointPortfolio();
+
+        if (joint.getPositions().stream().noneMatch(p -> EquityValuation.isLeveraged(p.getSecurity())))
+            return getMonetaryAssets();
+
+        MutableMoney sum = MutableMoney.of(getCurrencyCode());
+
+        for (AccountSnapshot account : accounts)
+            sum.add(account.getFunds());
+
+        sum.add(joint.getEquityValue());
+
+        return sum.toMoney();
+    }
+
     public GroupByTaxonomy groupByTaxonomy(Taxonomy taxonomy)
     {
         return new GroupByTaxonomy(taxonomy, this);

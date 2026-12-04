@@ -6,6 +6,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.number.IsCloseTo.closeTo;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.function.Function;
@@ -134,6 +135,33 @@ public class IssuePerformanceIndicatorsWithPartialAssignmentTest
 
         checkValue(model.getElements().stream().map(Element.class::cast).filter(Element::isSecurity).findFirst()
                         .orElseThrow(IllegalArgumentException::new), 262.26, 355.26, 262.26, 0.0576);
+    }
+
+    @Test
+    public void testNotionalExposureKeepsMarketValue()
+    {
+        Taxonomy taxonomy = CLIENT.getTaxonomy("21baca92-db77-41f2-96d4-64e31ff4b4f5"); //$NON-NLS-1$
+        Security security = CLIENT.getSecurities().get(0);
+        security.setMultiplier(BigDecimal.valueOf(2));
+
+        try
+        {
+            StatementOfAssetsViewer.Model model = new StatementOfAssetsViewer.Model(new PreferenceStore(), CLIENT,
+                            ClientFilter.NO_FILTER, SNAPSHOT.getCurrencyConverter(), SNAPSHOT.getTime(), taxonomy);
+
+            Element root = model.getElements().stream().filter(Element::isGroupByTaxonomy).findFirst()
+                            .orElseThrow(IllegalArgumentException::new);
+            Element position = model.getElements().stream().filter(Element::isSecurity).findFirst()
+                            .orElseThrow(IllegalArgumentException::new);
+
+            assertThat(root.getValuation(), is(SNAPSHOT.getMonetaryAssets()));
+            assertThat(position.getNotionalValuation(), is(position.getValuation().multiply(2)));
+            assertThat(root.getNotionalValuation(), is(root.getValuation().add(position.getValuation())));
+        }
+        finally
+        {
+            security.setMultiplier(null);
+        }
     }
 
     private void checkValue(Element element, double profitLoss, double delta, double capital_gains,

@@ -135,6 +135,9 @@ public class GroupByTaxonomyTest
         Money categories = grouping.getCategories().map(AssetCategory::getValuation)
                         .collect(MoneyCollectors.sum(CurrencyUnit.EUR));
         assertThat(categories, is(grouping.getValuation()));
+
+        assertThat(grouping.getValuation(), is(Money.of(CurrencyUnit.EUR, 150_00)));
+        assertThat(grouping.getNotionalValuation(), is(Money.of(CurrencyUnit.EUR, 300_00)));
     }
 
     @Test

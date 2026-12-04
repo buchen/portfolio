@@ -20,14 +20,14 @@ import name.abuchen.portfolio.money.Values;
     public void visit(CurrencyConverter converter, CalculationLineItem.ValuationAtStart t)
     {
         dates.add(t.getDateTime().toLocalDate());
-        values.add(-t.getValue().with(converter.at(t.getDateTime())).getAmount() / Values.Amount.divider());
+        values.add(-t.getEquityValue().with(converter.at(t.getDateTime())).getAmount() / Values.Amount.divider());
     }
 
     @Override
     public void visit(CurrencyConverter converter, CalculationLineItem.ValuationAtEnd t)
     {
         dates.add(t.getDateTime().toLocalDate());
-        values.add(t.getValue().with(converter.at(t.getDateTime())).getAmount() / Values.Amount.divider());
+        values.add(t.getEquityValue().with(converter.at(t.getDateTime())).getAmount() / Values.Amount.divider());
     }
 
     @Override

@@ -271,6 +271,7 @@ public class Messages extends NLS
     public static String ColumnNetValue;
     public static String ColumnNextDate;
     public static String ColumnNote;
+    public static String ColumnNotionalExposure;
     public static String ColumnNumberOfTransactions;
     public static String ColumnOffsetAccount;
     public static String ColumnOffsetPortfolio;

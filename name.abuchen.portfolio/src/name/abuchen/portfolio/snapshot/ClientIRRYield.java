@@ -14,6 +14,7 @@ import name.abuchen.portfolio.model.Portfolio;
 import name.abuchen.portfolio.model.PortfolioTransaction;
 import name.abuchen.portfolio.model.Transaction;
 import name.abuchen.portfolio.money.CurrencyConverter;
+import name.abuchen.portfolio.money.Money;
 import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.util.Interval;
 
@@ -122,11 +123,12 @@ public class ClientIRRYield
         // add start day only if there is already a valuation (the interval
         // period might start way before the first transaction)
 
-        if (!snapshotStart.getMonetaryAssets().isZero())
+        Money valueAtStart = snapshotStart.getMonetaryAssetsAtEquity();
+        if (!valueAtStart.isZero())
         {
             dates.add(interval.getStart());
             // snapshots are always in target currency, no conversion needed
-            values.add(-snapshotStart.getMonetaryAssets().getAmount() / Values.Amount.divider());
+            values.add(-valueAtStart.getAmount() / Values.Amount.divider());
         }
 
         for (Transaction t : transactions)
@@ -154,10 +156,11 @@ public class ClientIRRYield
             }
         }
 
-        if (!snapshotEnd.getMonetaryAssets().isZero())
+        Money valueAtEnd = snapshotEnd.getMonetaryAssetsAtEquity();
+        if (!valueAtEnd.isZero())
         {
             dates.add(interval.getEnd());
-            values.add(snapshotEnd.getMonetaryAssets().getAmount() / Values.Amount.divider());
+            values.add(valueAtEnd.getAmount() / Values.Amount.divider());
         }
     }
 }
