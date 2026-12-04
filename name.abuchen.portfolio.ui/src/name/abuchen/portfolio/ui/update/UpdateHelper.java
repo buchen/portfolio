@@ -378,7 +378,9 @@ public final class UpdateHelper
         if (operation == null)
             checkForUpdates(monitor);
 
-        checkWritePermissions();
+        File installDir = getInstallDir();
+
+        checkWritePermissions(installDir);
 
         ProvisioningJob job = operation.getProvisioningJob(null);
         IStatus status = job.runModal(monitor);
@@ -387,6 +389,45 @@ public final class UpdateHelper
             throw new OperationCanceledException();
         if (status.getSeverity() != IStatus.OK)
             throw new CoreException(status);
+
+        // a self-update bypasses the installer, which writes the version
+        // Windows shows (#3658)
+        try
+        {
+            WindowsUninstallRegistry.updateInstalledVersion(installedVersion(), installDir);
+        }
+        catch (RuntimeException e)
+        {
+            // the update is installed: still prompt for the restart
+            PortfolioPlugin.log(e);
+        }
+    }
+
+    private String installedVersion()
+    {
+        // selected, not possible updates: those also list older versions
+        Update[] updates = operation.getSelectedUpdates();
+
+        for (Update update : updates)
+        {
+            if (WindowsUninstallRegistry.belongsToApplication(update.replacement.getId()))
+                return update.replacement.getVersion().toString();
+        }
+
+        return null;
+    }
+
+    private File getInstallDir()
+    {
+        Location installLocation = Platform.getInstallLocation();
+        if (installLocation == null)
+            return null;
+
+        URL url = installLocation.getURL();
+        if (url == null)
+            return null;
+
+        return URLUtil.toFile(url);
     }
 
     /**
@@ -394,17 +435,10 @@ public final class UpdateHelper
      * installation. Particularly on Windows, we might have to prompt users to
      * run PP as administrator.
      */
-    private void checkWritePermissions() throws CoreException
+    private void checkWritePermissions(File installDir) throws CoreException
     {
-        Location installLocation = Platform.getInstallLocation();
-        if (installLocation == null)
+        if (installDir == null)
             return;
-
-        URL url = installLocation.getURL();
-        if (url == null)
-            return;
-
-        File installDir = URLUtil.toFile(url);
 
         boolean canWrite = canWrite(installDir);
 
