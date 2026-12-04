@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -15,6 +16,14 @@ public class Bookmark implements Comparable<Bookmark>
 
     private String label;
     private String pattern;
+
+    /**
+     * Id of the {@link BookmarkTemplate} this bookmark is linked to, or null.
+     * While linked, label and pattern are taken from the template so that
+     * changes to the template reach existing files. The stored label and
+     * pattern serve as fallback if the template no longer exists.
+     */
+    private String templateId;
 
     public Bookmark(String pattern)
     {
@@ -27,35 +36,87 @@ public class Bookmark implements Comparable<Bookmark>
         this.pattern = Objects.requireNonNull(pattern);
     }
 
+    /* package */ Bookmark(BookmarkTemplate template)
+    {
+        this(template.getLabel(), template.getPattern());
+        this.templateId = template.getId();
+    }
+
     public void setLabel(String label)
     {
+        unlinkTemplate();
         this.label = label;
     }
 
     public String getLabel()
     {
-        return label;
+        return getTemplate().map(BookmarkTemplate::getLabel).orElse(label);
     }
 
     public void setPattern(String pattern)
     {
+        unlinkTemplate();
         this.pattern = pattern;
     }
 
     public String getPattern()
     {
-        return pattern;
+        return getTemplate().map(BookmarkTemplate::getPattern).orElse(pattern);
+    }
+
+    public String getTemplateId()
+    {
+        return templateId;
+    }
+
+    /* package */ void setTemplateId(String templateId)
+    {
+        this.templateId = templateId;
+    }
+
+    public boolean isLinkedToTemplate()
+    {
+        return getTemplate().isPresent();
+    }
+
+    public Optional<BookmarkTemplate> getTemplate()
+    {
+        return templateId == null ? Optional.empty() : ClientSettings.getBookmarkTemplate(templateId);
+    }
+
+    /**
+     * Links this bookmark to the given template and takes over its label and
+     * pattern as fallback.
+     */
+    public void linkTemplate(BookmarkTemplate template)
+    {
+        this.templateId = template.getId();
+        this.label = template.getLabel();
+        this.pattern = template.getPattern();
+    }
+
+    /**
+     * Turns a linked bookmark into an editable copy of the current template.
+     */
+    public void unlinkTemplate()
+    {
+        if (templateId == null)
+            return;
+
+        this.label = getLabel();
+        this.pattern = getPattern();
+        this.templateId = null;
     }
 
     public boolean isSeparator()
     {
-        return "-".equals(label); //$NON-NLS-1$
+        return "-".equals(getLabel()); //$NON-NLS-1$
     }
 
     @Override
     public int hashCode()
     {
-        return Objects.hash(label, pattern);
+        return Objects.hash(label, pattern, templateId);
     }
 
     @Override
@@ -73,13 +134,16 @@ public class Bookmark implements Comparable<Bookmark>
         if (!Objects.equals(label, other.label))
             return false;
 
+        if (!Objects.equals(templateId, other.templateId))
+            return false;
+
         return Objects.equals(pattern, other.pattern);
     }
 
     @Override
     public int compareTo(Bookmark other)
     {
-        return label.compareTo(other.label);
+        return getLabel().compareTo(other.getLabel());
     }
 
     public String constructURL(Client client, Security security)
@@ -99,14 +163,16 @@ public class Bookmark implements Comparable<Bookmark>
                             types.put(attrib.getColumnLabel(), attrib.getConverter().toString(value));
                         });
 
+        var urlPattern = getPattern();
+
         StringBuilder answer = new StringBuilder();
         int position = 0;
 
-        Matcher matcher = REPLACEMENT_PATTERN.matcher(pattern);
+        Matcher matcher = REPLACEMENT_PATTERN.matcher(urlPattern);
 
         while (matcher.find())
         {
-            answer.append(pattern.substring(position, matcher.start()));
+            answer.append(urlPattern.substring(position, matcher.start()));
             position = matcher.end();
 
             for (String key : matcher.group(1).split(",")) //$NON-NLS-1$
@@ -120,7 +186,7 @@ public class Bookmark implements Comparable<Bookmark>
             }
         }
 
-        answer.append(pattern.substring(position));
+        answer.append(urlPattern.substring(position));
 
         return answer.toString();
     }

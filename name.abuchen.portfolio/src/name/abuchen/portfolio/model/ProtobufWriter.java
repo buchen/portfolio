@@ -620,7 +620,10 @@ import name.abuchen.portfolio.money.Money;
 
         for (PBookmark newBookmark : newSettings.getBookmarksList())
         {
-            settings.getBookmarks().add(new Bookmark(newBookmark.getLabel(), newBookmark.getPattern()));
+            var bookmark = new Bookmark(newBookmark.getLabel(), newBookmark.getPattern());
+            if (newBookmark.hasTemplateId())
+                bookmark.setTemplateId(newBookmark.getTemplateId());
+            settings.getBookmarks().add(bookmark);
         }
 
         // remove all auto-created attributes
@@ -1279,6 +1282,8 @@ import name.abuchen.portfolio.money.Money;
             PBookmark.Builder newBookmark = PBookmark.newBuilder();
             newBookmark.setLabel(b.getLabel());
             newBookmark.setPattern(b.getPattern());
+            if (b.getTemplateId() != null)
+                newBookmark.setTemplateId(b.getTemplateId());
             newSettings.addBookmarks(newBookmark);
         });
 
