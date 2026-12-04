@@ -76,6 +76,7 @@ import name.abuchen.portfolio.ui.util.ConfirmActionWithSelection;
 import name.abuchen.portfolio.ui.util.ValueColorScheme;
 import name.abuchen.portfolio.ui.util.ContextMenu;
 import name.abuchen.portfolio.ui.util.LogoManager;
+import name.abuchen.portfolio.ui.util.LogoMenu;
 import name.abuchen.portfolio.ui.util.SimpleAction;
 import name.abuchen.portfolio.ui.util.viewers.BooleanEditingSupport;
 import name.abuchen.portfolio.ui.util.viewers.Column;
@@ -857,13 +858,7 @@ public final class SecuritiesTable implements ModificationListener
             Security security = (Security) selection.getFirstElement();
             manager.add(new Separator());
 
-            if (LogoManager.instance().hasCustomLogo(security, getClient().getSettings()))
-            {
-                manager.add(new SimpleAction(Messages.LabelRemoveLogo, a -> {
-                    LogoManager.instance().clearCustomLogo(security, getClient().getSettings());
-                    markDirty();
-                }));
-            }
+            manager.add(new LogoMenu(security, getClient().getSettings(), this::markDirty));
         }
 
         manager.add(new Separator());
