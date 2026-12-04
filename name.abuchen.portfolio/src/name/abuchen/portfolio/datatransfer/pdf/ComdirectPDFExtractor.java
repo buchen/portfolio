@@ -2125,7 +2125,19 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                         .toList();
 
         var purchaseSaleListTaxPairs = matchTransactionPair(purchaseSaleTransactionList, taxesTreatmentList);
-        var dividendTaxPairs = matchTransactionPair(dividendTransactionList, taxesTreatmentList);
+
+        // A taxes treatment belongs to one transaction only: one already
+        // paired with a purchase or sale (e.g. a redemption) is not offered
+        // to an interest credit or dividend of the same day and security
+        var pairedTaxesTreatments = purchaseSaleListTaxPairs.stream() //
+                        .map(TransactionTaxesPair::tax) //
+                        .filter(Objects::nonNull) //
+                        .toList();
+        var dividendTaxesTreatmentList = taxesTreatmentList.stream() //
+                        .filter(i -> !pairedTaxesTreatments.contains(i)) //
+                        .toList();
+
+        var dividendTaxPairs = matchTransactionPair(dividendTransactionList, dividendTaxesTreatmentList);
 
         applyMissingCurrencyConversionBetweenTaxesAndPurchaseSale(purchaseSaleListTaxPairs);
 
