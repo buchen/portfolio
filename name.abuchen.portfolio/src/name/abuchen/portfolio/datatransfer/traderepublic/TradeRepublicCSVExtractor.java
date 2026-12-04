@@ -208,7 +208,17 @@ public class TradeRepublicCSVExtractor implements Extractor
 
             var corporateAction = candidates.remove(0);
             if (getField(credit, "shares").isEmpty())
-                sharesByRecord.put(credit.getRecordNumber(), parseShares(corporateAction));
+            {
+                try
+                {
+                    sharesByRecord.put(credit.getRecordNumber(), parseShares(corporateAction));
+                }
+                catch (NumberFormatException e)
+                {
+                    // the CORPORATE_ACTION row reports the error when it is
+                    // processed, the credit as a maturity without shares
+                }
+            }
         }
 
         return sharesByRecord;
@@ -557,6 +567,15 @@ public class TradeRepublicCSVExtractor implements Extractor
         }
 
         var shares = sharesOfCorporateAction != null ? sharesOfCorporateAction : parseShares(csvRecord);
+        if (shares == 0)
+        {
+            // a sale without shares would book the cash but keep the holding
+            var item = createFailureItem(csvRecord, securityCache, source);
+            item.setFailureMessage(Messages.MsgErrorTransactionTypeNotSupportedOrRequired);
+            items.add(item);
+            return;
+        }
+
         processTradingBuySell(csvRecord, PortfolioTransaction.Type.SELL, shares, securityCache, source, items);
     }
 
