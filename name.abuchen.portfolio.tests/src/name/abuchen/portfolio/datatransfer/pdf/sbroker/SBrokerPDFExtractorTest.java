@@ -703,6 +703,74 @@ public class SBrokerPDFExtractorTest
     }
 
     @Test
+    public void testWertpapierKauf18()
+    {
+        var extractor = new SBrokerPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Kauf18.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(1L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("SE0000667891"), hasWkn(null), hasTicker(null), //
+                        hasName("Sandvik AB Namn-Aktier o.N."), //
+                        hasCurrencyCode("EUR"))));
+
+        // check buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2014-01-20T09:38"), hasShares(400.00), //
+                        hasSource("Kauf18.txt"), //
+                        hasNote("Abrechnungs-Nr. 21404248"), //
+                        hasAmount("EUR", 4238.53), hasGrossValue("EUR", 4220.00), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 16.45 + 2.08))));
+    }
+
+    @Test
+    public void testWertpapierKauf19()
+    {
+        var extractor = new SBrokerPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Kauf19.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(1L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("DE000ENAG999"), hasWkn(null), hasTicker(null), //
+                        hasName("E.ON AG Namens-Aktien o.N."), //
+                        hasCurrencyCode("EUR"))));
+
+        // check buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2011-03-07T12:10"), hasShares(170.00), //
+                        hasSource("Kauf19.txt"), //
+                        hasNote("Abrechnungs-Nr. 56742941"), //
+                        hasAmount("EUR", 3959.51), hasGrossValue("EUR", 3943.15), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 15.76 + 0.60))));
+    }
+
+    @Test
     public void testWertpapierVerkauf01()
     {
         var extractor = new SBrokerPDFExtractor(new Client());
@@ -885,6 +953,40 @@ public class SBrokerPDFExtractorTest
                         hasNote("Auftragsnummer 188320/63.00 | Limit 24,27 EUR"), //
                         hasAmount("EUR", 24060.40), hasGrossValue("EUR", 24270.00), //
                         hasTaxes("EUR", 192.09 + 10.56), hasFees("EUR", 6.95))));
+    }
+
+    @Test
+    public void testWertpapierVerkauf06()
+    {
+        var extractor = new SBrokerPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Verkauf06.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(1L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("DE000UNSE0T2"), hasWkn(null), hasTicker(null), //
+                        hasName("Uniper SE Inhaber-Teilrechte"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check buy sell transaction
+        assertThat(results, hasItem(sale( //
+                        hasDate("2016-09-12T15:42"), hasShares(0.70), //
+                        hasSource("Verkauf06.txt"), //
+                        hasNote(null), //
+                        hasAmount("EUR", 7.39), hasGrossValue("EUR", 7.39), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
     }
 
     @Test

@@ -22,7 +22,7 @@
 		<maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
 		<sonar-maven-plugin.version>5.8.0.7211</sonar-maven-plugin.version>
 		<fix-info-plist-maven-plugin.version>1.8</fix-info-plist-maven-plugin.version>
-		<exec-maven-plugin.version>3.6.4</exec-maven-plugin.version>
+		<exec-maven-plugin.version>3.8.0</exec-maven-plugin.version>
 		<jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
 		<protoc-jar-maven-plugin.version>3.11.4</protoc-jar-maven-plugin.version>
 		<jarsigner.skip>true</jarsigner.skip>
@@ -585,7 +585,7 @@
 						<dependency>
 							<groupId>com.puppycrawl.tools</groupId>
 							<artifactId>checkstyle</artifactId>
-							<version>14.4.0</version>
+							<version>14.5.0</version>
 						</dependency>
 					</dependencies>
 					<executions>

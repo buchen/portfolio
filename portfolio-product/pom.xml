@@ -119,7 +119,7 @@
 			<plugin>
 				<groupId>org.codehaus.mojo</groupId>
 				<artifactId>exec-maven-plugin</artifactId>
-				<version>3.6.4</version>
+				<version>3.8.0</version>
 				<executions>
 					<execution>
 						<id>sign-win-executables</id>
@@ -377,7 +377,7 @@
 					<plugin>
 						<groupId>org.codehaus.mojo</groupId>
 						<artifactId>exec-maven-plugin</artifactId>
-						<version>3.6.4</version>
+						<version>3.8.0</version>
 						<executions>
 							<execution>
 								<id>check-p2-inf-files</id>
@@ -597,7 +597,7 @@
 					<plugin>
 						<groupId>org.codehaus.mojo</groupId>
 						<artifactId>build-helper-maven-plugin</artifactId>
-						<version>3.8.0</version>
+						<version>3.9.0</version>
 						<executions>
 							<execution>
 								<id>attach-dmg</id>

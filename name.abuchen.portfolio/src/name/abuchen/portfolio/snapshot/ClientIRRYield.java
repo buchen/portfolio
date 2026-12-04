@@ -90,9 +90,11 @@ public class ClientIRRYield
                                 {
                                     case DEPOSIT:
                                     case REMOVAL:
+                                        transactions.add(t);
+                                        break;
                                     case TRANSFER_IN:
                                     case TRANSFER_OUT:
-                                        transactions.add(t);
+                                        // internal; FX difference is gain/loss
                                         break;
                                     case BUY:
                                     case SELL:

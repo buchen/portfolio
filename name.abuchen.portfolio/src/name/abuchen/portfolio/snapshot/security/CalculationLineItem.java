@@ -57,7 +57,10 @@ public interface CalculationLineItem
         @Override
         public long getOrderingHint()
         {
-            return txPair.getTransaction().getUpdatedAt().getEpochSecond();
+            // an unset updatedAt sorts like the empty timestamp the binary
+            // format stores for it, before same-day transactions that have one
+            var updatedAt = txPair.getTransaction().getUpdatedAt();
+            return updatedAt != null ? updatedAt.getEpochSecond() : 0;
         }
 
         @Override

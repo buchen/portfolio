@@ -21,6 +21,14 @@ Eclipse is the preferred IDE for launching the RCP app and JUnit Plug-in Tests.
 
 Follow the existing Eclipse formatter and organize imports automatically. Use Java 21 features conservatively; prefer `var` for obvious local types. Keep package names lowercase and mirror the existing bundle structure. Name tests `*Test.java`; PDF importer pairs should follow `BankNamePDFExtractor.java` and `BankNamePDFExtractorTest.java`. Do not mass-reformat unrelated files. For PDF extractor sources, preserve manual alignment and use `@formatter:off` only where necessary.
 
+## Comments
+
+Comment the *why* the code cannot say: a workaround, a side effect, an ordering constraint, a surprise from SWT, Eclipse, or a bank's document format. One line; link the issue for the rest. Names and types carry the *what*. Write Javadoc only for a contract the signature hides (units, sign, null, threading).
+
+Comments describe the code as it stands, not the change. The history belongs in the commit message.
+
+Leave existing comments alone unless your change makes them wrong. In reviews, flag comments that restate the code or narrate the change.
+
 ## Externalized Strings
 
 - Externalize user-visible text to `Messages` and translate it into every `messages_xx.properties`, in any bundle. That means labels, columns, menus, dialogs, tooltips, and error messages that reach a dialog or the error log view. This also holds inside a class annotated `@SuppressWarnings("nls")`, where the compiler does not flag it.
