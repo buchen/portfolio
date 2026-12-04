@@ -1,14 +1,17 @@
 package name.abuchen.portfolio.datatransfer.csv;
 
+import static name.abuchen.portfolio.datatransfer.csv.CSVExtractorTestUtil.buildField2Column;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.collection.IsEmptyCollection.empty;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.List;
 
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
@@ -23,6 +26,7 @@ import name.abuchen.portfolio.model.BuySellEntry;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.PortfolioTransaction;
 import name.abuchen.portfolio.model.Transaction.Unit;
+import name.abuchen.portfolio.money.Money;
 
 @SuppressWarnings("nls")
 public class ScalableCapitalCSVImportTest
@@ -90,6 +94,38 @@ public class ScalableCapitalCSVImportTest
         assertThat(transactions.size(), is(1));
         assertTrade((BuySellEntry) transactions.getFirst().getSubject(), PortfolioTransaction.Type.SELL, 0L, 100L, 100L,
                         0L);
+    }
+
+    @Test
+    public void testGrossValueWithoutExchangeRate()
+    {
+        var extractor = new CSVAccountTransactionExtractor(new Client());
+        var columns = buildField2Column(extractor,
+                        "date,type,isin,shares,value,fees,taxes,currency,gross,currencyGross".split(","));
+        columns.get(FieldCode.VALUE).setGrossAmountBeforeCosts(true);
+        var rows = List.of(
+                        "2026-01-02,BUY,DE0007164600,1,-100,1,0,EUR,125,USD".split(","),
+                        "2026-01-03,DIVIDENDS,DE0007164600,,100,1,2,EUR,125,USD".split(","));
+
+        var errors = new ArrayList<Exception>();
+        var transactions = extractor.extract(1, rows, columns, errors).stream()
+                        .filter(item -> item.getAmount() != null).toList();
+        assertThat(errors, empty());
+        assertThat(transactions.size(), is(2));
+
+        var buy = (BuySellEntry) transactions.get(0).getSubject();
+        var dividend = (AccountTransaction) transactions.get(1).getSubject();
+        assertThat(buy.getAccountTransaction().getAmount(), is(101_00L));
+        assertThat(dividend.getAmount(), is(97_00L));
+
+        var buyGross = buy.getPortfolioTransaction().getUnit(Unit.Type.GROSS_VALUE).orElseThrow();
+        var dividendGross = dividend.getUnit(Unit.Type.GROSS_VALUE).orElseThrow();
+        for (var gross : List.of(buyGross, dividendGross))
+        {
+            assertThat(gross.getAmount(), is(Money.of("EUR", 100_00L)));
+            assertThat(gross.getForex(), is(Money.of("USD", 125_00L)));
+            assertThat(gross.getExchangeRate(), is(new BigDecimal("0.8")));
+        }
     }
 
     private CSVConfig loadTemplate() throws IOException, ParseException

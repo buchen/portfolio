@@ -85,9 +85,10 @@ import name.abuchen.portfolio.money.Values;
         var taxes = getAmount(FieldCode.TAXES, rawValues, field2column);
         var fees = getAmount(FieldCode.FEES, rawValues, field2column);
 
-        var grossAmountBeforeCosts = field2column.get(FieldCode.VALUE).isGrossAmountBeforeCosts();
+        var grossAmountBeforeCosts = (type == Type.BUY || type == Type.SELL || type == Type.DIVIDENDS)
+                        && field2column.get(FieldCode.VALUE).isGrossAmountBeforeCosts();
         var amountBeforeCosts = amount.getAmount();
-        if (grossAmountBeforeCosts && (type == Type.BUY || type == Type.SELL || type == Type.DIVIDENDS))
+        if (grossAmountBeforeCosts)
         {
             long costs = (taxes == null ? 0 : taxes) + (fees == null ? 0 : fees);
             amount = Money.of(amount.getCurrencyCode(), amountBeforeCosts - costs);
@@ -96,7 +97,10 @@ import name.abuchen.portfolio.money.Values;
                                 0);
         }
 
-        Optional<Unit> grossAmount = extractGrossAmount(rawValues, field2column, amount);
+        var amountForGrossValue = grossAmountBeforeCosts
+                        ? Money.of(amount.getCurrencyCode(), Math.abs(amountBeforeCosts))
+                        : amount;
+        Optional<Unit> grossAmount = extractGrossAmount(rawValues, field2column, amountForGrossValue);
 
         var account = getAccount(getClient(), rawValues, field2column);
         var account2nd = getAccount(getClient(), rawValues, field2column, true);
