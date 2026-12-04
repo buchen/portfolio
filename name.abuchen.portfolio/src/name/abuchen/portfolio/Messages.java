@@ -11,6 +11,7 @@ public class Messages extends NLS
     public static String AttributesAUMColumn;
     public static String AttributesAUMName;
     public static String AttributesLogoColumn;
+    public static String AttributesLogoDarkColumn;
     public static String AttributesLogoName;
     public static String AttributesManagementFeeColumn;
     public static String AttributesManagementFeeName;
