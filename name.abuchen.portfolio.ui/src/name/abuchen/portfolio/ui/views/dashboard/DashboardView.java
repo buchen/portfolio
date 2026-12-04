@@ -249,31 +249,33 @@ public class DashboardView extends AbstractHistoricView
     }
 
     /**
+     * Tasks to calculate together with the result cache the results belong to.
+     */
+    private record TaskBatch(Map<WidgetDelegate<Object>, Supplier<Object>> tasks, Map<Widget, Object> cache)
+    {
+    }
+
+    /**
      * Runnable that calls supplier functions of widgets to calculate the widget
      * data and then updates the widgets in the main thread.
      */
     private final class CalculateWidgetDataRunnable implements Runnable
     {
-        private final Map<Widget, Object> cache;
-
-        private CalculateWidgetDataRunnable(Map<Widget, Object> cache)
-        {
-            this.cache = cache;
-        }
-
         @Override
         public void run()
         {
-            List<Map<WidgetDelegate<Object>, Supplier<Object>>> queueTasks = new ArrayList<>();
+            List<TaskBatch> batches = new ArrayList<>();
 
-            workQueue.drainTo(queueTasks);
-            if (queueTasks.isEmpty())
+            workQueue.drainTo(batches);
+            if (batches.isEmpty())
                 return;
 
-            Map<WidgetDelegate<Object>, Supplier<Object>> tasks = queueTasks.get(queueTasks.size() - 1);
+            // only calculate the latest batch and write the results into its
+            // cache (which is replaced when the results are discarded)
+            TaskBatch batch = batches.get(batches.size() - 1);
 
             Map<WidgetDelegate<Object>, Object> data = new HashMap<>();
-            for (Map.Entry<WidgetDelegate<Object>, Supplier<Object>> task : tasks.entrySet())
+            for (Map.Entry<WidgetDelegate<Object>, Supplier<Object>> task : batch.tasks().entrySet())
             {
                 try
                 {
@@ -289,10 +291,10 @@ public class DashboardView extends AbstractHistoricView
             if (Thread.currentThread().isInterrupted())
                 return;
 
-            sync.asyncExec(() -> applyResults(data));
+            sync.asyncExec(() -> applyResults(data, batch.cache()));
         }
 
-        private void applyResults(Map<WidgetDelegate<Object>, Object> data)
+        private void applyResults(Map<WidgetDelegate<Object>, Object> data, Map<Widget, Object> cache)
         {
             if (isBuildingWidgets)
             {
@@ -302,7 +304,7 @@ public class DashboardView extends AbstractHistoricView
                 pendingResults = () -> {
                     if (previous != null)
                         previous.run();
-                    applyResults(data);
+                    applyResults(data, cache);
                 };
                 return;
             }
@@ -352,7 +354,7 @@ public class DashboardView extends AbstractHistoricView
     private DashboardData dashboardData;
 
     private ExecutorService executor;
-    private BlockingQueue<Map<WidgetDelegate<Object>, Supplier<Object>>> workQueue;
+    private BlockingQueue<TaskBatch> workQueue;
 
     /**
      * True while the widget controls of a dashboard are built. Results
@@ -872,8 +874,8 @@ public class DashboardView extends AbstractHistoricView
         // c) one job can drain the queue and skip calculations that would
         // immediately be out dated.
 
-        workQueue.add(tasks);
-        executor.submit(new CalculateWidgetDataRunnable(cache));
+        workQueue.add(new TaskBatch(tasks, cache));
+        executor.submit(new CalculateWidgetDataRunnable());
     }
 
     private void selectDashboard(Dashboard board)
