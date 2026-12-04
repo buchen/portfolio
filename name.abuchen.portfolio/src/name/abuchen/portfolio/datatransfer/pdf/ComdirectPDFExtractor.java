@@ -2037,6 +2037,10 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                             var type = ((AccountTransaction) i.getSubject()).getType(); //
                             return type == AccountTransaction.Type.TAXES || type == AccountTransaction.Type.TAX_REFUND; //
                         }) //
+                        // A reversal ("Storno") must not take the place of the
+                        // taxes treatment of the same day and security
+                        .filter(i -> !Messages.MsgErrorTransactionOrderCancellationUnsupported
+                                        .equals(i.getFailureMessage())) //
                         .toList();
 
         // Filter transactions by buySell transactions
