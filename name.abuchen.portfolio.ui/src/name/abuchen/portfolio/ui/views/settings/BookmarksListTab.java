@@ -13,11 +13,17 @@ import org.eclipse.jface.action.Separator;
 import org.eclipse.jface.action.ToolBarManager;
 import org.eclipse.jface.layout.TableColumnLayout;
 import org.eclipse.jface.preference.IPreferenceStore;
+import org.eclipse.jface.resource.FontDescriptor;
+import org.eclipse.jface.resource.JFaceResources;
+import org.eclipse.jface.resource.LocalResourceManager;
 import org.eclipse.jface.viewers.ArrayContentProvider;
 import org.eclipse.jface.viewers.ColumnLabelProvider;
+import org.eclipse.jface.viewers.ColumnViewerToolTipSupport;
 import org.eclipse.jface.viewers.IStructuredSelection;
 import org.eclipse.jface.viewers.TableViewer;
+import org.eclipse.jface.window.ToolTip;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.graphics.Font;
 import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.widgets.Composite;
 
@@ -49,6 +55,7 @@ public class BookmarksListTab implements AbstractTabbedView.Tab, ModificationLis
     private static final String DEFAULT_URL = "http://example.net/{tickerSymbol}?isin={isin}&wkn={wkn}&name={name}"; //$NON-NLS-1$
 
     private TableViewer bookmarks;
+    private Font italicFont;
 
     @Inject
     private Client client;
@@ -105,6 +112,10 @@ public class BookmarksListTab implements AbstractTabbedView.Tab, ModificationLis
         container.setLayout(layout);
 
         bookmarks = new TableViewer(container, SWT.FULL_SELECTION | SWT.MULTI);
+        ColumnViewerToolTipSupport.enableFor(bookmarks, ToolTip.NO_RECREATE);
+
+        var resources = new LocalResourceManager(JFaceResources.getResources(), bookmarks.getTable());
+        italicFont = resources.create(FontDescriptor.createFrom(bookmarks.getTable().getFont()).setStyle(SWT.ITALIC));
 
         ColumnEditingSupport.prepare(view.getEditorActivationState(), bookmarks);
         CopyPasteSupport.enableFor(bookmarks);
@@ -128,6 +139,18 @@ public class BookmarksListTab implements AbstractTabbedView.Tab, ModificationLis
                 return Images.BOOKMARK.image();
             }
 
+            @Override
+            public Font getFont(Object element)
+            {
+                return ((Bookmark) element).isLinkedToTemplate() ? italicFont : null;
+            }
+
+            @Override
+            public String getToolTipText(Object element)
+            {
+                return ((Bookmark) element).isLinkedToTemplate() ? Messages.BookmarksListView_TooltipLinkedToTemplate
+                                : null;
+            }
         });
 
         new StringEditingSupport(Bookmark.class, "label").addListener(this).attachTo(column); //$NON-NLS-1$
@@ -141,6 +164,19 @@ public class BookmarksListTab implements AbstractTabbedView.Tab, ModificationLis
             public String getText(Object element)
             {
                 return ((Bookmark) element).getPattern();
+            }
+
+            @Override
+            public Font getFont(Object element)
+            {
+                return ((Bookmark) element).isLinkedToTemplate() ? italicFont : null;
+            }
+
+            @Override
+            public String getToolTipText(Object element)
+            {
+                return ((Bookmark) element).isLinkedToTemplate() ? Messages.BookmarksListView_TooltipLinkedToTemplate
+                                : null;
             }
         });
 

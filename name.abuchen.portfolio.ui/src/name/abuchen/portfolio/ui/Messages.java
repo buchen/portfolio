@@ -53,6 +53,7 @@ public class Messages extends NLS
     public static String BookmarksListView_NewBookmark;
     public static String BookmarksListView_replacements;
     public static String BookmarksListView_title;
+    public static String BookmarksListView_TooltipLinkedToTemplate;
     public static String BookmarksListView_url;
     public static String BtnLabelApply;
     public static String BtnLabelApplyAndClose;
