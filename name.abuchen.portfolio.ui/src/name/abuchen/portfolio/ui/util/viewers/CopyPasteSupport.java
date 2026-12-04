@@ -52,6 +52,32 @@ public class CopyPasteSupport
         }));
     }
 
+    /**
+     * Enables copy &amp; paste for a table that shows the fixed (not
+     * scrolling) columns of another table. Both tables show the same elements
+     * in the same order. Copying rows copies the rows of {@code rowViewer};
+     * copying a cell copies the cell of {@code viewer}.
+     */
+    public static void enableFor(TableViewer viewer, TableViewer rowViewer)
+    {
+        Table table = viewer.getTable();
+        Table rowTable = rowViewer.getTable();
+
+        table.addKeyListener(KeyListener.keyPressedAdapter(e -> {
+            if (e.stateMask == SWT.MOD1 && e.keyCode == 'c' && rowTable.getSelectionCount() > 0)
+            {
+                copyRowsToClipboard(rowViewer, rowTable);
+            }
+        }));
+
+        table.addMouseListener(MouseListener.mouseDoubleClickAdapter(e -> {
+            if (e.stateMask == SWT.MOD3)
+            {
+                copyCellToClipboard(viewer, e);
+            }
+        }));
+    }
+
     private static void copyRowsToClipboard(TableViewer viewer, Table table)
     {
         int columnCount = table.getColumnCount();

@@ -41,8 +41,8 @@ public class PaymentsPerMonthMatrixTab extends PaymentsMatrixTab
     @Override
     protected void updateColumnOrder()
     {
-        // Keep first and last column in same position
-        setColumnOrder(1, 1);
+        // Keep first column in same position
+        setColumnOrder(1, 0);
     }
 
     @Override
@@ -67,10 +67,6 @@ public class PaymentsPerMonthMatrixTab extends PaymentsMatrixTab
         }
 
         createSumColumn(records, layout, showOnlyFirstYear);
-
-        // add security name at the end of the matrix table again because the
-        // first column is most likely not visible anymore
-        createVehicleColumn(records, layout, false);
     }
 
     private void createMonthColumn(TableViewer records, TableColumnLayout layout, LocalDate start, int index)
