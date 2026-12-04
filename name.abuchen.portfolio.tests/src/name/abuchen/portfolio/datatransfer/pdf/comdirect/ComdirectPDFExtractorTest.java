@@ -8286,6 +8286,112 @@ public class ComdirectPDFExtractorTest
     }
 
     @Test
+    public void testZinsen01()
+    {
+        var extractor = new ComdirectPDFExtractor(new Client());
+
+        var errors = new ArrayList<Exception>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Zinsen01.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("XS0222524372"), hasWkn("A0E6FU"), hasTicker(null), //
+                        hasName("variabel S ü d z u c k e r I n t l F i n a n c e B . V . E O - F L R B o n d s 2 0 0 5 ( 1 5 / U n d . )"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check dividends transaction
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2023-03-31"), hasShares(50.00), //
+                        hasSource("Zinsen01.txt"), //
+                        hasNote("Ref.-Nr.: 0AIfR0JZErY303An"), //
+                        hasAmount("EUR", 67.01), hasGrossValue("EUR", 67.01), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+    }
+
+    @Test
+    public void testZinsen01MitSteuerbehandlungVonZinsen01()
+    {
+        var extractor = new ComdirectPDFExtractor(new Client());
+
+        var errors = new ArrayList<Exception>();
+
+        var results = extractor.extract(
+                        PDFInputFile.loadTestCase(getClass(), "Zinsen01.txt", "SteuerbehandlungVonZinsen01.txt"),
+                        errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("XS0222524372"), hasWkn("A0E6FU"), hasTicker(null), //
+                        hasName("variabel S ü d z u c k e r I n t l F i n a n c e B . V . E O - F L R B o n d s 2 0 0 5 ( 1 5 / U n d . )"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check dividends transaction
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2023-03-31"), hasShares(50.00), //
+                        hasSource("Zinsen01.txt; SteuerbehandlungVonZinsen01.txt"), //
+                        hasNote("Ref.-Nr.: 0AIfR0JZErY303An"), //
+                        hasAmount("EUR", 49.34), hasGrossValue("EUR", 67.01), //
+                        hasTaxes("EUR", 17.67), hasFees("EUR", 0.00))));
+    }
+
+    @Test
+    public void testZinsen01MitSteuerbehandlungVonZinsen01_SourceFilesReversed()
+    {
+        var extractor = new ComdirectPDFExtractor(new Client());
+
+        var errors = new ArrayList<Exception>();
+
+        var results = extractor.extract(
+                        PDFInputFile.loadTestCase(getClass(), "SteuerbehandlungVonZinsen01.txt", "Zinsen01.txt"),
+                        errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("XS0222524372"), hasWkn("A0E6FU"), hasTicker(null), //
+                        hasName("SUEDZUCKER INTL05/UND.FLR"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check dividends transaction
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2023-03-31"), hasShares(50.00), //
+                        hasSource("Zinsen01.txt; SteuerbehandlungVonZinsen01.txt"), //
+                        hasNote("Ref.-Nr.: 0AIfR0JZErY303An"), //
+                        hasAmount("EUR", 49.34), hasGrossValue("EUR", 67.01), //
+                        hasTaxes("EUR", 17.67), hasFees("EUR", 0.00))));
+    }
+
+    @Test
     public void testVorabpauschaleSteuerbehandlung01()
     {
         var extractor = new ComdirectPDFExtractor(new Client());
