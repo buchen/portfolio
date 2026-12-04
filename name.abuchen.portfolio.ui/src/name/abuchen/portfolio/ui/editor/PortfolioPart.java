@@ -2,7 +2,10 @@ package name.abuchen.portfolio.ui.editor;
 
 import java.io.File;
 import java.io.IOException;
+import java.lang.ref.SoftReference;
 import java.text.MessageFormat;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -75,6 +78,16 @@ public class PortfolioPart implements ClientInputListener
     private AbstractFinanceView view;
 
     private Control focus;
+
+    /**
+     * Counts all changes of the client, including changes that do not trigger
+     * a recalculation (see {@link ClientInput#touch()}), and all events that
+     * require a recalculation. Views use it to check whether data they cached
+     * while they were not shown is still valid.
+     */
+    private long modificationCount;
+
+    private final Map<Class<?>, SoftReference<Object>> cachedViewData = new HashMap<>();
 
     @Inject
     MPart part;
@@ -379,12 +392,17 @@ public class PortfolioPart implements ClientInputListener
     @Override
     public void onDirty(boolean isDirty)
     {
+        if (isDirty)
+            modificationCount++;
+
         dirty.setDirty(isDirty);
     }
 
     @Override
     public void onRecalculationNeeded()
     {
+        modificationCount++;
+
         if (view != null && view.getControl() != null && !view.getControl().isDisposed())
             view.onRecalculationNeeded();
     }
@@ -499,6 +517,38 @@ public class PortfolioPart implements ClientInputListener
         }
 
         return selectedPeriod;
+    }
+
+    /**
+     * Returns a counter that changes whenever the client changes or a
+     * recalculation is needed.
+     */
+    public long getModificationCount()
+    {
+        return modificationCount;
+    }
+
+    /**
+     * Keeps data of a view while the view is not shown. The data is only
+     * softly referenced and can be discarded by the garbage collector at any
+     * time.
+     */
+    public void setCachedViewData(Class<? extends AbstractFinanceView> view, Object data)
+    {
+        if (data == null)
+            cachedViewData.remove(view);
+        else
+            cachedViewData.put(view, new SoftReference<>(data));
+    }
+
+    /**
+     * Returns the data kept for the given view or null if there is none (or it
+     * has been discarded).
+     */
+    public Object getCachedViewData(Class<? extends AbstractFinanceView> view)
+    {
+        SoftReference<Object> reference = cachedViewData.get(view);
+        return reference != null ? reference.get() : null;
     }
 
     public void setSelectedPeriod(ReportingPeriod selectedPeriod)
