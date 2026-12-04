@@ -7,7 +7,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -27,8 +29,10 @@ import name.abuchen.portfolio.model.Dashboard.Widget;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.model.SecurityEvent;
 import name.abuchen.portfolio.model.SecurityEvent.DividendEvent;
+import name.abuchen.portfolio.money.Money;
 import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.snapshot.ClientSnapshot;
+import name.abuchen.portfolio.snapshot.FutureDividendsCollector;
 import name.abuchen.portfolio.ui.Messages;
 import name.abuchen.portfolio.ui.UIConstants;
 import name.abuchen.portfolio.ui.util.FormDataFactory;
@@ -44,12 +48,19 @@ public class DividendListWidget extends AbstractSecurityListWidget<DividendListW
         private final LocalDate date;
         private final Set<DateType> types = EnumSet.noneOf(DateType.class);
         private final DividendEvent dividendEvent;
+        private final Money expectedPayment;
 
         public DividendItem(Security security, LocalDate date, DividendEvent dividendEvent)
+        {
+            this(security, date, dividendEvent, null);
+        }
+
+        public DividendItem(Security security, LocalDate date, DividendEvent dividendEvent, Money expectedPayment)
         {
             super(security);
             this.date = date;
             this.dividendEvent = dividendEvent;
+            this.expectedPayment = expectedPayment;
         }
 
         LocalDate getDate()
@@ -60,6 +71,15 @@ public class DividendListWidget extends AbstractSecurityListWidget<DividendListW
         DividendEvent getDividendEvent()
         {
             return dividendEvent;
+        }
+
+        /**
+         * Returns the expected payment for the holdings (summed over all
+         * portfolios), or null if the widget shows the amount per share.
+         */
+        Money getExpectedPayment()
+        {
+            return expectedPayment;
         }
 
         boolean hasNewDate()
@@ -105,6 +125,34 @@ public class DividendListWidget extends AbstractSecurityListWidget<DividendListW
         public DateTypeConfig(WidgetDelegate<?> delegate)
         {
             super(delegate, Messages.LabelEarningsDividendDateType, DateType.class, Dashboard.Config.DATE_TYPE_FILTER,
+                            Policy.EXACTLY_ONE);
+        }
+    }
+
+    public enum AmountType
+    {
+        PER_SHARE(Messages.LabelDividendPerShare), //
+        EXPECTED_PAYMENT(Messages.LabelExpectedDividendPayment);
+
+        private String label;
+
+        private AmountType(String label)
+        {
+            this.label = label;
+        }
+
+        @Override
+        public String toString()
+        {
+            return label;
+        }
+    }
+
+    static class AmountTypeConfig extends EnumBasedConfig<AmountType>
+    {
+        public AmountTypeConfig(WidgetDelegate<?> delegate)
+        {
+            super(delegate, Messages.ColumnAmount, AmountType.class, Dashboard.Config.DIVIDEND_AMOUNT_TYPE,
                             Policy.EXACTLY_ONE);
         }
     }
@@ -196,6 +244,7 @@ public class DividendListWidget extends AbstractSecurityListWidget<DividendListW
         super(widget, data);
 
         addConfig(new DateTypeConfig(this));
+        addConfig(new AmountTypeConfig(this));
         addConfig(new SecuritySelectionConfig(this));
         addConfig(new ClientFilterConfig(this));
         addConfig(new ShowEventsStartingConfig(this));
@@ -213,11 +262,17 @@ public class DividendListWidget extends AbstractSecurityListWidget<DividendListW
         var dateType = get(DateTypeConfig.class).getValue();
         var fromDate = get(ShowEventsStartingConfig.class).getValue().getDate(now);
 
-        var securities = getSecurities(now);
-
         List<DividendItem> items = new ArrayList<>();
-        for (var secur : securities)
-            handleSecurity(secur, items, dateType, fromDate);
+
+        if (get(AmountTypeConfig.class).getValue() == AmountType.EXPECTED_PAYMENT)
+        {
+            collectExpectedPayments(items, dateType, fromDate, now);
+        }
+        else
+        {
+            for (var secur : getSecurities(now))
+                handleSecurity(secur, items, dateType, fromDate);
+        }
 
         groupListEntries(items);
 
@@ -244,38 +299,72 @@ public class DividendListWidget extends AbstractSecurityListWidget<DividendListW
         for (SecurityEvent event : security.getEvents())
         {
             if (event instanceof DividendEvent dividendEvent)
-            {
-                var exItem = createItem(security, dividendEvent, dateType, DateType.EX_DIVIDEND_DATE, fromDate);
-                if (exItem != null)
-                    items.add(exItem);
+                handleEvent(security, dividendEvent, null, items, dateType, fromDate);
+        }
+    }
 
-                var payItem = createItem(security, dividendEvent, dateType, DateType.PAYMENT_DATE, fromDate);
-                if (payItem != null)
-                {
-                    if (exItem != null && exItem.getDate().equals(payItem.getDate()))
-                    {
-                        exItem.getTypes().add(DateType.PAYMENT_DATE);
-                    }
-                    else
-                    {
-                        items.add(payItem);
-                    }
-                }
+    /**
+     * Lists the dividend payments expected for the holdings, i.e. those not
+     * booked yet. The amount is summed over all portfolios. The security
+     * filter does not apply: the holdings at the ex-date decide. The bookings
+     * are matched against the whole client, the client filter only limits
+     * the portfolios shown.
+     */
+    private void collectExpectedPayments(List<DividendItem> items, DateType dateType, LocalDate fromDate,
+                    LocalDate now)
+    {
+        var filteredClient = get(ClientFilterConfig.class).getSelectedFilter().filter(getClient());
+
+        // look back as far as the list starts so that payments not booked yet
+        // are included
+        var lookBackDays = (int) Math.max(0, ChronoUnit.DAYS.between(fromDate, now));
+
+        record Key(Security security, DividendEvent event)
+        {
+        }
+
+        Map<Key, Money> payments = new LinkedHashMap<>();
+        for (var expected : new FutureDividendsCollector(getClient(), lookBackDays).collect(now, filteredClient))
+            payments.merge(new Key(expected.security(), expected.event()), expected.amount(), Money::add);
+
+        payments.forEach((key, amount) -> handleEvent(key.security(), key.event(), amount, items, dateType,
+                        fromDate));
+    }
+
+    private void handleEvent(Security security, DividendEvent dividendEvent, Money expectedPayment,
+                    List<DividendItem> items, DateType dateType, LocalDate fromDate)
+    {
+        var exItem = createItem(security, dividendEvent, expectedPayment, dateType, DateType.EX_DIVIDEND_DATE,
+                        fromDate);
+        if (exItem != null)
+            items.add(exItem);
+
+        var payItem = createItem(security, dividendEvent, expectedPayment, dateType, DateType.PAYMENT_DATE,
+                        fromDate);
+        if (payItem != null)
+        {
+            if (exItem != null && exItem.getDate().equals(payItem.getDate()))
+            {
+                exItem.getTypes().add(DateType.PAYMENT_DATE);
+            }
+            else
+            {
+                items.add(payItem);
             }
         }
     }
 
-    private DividendItem createItem(Security security, DividendEvent dividendEvent, DateType configuredType,
-                    DateType typeToAdd, LocalDate startRange)
+    private DividendItem createItem(Security security, DividendEvent dividendEvent, Money expectedPayment,
+                    DateType configuredType, DateType typeToAdd, LocalDate startRange)
     {
         if (configuredType != typeToAdd && configuredType != DateType.ALL_DATES)
             return null;
 
         var eventDate = typeToAdd.getDate(dividendEvent);
-        if (eventDate.isBefore(startRange))
+        if (eventDate == null || eventDate.isBefore(startRange))
             return null;
 
-        var item = new DividendItem(security, eventDate, dividendEvent);
+        var item = new DividendItem(security, eventDate, dividendEvent, expectedPayment);
         item.getTypes().add(typeToAdd);
         return item;
     }
@@ -343,7 +432,10 @@ public class DividendListWidget extends AbstractSecurityListWidget<DividendListW
         var image = LogoManager.instance().getDefaultColumnImage(security, getClient().getSettings());
         var logo = createLabel(composite, image);
         var name = createLabel(composite, security.getName());
-        var amount = createLabel(composite, buildAmountLabel(item), SWT.RIGHT);
+        // a right-aligned label wraps on Windows if the text is measured a
+        // little narrower than drawn - the label hugs its text at the right
+        // edge anyway
+        var amount = createLabel(composite, buildAmountLabel(item));
 
         addListener(mouseUpAdapter, composite, name, amount);
 
@@ -361,7 +453,9 @@ public class DividendListWidget extends AbstractSecurityListWidget<DividendListW
         if (item.types.contains(DateType.PAYMENT_DATE))
             label.append(INDICATOR_PAY_DATE);
         label.append(" "); //$NON-NLS-1$
-        label.append(Values.Money.formatAlwaysVisible(item.dividendEvent.getAmount(), getClient().getBaseCurrency()));
+        var amount = item.getExpectedPayment() != null ? item.getExpectedPayment() : item.dividendEvent.getAmount();
+        if (amount != null)
+            label.append(Values.Money.formatAlwaysVisible(amount, getClient().getBaseCurrency()));
         return label.toString();
     }
 

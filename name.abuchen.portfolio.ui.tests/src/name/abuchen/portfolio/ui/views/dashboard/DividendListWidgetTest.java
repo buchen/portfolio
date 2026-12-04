@@ -18,14 +18,22 @@ import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
+import name.abuchen.portfolio.junit.AccountBuilder;
 import name.abuchen.portfolio.junit.PortfolioBuilder;
+import name.abuchen.portfolio.model.Account;
+import name.abuchen.portfolio.model.AccountTransaction;
+import name.abuchen.portfolio.model.BuySellEntry;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.Dashboard;
 import name.abuchen.portfolio.model.Dashboard.Widget;
+import name.abuchen.portfolio.model.Portfolio;
+import name.abuchen.portfolio.model.PortfolioTransaction;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.model.SecurityEvent;
 import name.abuchen.portfolio.model.SecurityEvent.DividendEvent;
 import name.abuchen.portfolio.money.Money;
+import name.abuchen.portfolio.money.Values;
+import name.abuchen.portfolio.ui.views.dashboard.DividendListWidget.AmountType;
 import name.abuchen.portfolio.ui.views.dashboard.DividendListWidget.DateType;
 import name.abuchen.portfolio.ui.views.dashboard.DividendListWidget.DividendItem;
 import name.abuchen.portfolio.ui.views.dashboard.DividendListWidget.ShowEventsStarting;
@@ -285,6 +293,154 @@ public class DividendListWidgetTest
                         + "2024-07-14 Security 1 EUR 0,22 [" + DateType.EX_DIVIDEND_DATE.name() + "]\n" //
                         + "2024-08-11 Security 1 EUR 0,22 [" + DateType.PAYMENT_DATE.name() + "]",
                         getListAsString(items));
+    }
+
+    @Test
+    public void testAmountType()
+    {
+        assertEquals("PER_SHARE,EXPECTED_PAYMENT", //
+                        Arrays.stream(AmountType.values()).map(AmountType::name).collect(Collectors.joining(",")));
+
+        // the amount per share stays the default
+        var widget = new DividendListWidget(new Widget(), new DashboardData(testClient));
+        assertThat(widget.get(DividendListWidget.AmountTypeConfig.class).getValue(), is(AmountType.PER_SHARE));
+    }
+
+    /**
+     * A security held in two portfolios (10 + 5 shares) with two dividend
+     * events of EUR 0.50 and EUR 0.20 per share.
+     */
+    private static class ExpectedPaymentsSetup
+    {
+        final Client client = new Client();
+        final Security security = new Security("Security", "EUR");
+        final Account accountA;
+        final Account accountB;
+        final Portfolio portfolioA;
+        final Portfolio portfolioB;
+
+        ExpectedPaymentsSetup()
+        {
+            client.addSecurity(security);
+            security.addEvent(new DividendEvent( //
+                            LocalDate.of(2024, 4, 9), LocalDate.of(2024, 4, 12), Money.of("EUR", 50), "source"));
+            security.addEvent(new DividendEvent( //
+                            LocalDate.of(2024, 7, 14), LocalDate.of(2024, 8, 11), Money.of("EUR", 20), "source"));
+
+            accountA = new AccountBuilder().addTo(client);
+            accountB = new AccountBuilder().addTo(client);
+            portfolioA = new PortfolioBuilder(accountA)
+                            .buy(security, "2024-01-01", Values.Share.factorize(10), 1000).addTo(client);
+            portfolioB = new PortfolioBuilder(accountB)
+                            .buy(security, "2024-01-01", Values.Share.factorize(5), 500).addTo(client);
+        }
+
+        void sellAll(Portfolio portfolio, Account account, String date, double shares)
+        {
+            var sale = new BuySellEntry(portfolio, account);
+            sale.setType(PortfolioTransaction.Type.SELL);
+            sale.setDate(LocalDate.parse(date).atStartOfDay());
+            sale.setSecurity(security);
+            sale.setShares(Values.Share.factorize(shares));
+            sale.setCurrencyCode("EUR");
+            sale.setAmount(100);
+            sale.insert();
+        }
+
+        List<DividendItem> collect(LocalDate now, ShowEventsStarting start)
+        {
+            var widget = new Widget();
+            widget.getConfiguration().put(Dashboard.Config.DIVIDEND_AMOUNT_TYPE.name(),
+                            AmountType.EXPECTED_PAYMENT.name());
+            widget.getConfiguration().put(Dashboard.Config.DATE_TYPE_FILTER.name(), DateType.ALL_DATES.name());
+            widget.getConfiguration().put(Dashboard.Config.START_YEAR.name(), start.name());
+            // must not apply to expected payments
+            widget.getConfiguration().put(Dashboard.Config.SECURITY_FILTER.name(),
+                            DividendListWidget.SecurityFilter.OWNED.name());
+
+            return new DividendListWidget(widget, new DashboardData(client)).getUpdateTask(now);
+        }
+    }
+
+    @Test
+    public void testExpectedPaymentsAreSummedOverPortfolios()
+    {
+        var setup = new ExpectedPaymentsSetup();
+
+        var items = setup.collect(LocalDate.of(2024, 4, 8), ShowEventsStarting.TODAY);
+
+        assertEquals("2024-04-09 Security EUR 7,50 [" + DateType.EX_DIVIDEND_DATE.name() + "]\n" //
+                        + "2024-04-12 Security EUR 7,50 [" + DateType.PAYMENT_DATE.name() + "]\n" //
+                        + "2024-07-14 Security EUR 3,00 [" + DateType.EX_DIVIDEND_DATE.name() + "]\n" //
+                        + "2024-08-11 Security EUR 3,00 [" + DateType.PAYMENT_DATE.name() + "]",
+                        getExpectedPaymentsAsString(items));
+    }
+
+    @Test
+    public void testBookedDividendIsNotExpected()
+    {
+        var setup = new ExpectedPaymentsSetup();
+
+        // the dividend of the first portfolio is booked
+        var t = new AccountTransaction(LocalDate.of(2024, 4, 12).atStartOfDay(), "EUR", 500, setup.security,
+                        AccountTransaction.Type.DIVIDENDS);
+        t.setExDate(LocalDate.of(2024, 4, 9).atStartOfDay());
+        t.setShares(Values.Share.factorize(10));
+        setup.accountA.addTransaction(t);
+
+        var items = setup.collect(LocalDate.of(2024, 4, 8), ShowEventsStarting.TODAY);
+
+        assertEquals("2024-04-09 Security EUR 2,50 [" + DateType.EX_DIVIDEND_DATE.name() + "]\n" //
+                        + "2024-04-12 Security EUR 2,50 [" + DateType.PAYMENT_DATE.name() + "]\n" //
+                        + "2024-07-14 Security EUR 3,00 [" + DateType.EX_DIVIDEND_DATE.name() + "]\n" //
+                        + "2024-08-11 Security EUR 3,00 [" + DateType.PAYMENT_DATE.name() + "]",
+                        getExpectedPaymentsAsString(items));
+    }
+
+    /**
+     * Shares sold after the ex-date still receive the dividend, although the
+     * security is no longer held - the security filter "held" does not apply.
+     */
+    @Test
+    public void testSaleAfterExDateKeepsExpectedPayment()
+    {
+        var setup = new ExpectedPaymentsSetup();
+        setup.sellAll(setup.portfolioA, setup.accountA, "2024-04-10", 10);
+        setup.sellAll(setup.portfolioB, setup.accountB, "2024-04-10", 5);
+
+        var items = setup.collect(LocalDate.of(2024, 4, 10), ShowEventsStarting.TODAY);
+
+        assertEquals("2024-04-12 Security EUR 7,50 [" + DateType.PAYMENT_DATE.name() + "]",
+                        getExpectedPaymentsAsString(items));
+    }
+
+    @Test
+    public void testStartOfListDeterminesLookBack()
+    {
+        var setup = new ExpectedPaymentsSetup();
+        var now = LocalDate.of(2024, 4, 15);
+
+        // payment on April 12 not booked: only visible if the list starts
+        // before that date
+        assertEquals("2024-07-14 Security EUR 3,00 [" + DateType.EX_DIVIDEND_DATE.name() + "]\n" //
+                        + "2024-08-11 Security EUR 3,00 [" + DateType.PAYMENT_DATE.name() + "]",
+                        getExpectedPaymentsAsString(setup.collect(now, ShowEventsStarting.TODAY)));
+
+        assertEquals("2024-04-09 Security EUR 7,50 [" + DateType.EX_DIVIDEND_DATE.name() + "]\n" //
+                        + "2024-04-12 Security EUR 7,50 [" + DateType.PAYMENT_DATE.name() + "]\n" //
+                        + "2024-07-14 Security EUR 3,00 [" + DateType.EX_DIVIDEND_DATE.name() + "]\n" //
+                        + "2024-08-11 Security EUR 3,00 [" + DateType.PAYMENT_DATE.name() + "]",
+                        getExpectedPaymentsAsString(setup.collect(now, ShowEventsStarting.ONE_WEEK_AGO)));
+    }
+
+    private String getExpectedPaymentsAsString(List<DividendItem> list)
+    {
+        return list.stream() //
+                        .map(entry -> (entry.hasNewDate() ? entry.getDate() + " " : "") //
+                                        + entry.getSecurity().getName() + " " + entry.getExpectedPayment() + " "
+                                        + entry.getTypes().stream().map(Enum::name)
+                                                        .collect(Collectors.joining(",", "[", "]")))
+                        .collect(Collectors.joining("\n"));
     }
 
     private String getListAsString(List<DividendItem> list)

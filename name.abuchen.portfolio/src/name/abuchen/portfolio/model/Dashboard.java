@@ -18,7 +18,9 @@ public final class Dashboard
         COUNT,
         /** collapsed state (true/false) of widgets */
         COLLAPSED,
-        FLAG_COLORED_VALUE;
+        FLAG_COLORED_VALUE,
+        /** amount shown in the dividend list: per share or expected payment */
+        DIVIDEND_AMOUNT_TYPE;
     }
 
     public static final class Column
