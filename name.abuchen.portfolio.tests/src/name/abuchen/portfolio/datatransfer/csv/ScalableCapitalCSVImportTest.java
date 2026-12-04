@@ -1,0 +1,91 @@
+package name.abuchen.portfolio.datatransfer.csv;
+
+import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.collection.IsEmptyCollection.empty;
+
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+
+import org.json.simple.JSONArray;
+import org.json.simple.JSONObject;
+import org.json.simple.JSONValue;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import name.abuchen.portfolio.model.AccountTransaction;
+import name.abuchen.portfolio.model.BuySellEntry;
+import name.abuchen.portfolio.model.Client;
+import name.abuchen.portfolio.model.PortfolioTransaction;
+import name.abuchen.portfolio.model.Transaction.Unit;
+
+@SuppressWarnings("nls")
+public class ScalableCapitalCSVImportTest
+{
+    @Rule
+    public TemporaryFolder folder = new TemporaryFolder();
+
+    @Test
+    public void testImportWithBuiltInTemplate() throws Exception
+    {
+        var file = folder.newFile("transactions.csv");
+        Files.writeString(file.toPath(), """
+                        date;time;status;reference;description;assetType;type;isin;shares;price;amount;fee;tax;currency
+                        2026-01-02;10:00:00;Executed;1;SAP SE;Security;Buy;DE0007164600;1;100;-100;0,99;;EUR
+                        2026-01-03;10:00:00;Executed;2;SAP SE;Security;Sell;DE0007164600;1;120;120;0,99;5,25;EUR
+                        2026-01-04;10:00:00;Executed;3;SAP SE;Security;Savings plan;DE0007164600;0,5;100;-50;;;EUR
+                        2026-01-05;10:00:00;Executed;4;SAP SE;Cash;Distribution;DE0007164600;;;8;0;2;EUR
+                        2026-01-06;10:00:00;Executed;5;SAP SE;Security;Sell;DE0007164600;1;100;100;0,99;-5,25;EUR
+                        """);
+
+        var config = new CSVConfig();
+        try (var reader = new InputStreamReader(CSVImporter.class.getResourceAsStream("csv-config.json"),
+                        StandardCharsets.UTF_8))
+        {
+            var templates = (JSONArray) JSONValue.parseWithException(reader);
+            for (var entry : templates)
+            {
+                var template = (JSONObject) entry;
+                if ("Scalable Capital".equals(template.get("label")))
+                    config.fromJSON(template);
+            }
+        }
+
+        var importer = new CSVImporter(new Client(), file);
+        config.writeTo(importer);
+        importer.processFile(false);
+
+        var errors = new ArrayList<Exception>();
+        var items = importer.createItems(errors);
+        assertThat(errors, empty());
+
+        var trades = items.stream().map(item -> item.getSubject()).filter(BuySellEntry.class::isInstance)
+                        .map(BuySellEntry.class::cast).toList();
+        assertThat(trades.size(), is(4));
+        assertTrade(trades.get(0), PortfolioTransaction.Type.BUY, 100_99L, 100_00L, 99L, 0L);
+        assertTrade(trades.get(1), PortfolioTransaction.Type.SELL, 113_76L, 120_00L, 99L, 5_25L);
+        assertTrade(trades.get(2), PortfolioTransaction.Type.BUY, 50_00L, 50_00L, 0L, 0L);
+        assertTrade(trades.get(3), PortfolioTransaction.Type.SELL, 104_26L, 100_00L, 99L, -5_25L);
+
+        var dividend = items.stream().map(item -> item.getSubject()).filter(AccountTransaction.class::isInstance)
+                        .map(AccountTransaction.class::cast).findFirst().orElseThrow();
+        assertThat(dividend.getType(), is(AccountTransaction.Type.DIVIDENDS));
+        assertThat(dividend.getAmount(), is(8_00L));
+        assertThat(dividend.getGrossValue().getAmount(), is(10_00L));
+    }
+
+    private void assertTrade(BuySellEntry entry, PortfolioTransaction.Type type, long amount, long gross, long fee,
+                    long tax)
+    {
+        var trade = entry.getPortfolioTransaction();
+        assertThat(trade.getType(), is(type));
+        assertThat(entry.getAccountTransaction().getAmount(), is(amount));
+        assertThat(trade.getAmount(), is(amount));
+        assertThat(trade.getGrossValue().getAmount(), is(gross));
+        assertThat(trade.getUnitSum(Unit.Type.FEE).getAmount(), is(fee));
+        assertThat(trade.getUnitSum(Unit.Type.TAX).getAmount(), is(tax));
+    }
+}

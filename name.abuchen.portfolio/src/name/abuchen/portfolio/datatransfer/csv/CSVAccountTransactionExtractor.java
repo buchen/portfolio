@@ -84,6 +84,14 @@ import name.abuchen.portfolio.money.Money;
         var taxes = getAmount(FieldCode.TAXES, rawValues, field2column);
         var fees = getAmount(FieldCode.FEES, rawValues, field2column);
 
+        var grossTradeAmount = field2column.get(FieldCode.VALUE).isGrossTradeAmount();
+        if (grossTradeAmount && (type == Type.BUY || type == Type.SELL))
+        {
+            long costs = (taxes == null ? 0 : taxes) + (fees == null ? 0 : fees);
+            long grossCashFlow = type == Type.BUY ? -Math.abs(amount.getAmount()) : Math.abs(amount.getAmount());
+            amount = Money.of(amount.getCurrencyCode(), grossCashFlow - costs);
+        }
+
         Optional<Unit> grossAmount = extractGrossAmount(rawValues, field2column, amount);
 
         var account = getAccount(getClient(), rawValues, field2column);
@@ -137,11 +145,11 @@ import name.abuchen.portfolio.money.Money;
 
                 if (taxes != null && taxes.longValue() != 0)
                     buySellEntry.getPortfolioTransaction().addUnit(new Unit(Unit.Type.TAX, Money
-                                    .of(buySellEntry.getPortfolioTransaction().getCurrencyCode(), Math.abs(taxes))));
+                                    .of(amount.getCurrencyCode(), grossTradeAmount ? taxes : Math.abs(taxes))));
 
                 if (fees != null && fees.longValue() != 0)
                     buySellEntry.getPortfolioTransaction().addUnit(new Unit(Unit.Type.FEE, Money
-                                    .of(buySellEntry.getPortfolioTransaction().getCurrencyCode(), Math.abs(fees))));
+                                    .of(amount.getCurrencyCode(), grossTradeAmount ? fees : Math.abs(fees))));
 
                 if (!grossAmount.isPresent())
                     createGrossValueIfNecessary(rawValues, field2column, buySellEntry.getPortfolioTransaction());
