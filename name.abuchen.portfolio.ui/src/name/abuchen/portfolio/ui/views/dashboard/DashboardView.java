@@ -324,7 +324,9 @@ public class DashboardView extends AbstractHistoricView
     /* package */ static final String VIEW_KEY = "$view"; //$NON-NLS-1$
 
     /**
-     * Data of the dashboard kept while another view is shown.
+     * Data of the dashboard kept while another view is shown, together with
+     * the modification count and the date at the time the results were
+     * calculated.
      */
     private record CachedDashboardData(DashboardData data, long modificationCount, LocalDate date)
     {
@@ -342,6 +344,14 @@ public class DashboardView extends AbstractHistoricView
 
     private Dashboard dashboard;
     private DashboardData dashboardData;
+
+    /**
+     * Modification count and date at the time the results in
+     * {@link #dashboardData} were calculated. Changes made afterwards (also
+     * while the dashboard is shown) prevent the results from being reused.
+     */
+    private long dataModificationCount;
+    private LocalDate dataDate;
 
     private ExecutorService executor;
     private BlockingQueue<Map<WidgetDelegate<Object>, Supplier<Object>>> workQueue;
@@ -369,6 +379,7 @@ public class DashboardView extends AbstractHistoricView
     public void notifyModelUpdated()
     {
         this.dashboardData.clearCache();
+        rememberDataState();
         updateWidgets();
     }
 
@@ -515,7 +526,7 @@ public class DashboardView extends AbstractHistoricView
             // keep the calculated results for the next time the dashboard is
             // shown (see #createOrReuseDashboardData)
             getPart().setCachedViewData(DashboardView.class,
-                            new CachedDashboardData(dashboardData, getPart().getModificationCount(), LocalDate.now()));
+                            new CachedDashboardData(dashboardData, dataModificationCount, dataDate));
         });
 
         return scrolledComposite;
@@ -524,7 +535,8 @@ public class DashboardView extends AbstractHistoricView
     /**
      * Reuses the dashboard data (including the calculated results) of the last
      * time the dashboard was shown if neither the client changed nor a
-     * recalculation was requested in the meantime. Changes are tracked by
+     * recalculation was requested since the results were calculated. Changes
+     * are tracked by
      * {@link name.abuchen.portfolio.ui.editor.PortfolioPart#getModificationCount()}
      * which also counts changes that do not trigger a recalculation (e.g.
      * attributes or client filters used by widgets).
@@ -534,9 +546,20 @@ public class DashboardView extends AbstractHistoricView
         if (getPart().getCachedViewData(DashboardView.class) instanceof CachedDashboardData cached
                         && cached.modificationCount() == getPart().getModificationCount()
                         && cached.date().equals(LocalDate.now()))
+        {
+            dataModificationCount = cached.modificationCount();
+            dataDate = cached.date();
             return cached.data();
+        }
 
+        rememberDataState();
         return make(DashboardData.class);
+    }
+
+    private void rememberDataState()
+    {
+        dataModificationCount = getPart().getModificationCount();
+        dataDate = LocalDate.now();
     }
 
     public void updateScrolledCompositeMinSize()
