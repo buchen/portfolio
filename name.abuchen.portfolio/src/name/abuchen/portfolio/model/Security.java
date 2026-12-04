@@ -111,6 +111,7 @@ public final class Security implements Attributable, InvestmentVehicle
     public Security()
     {
         this.uuid = UUID.randomUUID().toString();
+        this.updatedAt = Instant.now();
     }
 
     public Security(String name, String currencyCode)
