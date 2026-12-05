@@ -24,6 +24,7 @@ import org.eclipse.swt.widgets.Widget;
 public final class FillerColumn
 {
     private static final String KEY = "$fillerColumn"; //$NON-NLS-1$
+    private static final String MOVE_LISTENER_KEY = "$fillerMoveListener"; //$NON-NLS-1$
 
     // 0 hides the column on GTK, and GTK warns below the header padding
     private static final int MIN_WIDTH = 10;
@@ -68,8 +69,9 @@ public final class FillerColumn
             filler = column.getColumn();
             setup(filler, layout);
             column.setLabelProvider(new EmptyLabelProvider());
-            filler.addListener(SWT.Move, e -> moveToEndLater(table));
         }
+
+        addMoveListener(table.getColumns(), () -> moveToEndLater(table));
 
         moveToEnd(table);
     }
@@ -103,8 +105,9 @@ public final class FillerColumn
             filler = column.getColumn();
             setup(filler, layout);
             column.setLabelProvider(new EmptyLabelProvider());
-            filler.addListener(SWT.Move, e -> moveToEndLater(tree));
         }
+
+        addMoveListener(tree.getColumns(), () -> moveToEndLater(tree));
 
         moveToEnd(tree);
     }
@@ -137,6 +140,20 @@ public final class FillerColumn
                 return column;
         }
         return null;
+    }
+
+    // listening to the filler alone is not enough: GTK does not always send
+    // it a Move event when a column is dropped behind it
+    private static void addMoveListener(Item[] columns, Runnable listener)
+    {
+        for (Item column : columns)
+        {
+            if (column.getData(MOVE_LISTENER_KEY) == null)
+            {
+                column.setData(MOVE_LISTENER_KEY, Boolean.TRUE);
+                column.addListener(SWT.Move, e -> listener.run());
+            }
+        }
     }
 
     private static void moveToEndLater(Table table)
