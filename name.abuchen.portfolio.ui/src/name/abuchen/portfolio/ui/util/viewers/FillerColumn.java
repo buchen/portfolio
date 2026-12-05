@@ -40,6 +40,18 @@ public final class FillerColumn
         return column != null && column.getData(KEY) != null;
     }
 
+    public static int insertionIndex(Table table)
+    {
+        TableColumn filler = find(table.getColumns());
+        return filler != null ? table.indexOf(filler) : table.getColumnCount();
+    }
+
+    public static int insertionIndex(Tree tree)
+    {
+        TreeColumn filler = find(tree.getColumns());
+        return filler != null ? tree.indexOf(filler) : tree.getColumnCount();
+    }
+
     /**
      * Call after columns are added, removed or reordered. Adds no filler to a
      * table without columns.

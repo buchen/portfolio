@@ -274,7 +274,8 @@ public class ShowHideColumnHelper implements IMenuListener, ConfigurationStoreOw
         @Override
         public Item create(Column column, Object option, Integer direction, int width)
         {
-            TableViewerColumn col = new TableViewerColumn(table, column.getStyle());
+            TableViewerColumn col = new TableViewerColumn(table, column.getStyle(),
+                            FillerColumn.insertionIndex(table.getTable()));
 
             // a column configuration can carry an invalid width: a negative
             // value makes JFace assert (see SafeTableColumnLayout) and a width
@@ -468,7 +469,8 @@ public class ShowHideColumnHelper implements IMenuListener, ConfigurationStoreOw
         @Override
         public Item create(Column column, Object option, Integer direction, int width)
         {
-            TreeViewerColumn col = new TreeViewerColumn(tree, column.getStyle());
+            TreeViewerColumn col = new TreeViewerColumn(tree, column.getStyle(),
+                            FillerColumn.insertionIndex(tree.getTree()));
 
             // a column configuration can carry an invalid width: a negative
             // value makes JFace assert (see SafeTreeColumnLayout) and a width
@@ -968,7 +970,7 @@ public class ShowHideColumnHelper implements IMenuListener, ConfigurationStoreOw
             // turn of sorting in case new columns define no viewer comparator
             policy.getViewer().setComparator(null);
 
-            int oldCount = policy.getColumnCount();
+            Item[] oldColumns = policy.getColumns();
 
             configuration.getItems().forEach(item -> {
                 // index
@@ -995,8 +997,8 @@ public class ShowHideColumnHelper implements IMenuListener, ConfigurationStoreOw
                 }
             });
 
-            for (int ii = 0; ii < oldCount; ii++)
-                policy.getColumn(0).dispose();
+            for (Item column : oldColumns)
+                column.dispose();
 
             // the old filler column has been disposed with the old columns
             policy.ensureFillerColumn();
@@ -1018,7 +1020,7 @@ public class ShowHideColumnHelper implements IMenuListener, ConfigurationStoreOw
             // turn of sorting in case new columns define no viewer comparator
             policy.getViewer().setComparator(null);
 
-            int count = policy.getColumnCount();
+            Item[] oldColumns = policy.getColumns();
 
             for (Column column : columns)
             {
@@ -1027,8 +1029,8 @@ public class ShowHideColumnHelper implements IMenuListener, ConfigurationStoreOw
                     policy.create(column, null, column.getDefaultSortDirection(), column.getDefaultWidth());
             }
 
-            for (int ii = 0; ii < count; ii++)
-                policy.getColumn(0).dispose();
+            for (Item column : oldColumns)
+                column.dispose();
 
             policy.ensureFillerColumn();
         }
