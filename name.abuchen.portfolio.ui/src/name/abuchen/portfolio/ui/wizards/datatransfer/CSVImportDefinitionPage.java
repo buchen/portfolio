@@ -233,6 +233,13 @@ public class CSVImportDefinitionPage extends AbstractWizardPage
 
         firstLineIsHeader.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> doProcessFile()));
 
+        // delimiter and encoding do not apply to Excel workbooks
+        if (importer.isExcelFile())
+        {
+            delimiter.getCombo().setEnabled(false);
+            cmbEncoding.setEnabled(false);
+        }
+
         Composite compositeTable = new Composite(container, SWT.NONE);
 
         //
@@ -375,7 +382,12 @@ public class CSVImportDefinitionPage extends AbstractWizardPage
                         importer.getColumns()[columnIndex]);
         dialog.open();
 
-        doUpdateTable();
+        // number and date cells of a workbook are written in the format of
+        // their column: read the workbook again with the new format
+        if (importer.isExcelFile())
+            doProcessFile(false);
+        else
+            doUpdateTable();
     }
 
     private void onConfigurationDropDown(Button button)
