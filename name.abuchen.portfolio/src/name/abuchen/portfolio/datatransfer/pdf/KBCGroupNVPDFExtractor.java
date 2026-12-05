@@ -1,6 +1,7 @@
 package name.abuchen.portfolio.datatransfer.pdf;
 
 import static name.abuchen.portfolio.datatransfer.ExtractorUtils.checkAndSetGrossUnit;
+import static name.abuchen.portfolio.util.TextUtil.concatenate;
 import static name.abuchen.portfolio.util.TextUtil.trim;
 
 import name.abuchen.portfolio.datatransfer.ExtractorUtils;
@@ -17,6 +18,12 @@ import name.abuchen.portfolio.money.Values;
 @SuppressWarnings("nls")
 public class KBCGroupNVPDFExtractor extends AbstractPDFExtractor
 {
+    // @formatter:off
+    // JD.C.19JAN29.US.AM.35
+    // SOXX.P.17SEP27.US.AM.133,33
+    // @formatter:on
+    private static final String OPTION_SYMBOL = "[A-Z0-9]+\\.[CP]\\.[\\d]{2}[A-Z]{3}[\\d]{2}\\.[A-Z]{2}\\.[A-Z]{2}\\.[\\.,\\d]+";
+
     public KBCGroupNVPDFExtractor(Client client)
     {
         super(client);
@@ -133,9 +140,40 @@ public class KBCGroupNVPDFExtractor extends AbstractPDFExtractor
                                                         .assign((t, v) -> {
                                                             v.put("name", trim(v.get("name")) + " " + trim(v.get("name1")));
                                                             t.setSecurity(getOrCreateSecurity(v));
-                                                        }))
+                                                        }),
+                                        // @formatter:off
+                                        // Uw Aankoop Opening Online van 10 JD.C.19JAN29.US.AM.35 aan 3,25 USD 3.250,00 USD
+                                        // Waardecode 6387497000
+                                        //
+                                        // Uw Verkoop Sluiting Online van 4 SOXX.P.17SEP27.US.AM.133,33 aan 27,2 10.880,00 USD
+                                        // USD
+                                        // Waardecode 8359558000
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("name", "currency", "wkn") //
+                                                        .match("^.* van [\\.,\\d]+ (?<name>" + OPTION_SYMBOL + ") aan [\\.,\\d]+( [A-Z]{3})? [\\.,\\d]+ (?<currency>[A-Z]{3})$") //
+                                                        .match("^Waardecode (?<wkn>[\\d]{10})$") //
+                                                        .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))))
 
                         .oneOf( //
+                                        // @formatter:off
+                                        // Uw Aankoop Opening Online van 10 JD.C.19JAN29.US.AM.35 aan 3,25 USD 3.250,00 USD
+                                        // Uw Verkoop Sluiting Online van 4 SOXX.P.17SEP27.US.AM.133,33 aan 27,2 10.880,00 USD
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("contracts", "price", "gross") //
+                                                        .match("^.* van (?<contracts>[\\.,\\d]+) " + OPTION_SYMBOL + " aan (?<price>[\\.,\\d]+)( [A-Z]{3})? (?<gross>[\\.,\\d]+) [A-Z]{3}$") //
+                                                        .assign((t, v) -> {
+                                                            // Options are quoted per underlying share. The number
+                                                            // of underlying shares (contracts x multiplier) is
+                                                            // derived from the gross value and the price, the
+                                                            // number of contracts is kept in the note.
+                                                            var price = asBigDecimal(v.get("price"));
+                                                            var gross = asBigDecimal(v.get("gross"));
+                                                            t.setShares(Values.Share.factorize(gross.divide(price, Values.MC).doubleValue()));
+
+                                                            v.getTransactionContext().putString("contracts", v.get("contracts"));
+                                                        }),
                                         // @formatter:off
                                         // Uw Aankoop Online van 15 PROSUS N.V. (AS) aan 57,2 EUR 858,00 EUR
                                         // Uw Verkoop Online van 1.070 ISHAR.III CORE EUR CORP BD UC ETF-D aan 127.005,21 EUR
@@ -233,6 +271,26 @@ public class KBCGroupNVPDFExtractor extends AbstractPDFExtractor
 
                         .optionalOneOf( //
                                         // @formatter:off
+                                        // Uw Aankoop Opening Online van 10 JD.C.19JAN29.US.AM.35 aan 3,25 USD 3.250,00 USD
+                                        // 1 EUR = 1,094439 USD
+                                        //
+                                        // Uw Aankoop Online van 250 BUILD-A-BEAR WORKSHOP INC (NY) aan 4.664,91 USD
+                                        // 1 EUR = 1,075742 USD
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("fxGross", "currency", "baseCurrency", "exchangeRate", "termCurrency") //
+                                                        .match("^Uw (Aankoop|Verkoop) .* (?<fxGross>[\\.,\\d]+) (?<currency>[A-Z]{3})$") //
+                                                        .match("^[\\.,\\d]+ (?<baseCurrency>[A-Z]{3}) = (?<exchangeRate>[\\.,\\d]+) (?<termCurrency>[A-Z]{3})$") //
+                                                        .assign((t, v) -> {
+                                                            var rate = asExchangeRate(v);
+                                                            type.getCurrentContext().putType(rate);
+
+                                                            var fxGross = Money.of(asCurrencyCode(v.get("currency")), asAmount(v.get("fxGross")));
+                                                            var gross = rate.convert(t.getPortfolioTransaction().getCurrencyCode(), fxGross);
+
+                                                            checkAndSetGrossUnit(gross, fxGross, t, type.getCurrentContext());
+                                                        }),
+                                        // @formatter:off
                                         // Netto debit -10.718,20 USD
                                         // Wisselkoers 1 EUR = 1,065446 USD
                                         // @formatter:on
@@ -272,7 +330,13 @@ public class KBCGroupNVPDFExtractor extends AbstractPDFExtractor
                         // @formatter:on
                         .section("note").optional() //
                         .match("^(?<note>Borderel [\\d]+).*$") //
-                        .assign((t, v) -> t.setNote(trim(v.get("note"))))
+                        .assign((t, v) -> {
+                            t.setNote(trim(v.get("note")));
+
+                            var contracts = v.getTransactionContext().getString("contracts");
+                            if (contracts != null)
+                                t.setNote(concatenate(t.getNote(), contracts + " contracts", " | "));
+                        })
 
                         .conclude(ExtractorUtils.fixGrossValueBuySell())
 
