@@ -400,13 +400,21 @@ public class ExtractedItemsTable
             }));
         }
 
-        // if exactly one security is selected, offer to use an alternative
+        // if exactly one security is selected, offer to use an alternative. If
+        // the security of a transaction matches several existing securities,
+        // offer it for the transaction as well.
 
-        if (selection.size() == 1 && selection.getFirstElement() instanceof ExtractedEntry entry
-                        && entry.getItem() instanceof Extractor.SecurityItem)
+        if (selection.size() == 1 && selection.getFirstElement() instanceof ExtractedEntry entry)
         {
-            manager.add(new Separator());
-            manager.add(new SimpleAction(Messages.LabelUseExistingSecurity, a -> selectExistingSecurity(entry)));
+            var securityEntry = entry.getItem() instanceof Extractor.SecurityItem ? entry
+                            : AmbiguousSecurityCheck.getAmbiguousSecurityDependency(entry);
+
+            if (securityEntry != null)
+            {
+                manager.add(new Separator());
+                manager.add(new SimpleAction(Messages.LabelUseExistingSecurity,
+                                a -> selectExistingSecurity(securityEntry)));
+            }
         }
 
         manager.add(new Separator());
@@ -458,14 +466,26 @@ public class ExtractedItemsTable
 
     private void selectExistingSecurity(ExtractedEntry entry)
     {
-        var labelProvider = LabelProvider.createTextImageProvider(o -> ((Security) o).getName(),
+        var labelProvider = LabelProvider.createTextImageProvider(
+                        o -> AmbiguousSecurityCheck.getLabelWithCurrency((Security) o),
                         o -> LogoManager.instance().getDefaultColumnImage(o, client.getSettings()));
         ListSelectionDialog dialog = new ListSelectionDialog(Display.getDefault().getActiveShell(), labelProvider);
         dialog.setTitle(Messages.LabelSecurities);
         dialog.setMultiSelection(false);
 
-        dialog.setElements(client.getSecurities().stream().filter(s -> s.getCurrencyCode() != null)
-                        .filter(s -> !s.isExchangeRate()).sorted(new Security.ByName()).toList());
+        // if several securities match the document, offer only these. They
+        // are not filtered: the checks report a security without currency.
+        var ambiguity = AmbiguousSecurityCheck.getAmbiguity(entry);
+        if (ambiguity != null)
+        {
+            dialog.setMessage(Messages.MsgSecurityChooseCandidate);
+            dialog.setElements(ambiguity.candidates().stream().sorted(new Security.ByName()).toList());
+        }
+        else
+        {
+            dialog.setElements(client.getSecurities().stream().filter(s -> s.getCurrencyCode() != null)
+                            .filter(s -> !s.isExchangeRate()).sorted(new Security.ByName()).toList());
+        }
 
         if (dialog.open() == Window.OK)
         {
