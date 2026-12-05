@@ -82,7 +82,7 @@ public class NorddeutscheLandesbankPDFExtractorTest
     public void testDividende01WithSecurityInCHF()
     {
         var security = new Security("NOVARTIS AG NAMENS-AKTIEN SF 0,49", "CHF");
-        security.setIsin("US00123Q1040");
+        security.setIsin("CH0012005267");
         security.setWkn("904278");
 
         var client = new Client();
