@@ -1132,6 +1132,7 @@ public class Messages extends NLS
     public static String MsgAccountToMissing;
     public static String MsgAuthenticationExpired;
     public static String MsgCheckMissingTickerSymbol;
+    public static String MsgCheckPriceCurrencyDiffers;
     public static String MsgCheckSecurityAmbiguous;
     public static String MsgCheckSecurityPossiblyExisting;
     public static String MsgConfirmInstall;

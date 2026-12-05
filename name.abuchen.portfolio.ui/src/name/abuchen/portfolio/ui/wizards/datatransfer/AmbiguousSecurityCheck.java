@@ -56,6 +56,25 @@ import name.abuchen.portfolio.ui.Messages;
     }
 
     /**
+     * Prices carry no currency of their own. If the user chose an existing
+     * security with a different currency than the extracted security, the
+     * prices might be in the wrong currency: the user must confirm them.
+     */
+    /* package */ static void checkPriceCurrency(ExtractedEntry entry)
+    {
+        var dependency = entry.getSecurityDependency();
+        var chosen = entry.getSecurityOverride();
+        if (!(entry.getItem() instanceof Extractor.SecurityPriceItem) || dependency == null || chosen == null)
+            return;
+
+        var extractedCurrency = dependency.getItem().getSecurity().getCurrencyCode();
+        var chosenCurrency = chosen.getCurrencyCode();
+        if (extractedCurrency != null && chosenCurrency != null && !extractedCurrency.equals(chosenCurrency))
+            entry.addStatus(new ImportAction.Status(Code.WARNING, MessageFormat
+                            .format(Messages.MsgCheckPriceCurrencyDiffers, extractedCurrency, chosenCurrency)));
+    }
+
+    /**
      * Returns the security entry of a transaction if its security matches
      * several existing securities.
      */

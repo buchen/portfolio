@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -17,6 +18,7 @@ import name.abuchen.portfolio.datatransfer.SecurityCache;
 import name.abuchen.portfolio.model.BuySellEntry;
 import name.abuchen.portfolio.model.PortfolioTransaction;
 import name.abuchen.portfolio.model.Security;
+import name.abuchen.portfolio.model.SecurityPrice;
 import name.abuchen.portfolio.money.CurrencyUnit;
 import name.abuchen.portfolio.money.Values;
 
@@ -145,5 +147,43 @@ public class AmbiguousSecurityCheckTest
         assertThat(AmbiguousSecurityCheck.getLabelWithCurrency(inUSD), containsString("USD"));
         assertThat(message, not(containsString("...")));
         assertThat(message, not(containsString("\u2026")));
+    }
+
+    private static ExtractedEntry priceOf(ExtractedEntry securityEntry)
+    {
+        var price = new ExtractedEntry(new Extractor.SecurityPriceItem(securityEntry.getItem().getSecurity(),
+                        new SecurityPrice(LocalDate.parse("2024-01-02"), Values.Quote.factorize(10))));
+        price.setSecurityDependency(securityEntry);
+        return price;
+    }
+
+    @Test
+    public void testThatPricesForSecurityInOtherCurrencyMustBeConfirmed()
+    {
+        setup(false);
+
+        // the placeholder is in EUR, the user chooses the security in USD
+        var price = priceOf(securityEntry);
+        price.setSecurityOverride(inUSD);
+
+        AmbiguousSecurityCheck.checkPriceCurrency(price);
+
+        assertThat(price.getMaxCode(), is(Code.WARNING));
+        assertThat(price.isImported(), is(false));
+        assertThat(price.getStatus().findFirst().orElseThrow().getMessage(), containsString("USD"));
+    }
+
+    @Test
+    public void testThatPricesForSecurityInSameCurrencyAreImported()
+    {
+        setup(false);
+
+        var price = priceOf(securityEntry);
+        price.setSecurityOverride(inEUR);
+
+        AmbiguousSecurityCheck.checkPriceCurrency(price);
+
+        assertThat(price.getMaxCode(), is(Code.OK));
+        assertThat(price.isImported(), is(true));
     }
 }

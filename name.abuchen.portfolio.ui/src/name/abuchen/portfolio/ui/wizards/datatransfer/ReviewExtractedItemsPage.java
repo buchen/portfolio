@@ -729,7 +729,10 @@ public class ReviewExtractedItemsPage extends AbstractWizardPage implements Impo
         for (ExtractedEntry entry : entries)
         {
             if (!entry.getItem().isFailure() && !entry.getItem().isSkipped())
+            {
                 AmbiguousSecurityCheck.checkTransaction(entry);
+                AmbiguousSecurityCheck.checkPriceCurrency(entry);
+            }
         }
 
         errorTableViewer.setInput(allErrors);

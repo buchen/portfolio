@@ -144,8 +144,8 @@ public class ExtractedEntry
             }
             catch (UnsupportedOperationException e)
             {
-                // the security of the item cannot be replaced (e.g. security
-                // prices): the item is checked as extracted
+                // the security of the item cannot be replaced (e.g. updates
+                // of security attributes): the item is checked as extracted
             }
         }
 
