@@ -4,9 +4,14 @@ import static name.abuchen.portfolio.datatransfer.ExtractorUtils.checkAndSetGros
 import static name.abuchen.portfolio.util.TextUtil.concatenate;
 import static name.abuchen.portfolio.util.TextUtil.trim;
 
+import java.util.ArrayList;
+import java.util.regex.Pattern;
+
 import name.abuchen.portfolio.datatransfer.ExtractorUtils;
 import name.abuchen.portfolio.datatransfer.pdf.PDFParser.Block;
 import name.abuchen.portfolio.datatransfer.pdf.PDFParser.DocumentType;
+import name.abuchen.portfolio.datatransfer.pdf.PDFParser.LineSpan;
+import name.abuchen.portfolio.datatransfer.pdf.PDFParser.SplittingStrategy;
 import name.abuchen.portfolio.datatransfer.pdf.PDFParser.Transaction;
 import name.abuchen.portfolio.model.AccountTransaction;
 import name.abuchen.portfolio.model.BuySellEntry;
@@ -48,7 +53,7 @@ public class KBCGroupNVPDFExtractor extends AbstractPDFExtractor
 
         var pdfTransaction = new Transaction<BuySellEntry>();
 
-        var firstRelevantLine = new Block("^Borderel [\\d]+.*$");
+        var firstRelevantLine = new Block(createBorderelSplittingStrategy("^Uw (Aankoop|Verkoop) .*$"));
         type.addBlock(firstRelevantLine);
         firstRelevantLine.set(pdfTransaction);
 
@@ -353,7 +358,7 @@ public class KBCGroupNVPDFExtractor extends AbstractPDFExtractor
 
         var pdfTransaction = new Transaction<AccountTransaction>();
 
-        var firstRelevantLine = new Block("^Borderel [\\d]+.*$");
+        var firstRelevantLine = new Block(createBorderelSplittingStrategy("^Uw Uitbetaling dividenden .*$"));
         type.addBlock(firstRelevantLine);
         firstRelevantLine.set(pdfTransaction);
 
@@ -407,14 +412,41 @@ public class KBCGroupNVPDFExtractor extends AbstractPDFExtractor
                                                         .match("^.* van [\\.,\\d]+ (?<name>.*) aan [\\.,\\d]+ [A-Z]{3}$") //
                                                         .match("^[\\.,\\d]+ (?<currency>[A-Z]{3})$") //
                                                         .match("^Cash Dividend (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9]).*$") //
-                                                        .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))))
+                                                        .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
+                                        // @formatter:off
+                                        // Uw Uitbetaling dividenden van EUR 1.000 KINEPOLIS GROUP NV 25-30 5% 50,00 EUR
+                                        // 03/12 aan 5%
+                                        // Intrest Payment BE0390267368ex 2026-12-03 pd 2026-12-03
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("currency", "name", "name1", "isin") //
+                                                        .match("^.* van (?<currency>[A-Z]{3}) [\\.,\\d]+ (?<name>.*) [\\.,\\d]+ [A-Z]{3}$") //
+                                                        .match("^(?<name1>.*) aan [\\.,\\d]+%$") //
+                                                        .match("^Intrest Payment (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9]).*$") //
+                                                        .assign((t, v) -> {
+                                                            v.put("name", trim(v.get("name")) + " " + trim(v.get("name1")));
+                                                            t.setSecurity(getOrCreateSecurity(v));
+                                                        }))
 
-                        // @formatter:off
-                        // Uw Uitbetaling dividenden van 2.065 ISHAR.III CORE EUR CORP BD UC ETF-D 4.173,16 EUR
-                        // @formatter:on
-                        .section("shares") //
-                        .match("^.* van (?<shares>[\\.,\\d]+) .*$") //
-                        .assign((t, v) -> t.setShares(asShares(v.get("shares"))))
+                        .oneOf( //
+                                        // @formatter:off
+                                        // Uw Uitbetaling dividenden van 2.065 ISHAR.III CORE EUR CORP BD UC ETF-D 4.173,16 EUR
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("shares") //
+                                                        .match("^.* van (?<shares>[\\.,\\d]+) .*$") //
+                                                        .assign((t, v) -> t.setShares(asShares(v.get("shares")))),
+                                        // @formatter:off
+                                        // Uw Uitbetaling dividenden van EUR 1.000 KINEPOLIS GROUP NV 25-30 5% 50,00 EUR
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("shares") //
+                                                        .match("^.* van [A-Z]{3} (?<shares>[\\.,\\d]+) .*$") //
+                                                        .assign((t, v) -> {
+                                                            // Percentage quotation, workaround for bonds
+                                                            var shares = asBigDecimal(v.get("shares"));
+                                                            t.setShares(Values.Share.factorize(shares.doubleValue() / 100));
+                                                        }))
 
                         .oneOf( //
                                         // @formatter:off
@@ -441,9 +473,10 @@ public class KBCGroupNVPDFExtractor extends AbstractPDFExtractor
 
                         // @formatter:off
                         // Cash Dividend IE00B1XNHC34ex 2026-05-21 pd 2026-05-29
+                        // Intrest Payment BE0390267368ex 2026-12-03 pd 2026-12-03
                         // @formatter:on
                         .section("exDate") //
-                        .match("^Cash Dividend [A-Z]{2}[A-Z0-9]{9}[0-9]ex (?<exDate>[\\d]{4}\\-[\\d]{2}\\-[\\d]{2}) .*$") //
+                        .match("^(Cash Dividend|Intrest Payment) [A-Z]{2}[A-Z0-9]{9}[0-9]ex (?<exDate>[\\d]{4}\\-[\\d]{2}\\-[\\d]{2}) .*$") //
                         .assign((t, v) -> t.setExDate(asDate(v.get("exDate"))))
 
                         // @formatter:off
@@ -604,6 +637,46 @@ public class KBCGroupNVPDFExtractor extends AbstractPDFExtractor
                         })
 
                         .wrap(TransactionItem::new));
+    }
+
+    /**
+     * Creates a splitting strategy that starts a new block at every "Borderel"
+     * line and keeps only the blocks that contain the given transaction line.
+     * A document can contain buy, sell and dividend statements one after the
+     * other; this way each transaction only parses its own statements.
+     */
+    private static SplittingStrategy createBorderelSplittingStrategy(String transactionLine)
+    {
+        var startPattern = Pattern.compile("^Borderel [\\d]+.*$");
+        var transactionPattern = Pattern.compile(transactionLine);
+
+        return lines -> {
+            var blockStarts = new ArrayList<Integer>();
+
+            for (var ii = 0; ii < lines.length; ii++)
+            {
+                if (startPattern.matcher(lines[ii]).matches())
+                    blockStarts.add(ii);
+            }
+
+            var spans = new ArrayList<LineSpan>();
+            for (var ii = 0; ii < blockStarts.size(); ii++)
+            {
+                int startLine = blockStarts.get(ii);
+                var endLine = ii + 1 < blockStarts.size() ? blockStarts.get(ii + 1) - 1 : lines.length - 1;
+
+                for (var lineNo = startLine; lineNo <= endLine; lineNo++)
+                {
+                    if (transactionPattern.matcher(lines[lineNo]).matches())
+                    {
+                        spans.add(new LineSpan(startLine, endLine));
+                        break;
+                    }
+                }
+            }
+
+            return spans;
+        };
     }
 
     private <T extends Transaction<?>> void addTaxesSectionsTransaction(T transaction, DocumentType type)

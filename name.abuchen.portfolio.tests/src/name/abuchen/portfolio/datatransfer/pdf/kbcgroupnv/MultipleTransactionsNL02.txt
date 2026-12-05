@@ -1,0 +1,71 @@
+PDFBox Version: 3.0.8
+Portfolio Performance Version: 0.90.0
+System: macosx | aarch64 | 21.0.5+11-LTS | Azul Systems, Inc.
+-----------------------------------------
+qyMwYXYM ymQp HIUFuc S
+Overzicht transacties en rekeninguittreksels voor klantnummer 3933960
+03/12/2026
+EUR-REKENING - 214
+Borderel 159424811
+Buiten beurs (OTC)
+Uitvoeringsdatum : 03/12/2026 Uitvoeringstijdstip : 02:35:27 Valuta : 03/12/2026
+Uw Uitbetaling dividenden van 780 XTRII E.HI.YI.COR.BD U.ETF(DR)-1D-D aan 161,23 EUR
+0,206705 EUR
+Buitenlandse bronheffing (basisbedrag 161,23 EUR) 0,00 EUR
+Roerende voorheffing (basisbedrag 161,23 EUR) 48,37 EUR
+Kosten incassostelling (basisbedrag 112,86 EUR) 1,87 EUR
+BTW (basisbedrag 1,87 EUR) 0,39 EUR
+Netto credit 110,60 EUR
+Wettelijke fiscale informatie Basisbedrag RV 161,23 EUR
+Roerende voorheffing 30,00% 48,37 EUR
+Waardecode 0946051527
+A
+Cash Dividend LU1109942653ex 2026-11-18 pd 2026-12-03
+tOPnqjVB inPI iAGmjc j Pagina 1
+4_2_2_3_89_1__________________________________________________________________________________
+KBC BANK NV Documentreferte: 226
+Havenlaan 2, 1080 Brussels, Belgium VAT BE 0462.920.226
+Account N° BE77 4096 5474 0142 - BIC KREDBEBB
+Borderel 159622013
+Buiten beurs (OTC)
+Uitvoeringsdatum : 03/12/2026 Uitvoeringstijdstip : 07:42:20 Valuta : 03/12/2026
+Uw Uitbetaling dividenden van EUR 1.000 KINEPOLIS GROUP NV 25-30 5% 50,00 EUR
+03/12 aan 5%
+Roerende voorheffing (basisbedrag 50 EUR) 15,00 EUR
+Kosten incassostelling (basisbedrag 35 EUR) 0,00 EUR
+Netto credit 35,00 EUR
+Wettelijke fiscale informatie Basisbedrag RV 50,00 EUR
+Roerende voorheffing 30,00% 15,00 EUR
+Waardecode 1160660500
+A
+Intrest Payment BE0390267368ex 2026-12-03 pd 2026-12-03
+Borderel 159948309 Limit order
+Nyse Arca Options
+Uitvoeringsdatum : 03/12/2026 Uitvoeringstijdstip : 17:01:42 Valuta : 04/12/2026
+Uw Aankoop Opening Online van 2 PANW.P.17DEC27.US.AM.300 aan 29,2 USD 5.840,00 USD
+Makelaarsloon 6,00 USD
+Netto 5.846,00 USD
+1 EUR = 1,07603 USD
+Netto debit -5.432,93 EUR
+Waardecode 6402301000
+Rekeninguittreksel Nr 156 Vorig Saldo: 51.863,02 EUR
+03/12/2026 Aankoop Online ISHARES PHYSICAL Valuta 03/12/2026 -2.479,28 EUR
+GOLD EUR ETC (
+03/12/2026 Uitbetaling dividenden XTRII Valuta 03/12/2026 110,60 EUR
+E.HI.YI.COR.BD U.ETF(DR)-
+03/12/2026 Uitbetaling dividenden KINEPOLIS GROUP Valuta 03/12/2026 35,00 EUR
+NV 25-30 5% 03/
+Nieuw Saldo* 49.529,34 EUR
+uIxcBOdD Yibg apOszz l Pagina 2
+7_3_4_6_19_9__________________________________________________________________________________
+KBC BANK NV Documentreferte: 226
+Havenlaan 2, 1080 Brussels, Belgium VAT BE 0462.920.226
+Account N° BE77 4096 5474 0142 - BIC KREDBEBB
+*Dit deposito komt in aanmerking voor depositobescherming. Meer info:
+www.kbc.be/depositobescherming
+Heb je nog vragen ? Gelieve je te richten tot de Bolero orderdesk
+PVhAjQZk RLjY iPJoqV U Pagina 3
+3_7_5_4_81_1__________________________________________________________________________________
+KBC BANK NV Documentreferte: 226
+Havenlaan 2, 1080 Brussels, Belgium VAT BE 0462.920.226
+Account N° BE77 4096 5474 0142 - BIC KREDBEBB

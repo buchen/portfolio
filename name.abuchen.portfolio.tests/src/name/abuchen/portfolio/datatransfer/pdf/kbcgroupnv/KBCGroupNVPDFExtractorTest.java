@@ -587,6 +587,174 @@ public class KBCGroupNVPDFExtractorTest
     }
 
     @Test
+    public void testMultipleTransactionsNL01()
+    {
+        var extractor = new KBCGroupNVPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "MultipleTransactionsNL01.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(6L));
+        assertThat(countBuySell(results), is(5L));
+        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(12));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("US98978V1035"), hasWkn(null), hasTicker(null), //
+                        hasName("CP ZOETIS INC (NY) 30.10.26"), //
+                        hasCurrencyCode("USD"))));
+
+        assertThat(results, hasItem(security( //
+                        hasIsin("IE00B4ND3602"), hasWkn(null), hasTicker(null), //
+                        hasName("ISHARES PHYSICAL GOLD EUR ETC (LO)"), //
+                        hasCurrencyCode("EUR"))));
+
+        assertThat(results, hasItem(security( //
+                        hasIsin(null), hasWkn("6400207000"), hasTicker(null), //
+                        hasName("AAPL.P.17SEP27.US.AM.250"), //
+                        hasCurrencyCode("USD"))));
+
+        assertThat(results, hasItem(security( //
+                        hasIsin(null), hasWkn("6400217000"), hasTicker(null), //
+                        hasName("APO.P.19JAN29.US.AM.105"), //
+                        hasCurrencyCode("USD"))));
+
+        assertThat(results, hasItem(security( //
+                        hasIsin(null), hasWkn("6400291000"), hasTicker(null), //
+                        hasName("MS.P.19JAN29.US.AM.150"), //
+                        hasCurrencyCode("USD"))));
+
+        assertThat(results, hasItem(security( //
+                        hasIsin(null), hasWkn("6400301000"), hasTicker(null), //
+                        hasName("JPM.P.19JAN29.US.AM.260"), //
+                        hasCurrencyCode("USD"))));
+
+        // check dividends transaction
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2026-12-01T02:37:35"), hasExDate("2026-10-30"), //
+                        hasShares(60.00), //
+                        hasSource("MultipleTransactionsNL01.txt"), //
+                        hasNote("Borderel 157974250"), //
+                        hasAmount("EUR", 16.93), hasGrossValue("EUR", 29.02), //
+                        hasForexGrossValue("USD", 31.80), //
+                        hasTaxes("EUR", 4.35 + 7.40 + 0.06), hasFees("EUR", 0.28))));
+
+        // check buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-12-01T15:00:26"), hasShares(38.00), //
+                        hasSource("MultipleTransactionsNL01.txt"), //
+                        hasNote("Borderel 158336602"), //
+                        hasAmount("EUR", 2479.28), hasGrossValue("EUR", 2463.16), //
+                        hasTaxes("EUR", 8.62), hasFees("EUR", 7.50))));
+
+        // check buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-12-01T17:24:34"), hasShares(1000.00), //
+                        hasSource("MultipleTransactionsNL01.txt"), //
+                        hasNote("Borderel 158450324 | 10 contracts"), //
+                        hasAmount("EUR", 4145.11), hasGrossValue("EUR", 4117.35), //
+                        hasForexGrossValue("USD", 4450.00), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 27.76))));
+
+        // check buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-12-01T17:29:45"), hasShares(500.00), //
+                        hasSource("MultipleTransactionsNL01.txt"), //
+                        hasNote("Borderel 158453408 | 5 contracts"), //
+                        hasAmount("EUR", 6860.72), hasGrossValue("EUR", 6846.84), //
+                        hasForexGrossValue("USD", 7400.00), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 13.88))));
+
+        // check buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-12-01T18:06:26"), hasShares(300.00), //
+                        hasSource("MultipleTransactionsNL01.txt"), //
+                        hasNote("Borderel 158470650 | 3 contracts"), //
+                        hasAmount("EUR", 4648.54), hasGrossValue("EUR", 4640.20), //
+                        hasForexGrossValue("USD", 5010.00), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 8.34))));
+
+        // check buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-12-01T18:10:43"), hasShares(300.00), //
+                        hasSource("MultipleTransactionsNL01.txt"), //
+                        hasNote("Borderel 158472491 | 3 contracts"), //
+                        hasAmount("EUR", 4537.40), hasGrossValue("EUR", 4529.06), //
+                        hasForexGrossValue("USD", 4890.00), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 8.34))));
+    }
+
+    @Test
+    public void testMultipleTransactionsNL02()
+    {
+        var extractor = new KBCGroupNVPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "MultipleTransactionsNL02.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(3L));
+        assertThat(countBuySell(results), is(1L));
+        assertThat(countAccountTransactions(results), is(2L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(6));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("LU1109942653"), hasWkn(null), hasTicker(null), //
+                        hasName("XTRII E.HI.YI.COR.BD U.ETF(DR)-1D-D"), //
+                        hasCurrencyCode("EUR"))));
+
+        assertThat(results, hasItem(security( //
+                        hasIsin("BE0390267368"), hasWkn(null), hasTicker(null), //
+                        hasName("KINEPOLIS GROUP NV 25-30 5% 03/12"), //
+                        hasCurrencyCode("EUR"))));
+
+        assertThat(results, hasItem(security( //
+                        hasIsin(null), hasWkn("6402301000"), hasTicker(null), //
+                        hasName("PANW.P.17DEC27.US.AM.300"), //
+                        hasCurrencyCode("USD"))));
+
+        // check dividends transaction
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2026-12-03T02:35:27"), hasExDate("2026-11-18"), //
+                        hasShares(780.00), //
+                        hasSource("MultipleTransactionsNL02.txt"), //
+                        hasNote("Borderel 159424811"), //
+                        hasAmount("EUR", 110.60), hasGrossValue("EUR", 161.23), //
+                        hasTaxes("EUR", 0.00 + 48.37 + 0.39), hasFees("EUR", 1.87))));
+
+        // check dividends transaction
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2026-12-03T07:42:20"), hasExDate("2026-12-03"), //
+                        hasShares(10.00), //
+                        hasSource("MultipleTransactionsNL02.txt"), //
+                        hasNote("Borderel 159622013"), //
+                        hasAmount("EUR", 35.00), hasGrossValue("EUR", 50.00), //
+                        hasTaxes("EUR", 15.00), hasFees("EUR", 0.00))));
+
+        // check buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-12-03T17:01:42"), hasShares(200.00), //
+                        hasSource("MultipleTransactionsNL02.txt"), //
+                        hasNote("Borderel 159948309 | 2 contracts"), //
+                        hasAmount("EUR", 5432.93), hasGrossValue("EUR", 5427.35), //
+                        hasForexGrossValue("USD", 5840.00), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 5.58))));
+    }
+
+    @Test
     public void testDividende01()
     {
         var extractor = new KBCGroupNVPDFExtractor(new Client());
