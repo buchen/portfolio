@@ -1,8 +1,11 @@
 package name.abuchen.portfolio.ui.views.settings;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import jakarta.inject.Inject;
 
@@ -13,15 +16,23 @@ import org.eclipse.jface.action.Separator;
 import org.eclipse.jface.action.ToolBarManager;
 import org.eclipse.jface.layout.TableColumnLayout;
 import org.eclipse.jface.preference.IPreferenceStore;
+import org.eclipse.jface.resource.FontDescriptor;
+import org.eclipse.jface.resource.JFaceResources;
+import org.eclipse.jface.resource.LocalResourceManager;
 import org.eclipse.jface.viewers.ArrayContentProvider;
 import org.eclipse.jface.viewers.ColumnLabelProvider;
+import org.eclipse.jface.viewers.ColumnViewerToolTipSupport;
 import org.eclipse.jface.viewers.IStructuredSelection;
+import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.jface.viewers.TableViewer;
+import org.eclipse.jface.window.ToolTip;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.graphics.Font;
 import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.widgets.Composite;
 
 import name.abuchen.portfolio.model.Bookmark;
+import name.abuchen.portfolio.model.BookmarkTemplate;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.ClientSettings;
 import name.abuchen.portfolio.model.Security;
@@ -49,6 +60,7 @@ public class BookmarksListTab implements AbstractTabbedView.Tab, ModificationLis
     private static final String DEFAULT_URL = "http://example.net/{tickerSymbol}?isin={isin}&wkn={wkn}&name={name}"; //$NON-NLS-1$
 
     private TableViewer bookmarks;
+    private Font italicFont;
 
     @Inject
     private Client client;
@@ -83,18 +95,45 @@ public class BookmarksListTab implements AbstractTabbedView.Tab, ModificationLis
             menuListener.add(new Separator());
             menuListener.add(new LabelOnly(Messages.LabelTaxonomyTemplates));
 
-            List<Bookmark> templates = ClientSettings.getDefaultBookmarks();
+            var linkedTemplateIds = getLinkedTemplateIds();
+
+            List<BookmarkTemplate> templates = new ArrayList<>(ClientSettings.getBookmarkTemplates());
             Collections.sort(templates, (r, l) -> TextUtil.compare(r.getLabel(), l.getLabel()));
 
-            templates.forEach(bm -> menuListener.add(new MenuContribution(bm.getLabel(), () -> {
-                client.getSettings().getBookmarks().add(bm);
-                client.touch();
+            // templates already in the list are disabled to avoid duplicates
+            templates.forEach(t -> menuListener.add(linkedTemplateIds.contains(t.getId())
+                            ? new MenuContribution(t.getLabel())
+                            : new MenuContribution(t.getLabel(), () -> addTemplates(List.of(t)))));
 
-                bookmarks.setInput(client.getSettings().getBookmarks());
-                bookmarks.editElement(bm, 0);
-            })));
+            var missing = ClientSettings.getBookmarkTemplates().stream()
+                            .filter(t -> !linkedTemplateIds.contains(t.getId())).toList();
 
+            menuListener.add(new Separator());
+            menuListener.add(missing.isEmpty() ? new MenuContribution(Messages.BookmarksListView_AddMissingTemplates)
+                            : new MenuContribution(Messages.BookmarksListView_AddMissingTemplates,
+                                            () -> addTemplates(missing)));
         }));
+    }
+
+    private Set<String> getLinkedTemplateIds()
+    {
+        return client.getSettings().getBookmarks().stream() //
+                        .filter(Bookmark::isLinkedToTemplate) //
+                        .map(Bookmark::getTemplateId) //
+                        .collect(Collectors.toSet());
+    }
+
+    private void addTemplates(List<BookmarkTemplate> templates)
+    {
+        var added = templates.stream().map(BookmarkTemplate::toBookmark).toList();
+
+        client.getSettings().getBookmarks().addAll(added);
+        client.touch();
+
+        bookmarks.setInput(client.getSettings().getBookmarks());
+        // do not open the editor: editing would detach the bookmark from the
+        // template
+        bookmarks.setSelection(new StructuredSelection(added), true);
     }
 
     @Override
@@ -105,6 +144,10 @@ public class BookmarksListTab implements AbstractTabbedView.Tab, ModificationLis
         container.setLayout(layout);
 
         bookmarks = new TableViewer(container, SWT.FULL_SELECTION | SWT.MULTI);
+        ColumnViewerToolTipSupport.enableFor(bookmarks, ToolTip.NO_RECREATE);
+
+        var resources = new LocalResourceManager(JFaceResources.getResources(), bookmarks.getTable());
+        italicFont = resources.create(FontDescriptor.createFrom(bookmarks.getTable().getFont()).setStyle(SWT.ITALIC));
 
         ColumnEditingSupport.prepare(view.getEditorActivationState(), bookmarks);
         CopyPasteSupport.enableFor(bookmarks);
@@ -128,6 +171,18 @@ public class BookmarksListTab implements AbstractTabbedView.Tab, ModificationLis
                 return Images.BOOKMARK.image();
             }
 
+            @Override
+            public Font getFont(Object element)
+            {
+                return ((Bookmark) element).isLinkedToTemplate() ? italicFont : null;
+            }
+
+            @Override
+            public String getToolTipText(Object element)
+            {
+                return ((Bookmark) element).isLinkedToTemplate() ? Messages.BookmarksListView_TooltipLinkedToTemplate
+                                : null;
+            }
         });
 
         new StringEditingSupport(Bookmark.class, "label").addListener(this).attachTo(column); //$NON-NLS-1$
@@ -141,6 +196,19 @@ public class BookmarksListTab implements AbstractTabbedView.Tab, ModificationLis
             public String getText(Object element)
             {
                 return ((Bookmark) element).getPattern();
+            }
+
+            @Override
+            public Font getFont(Object element)
+            {
+                return ((Bookmark) element).isLinkedToTemplate() ? italicFont : null;
+            }
+
+            @Override
+            public String getToolTipText(Object element)
+            {
+                return ((Bookmark) element).isLinkedToTemplate() ? Messages.BookmarksListView_TooltipLinkedToTemplate
+                                : null;
             }
         });
 

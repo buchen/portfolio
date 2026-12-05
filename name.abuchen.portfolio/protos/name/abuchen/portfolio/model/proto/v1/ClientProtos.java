@@ -312,8 +312,9 @@ public final class ClientProtos {
       "\0028\001\032T\n\006Column\022\016\n\006weight\030\001 \001(\005\022:\n\007widgets" +
       "\030\002 \003(\0132).name.abuchen.portfolio.PDashboa" +
       "rd.Widget\0324\n\022ConfigurationEntry\022\013\n\003key\030\001" +
-      " \001(\t\022\r\n\005value\030\002 \001(\t:\0028\001\"+\n\tPBookmark\022\r\n\005" +
-      "label\030\001 \001(\t\022\017\n\007pattern\030\002 \001(\t\"\307\001\n\016PAttrib" +
+      " \001(\t\022\r\n\005value\030\002 \001(\t:\0028\001\"S\n\tPBookmark\022\r\n\005" +
+      "label\030\001 \001(\t\022\017\n\007pattern\030\002 \001(\t\022\027\n\ntemplate" +
+      "Id\030\003 \001(\tH\000\210\001\001B\r\n\013_templateId\"\307\001\n\016PAttrib" +
       "uteType\022\n\n\002id\030\001 \001(\t\022\014\n\004name\030\002 \001(\t\022\023\n\013col" +
       "umnLabel\030\003 \001(\t\022\023\n\006source\030\004 \001(\tH\000\210\001\001\022\016\n\006t" +
       "arget\030\005 \001(\t\022\014\n\004type\030\006 \001(\t\022\026\n\016converterCl" +
@@ -505,7 +506,7 @@ public final class ClientProtos {
     internal_static_name_abuchen_portfolio_PBookmark_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PBookmark_descriptor,
-        new java.lang.String[] { "Label", "Pattern", });
+        new java.lang.String[] { "Label", "Pattern", "TemplateId", "TemplateId", });
     internal_static_name_abuchen_portfolio_PAttributeType_descriptor =
       getDescriptor().getMessageTypes().get(18);
     internal_static_name_abuchen_portfolio_PAttributeType_fieldAccessorTable = new

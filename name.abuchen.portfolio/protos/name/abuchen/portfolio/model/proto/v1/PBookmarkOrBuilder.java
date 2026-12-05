@@ -30,4 +30,21 @@ public interface PBookmarkOrBuilder extends
    */
   com.google.protobuf.ByteString
       getPatternBytes();
+
+  /**
+   * <code>optional string templateId = 3;</code>
+   * @return Whether the templateId field is set.
+   */
+  boolean hasTemplateId();
+  /**
+   * <code>optional string templateId = 3;</code>
+   * @return The templateId.
+   */
+  java.lang.String getTemplateId();
+  /**
+   * <code>optional string templateId = 3;</code>
+   * @return The bytes for templateId.
+   */
+  com.google.protobuf.ByteString
+      getTemplateIdBytes();
 }

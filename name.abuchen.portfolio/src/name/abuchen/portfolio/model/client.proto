@@ -271,6 +271,7 @@ message PDashboard {
 message PBookmark {
   string label = 1;
   string pattern = 2;
+  optional string templateId = 3;
 }
 
 message PAttributeType {
