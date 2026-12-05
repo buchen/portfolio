@@ -3,6 +3,7 @@ package name.abuchen.portfolio.ui.preferences;
 import java.util.regex.Pattern;
 
 import org.eclipse.jface.layout.GridDataFactory;
+import org.eclipse.jface.layout.GridLayoutFactory;
 import org.eclipse.jface.preference.BooleanFieldEditor;
 import org.eclipse.jface.preference.ComboFieldEditor;
 import org.eclipse.jface.preference.DirectoryFieldEditor;
@@ -12,15 +13,19 @@ import org.eclipse.jface.preference.IntegerFieldEditor;
 import org.eclipse.jface.preference.StringFieldEditor;
 import org.eclipse.jface.util.PropertyChangeEvent;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Label;
 
+import name.abuchen.portfolio.ui.Images;
 import name.abuchen.portfolio.ui.Messages;
 import name.abuchen.portfolio.ui.UIConstants;
 import name.abuchen.portfolio.ui.editor.ClientInput;
 
 public class BackupsPreferencePage extends FieldEditorPreferencePage
 {
+    private BooleanFieldEditor createBackup;
+    private Composite backupDisabledWarning;
     private ComboFieldEditor backupMode;
     private DirectoryFieldEditor backupFolderAbsolute;
     private StringFieldEditor backupFolderRelative;
@@ -36,8 +41,11 @@ public class BackupsPreferencePage extends FieldEditorPreferencePage
     @Override
     protected void createFieldEditors()
     {
-        addField(new BooleanFieldEditor(UIConstants.Preferences.CREATE_BACKUP_BEFORE_SAVING, //
-                        Messages.PrefCreateBackupBeforeSaving, getFieldEditorParent()));
+        createBackup = new BooleanFieldEditor(UIConstants.Preferences.CREATE_BACKUP_BEFORE_SAVING, //
+                        Messages.PrefCreateBackupBeforeSaving, getFieldEditorParent());
+        addField(createBackup);
+
+        backupDisabledWarning = createBackupDisabledWarning(getFieldEditorParent());
 
         backupMode = createBackupModeSelect(getFieldEditorParent());
         addField(backupMode);
@@ -84,10 +92,36 @@ public class BackupsPreferencePage extends FieldEditorPreferencePage
                         entryNamesAndValues, parent);
     }
 
+    private Composite createBackupDisabledWarning(Composite parent)
+    {
+        var composite = new Composite(parent, SWT.NONE);
+        GridLayoutFactory.fillDefaults().numColumns(2).applyTo(composite);
+        GridDataFactory.fillDefaults().span(3, 1).hint(400, SWT.DEFAULT).applyTo(composite);
+
+        var icon = new Label(composite, SWT.NONE);
+        icon.setImage(Images.WARNING.image());
+        GridDataFactory.fillDefaults().align(SWT.BEGINNING, SWT.BEGINNING).applyTo(icon);
+
+        var message = new Label(composite, SWT.WRAP);
+        message.setText(Messages.PrefMsgBackupDisabled);
+        GridDataFactory.fillDefaults().grab(true, false).applyTo(message);
+
+        return composite;
+    }
+
+    private void updateBackupDisabledWarning(boolean isBackupEnabled)
+    {
+        ((GridData) backupDisabledWarning.getLayoutData()).exclude = isBackupEnabled;
+        backupDisabledWarning.setVisible(!isBackupEnabled);
+        getFieldEditorParent().layout(true, true);
+    }
+
     @Override
     protected void initialize()
     {
         super.initialize();
+
+        updateBackupDisabledWarning(createBackup.getBooleanValue());
 
         enableDirectoryPickers(
                         BackupMode.valueOf(backupMode.getPreferenceStore().getString(backupMode.getPreferenceName())));
@@ -106,6 +140,19 @@ public class BackupsPreferencePage extends FieldEditorPreferencePage
         {
             enableDirectoryPickers(BackupMode.valueOf((String) event.getNewValue()));
         }
+        else if (event.getProperty().equals(FieldEditor.VALUE) && event.getSource().equals(createBackup))
+        {
+            updateBackupDisabledWarning((Boolean) event.getNewValue());
+        }
+    }
+
+    @Override
+    protected void performDefaults()
+    {
+        super.performDefaults();
+
+        // loading the default value does not fire a property change event
+        updateBackupDisabledWarning(createBackup.getBooleanValue());
     }
 
     private void enableDirectoryPickers(BackupMode mode)

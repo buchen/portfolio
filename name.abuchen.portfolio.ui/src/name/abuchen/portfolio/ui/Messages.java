@@ -585,6 +585,7 @@ public class Messages extends NLS
     public static String LabelAutomaticDarkLightTheme;
     public static String LabelAvailableAttributes;
     public static String LabelAverageHoldingPeriod;
+    public static String LabelBackupDisabledShort;
     public static String LabelBackupModeAbsoluteDirectory;
     public static String LabelBackupModeNextToFile;
     public static String LabelBackupModeRelativeDirectory;
@@ -1315,6 +1316,7 @@ public class Messages extends NLS
     public static String PrefLabelUseSWTChartLibrary;
     public static String PrefLeewayAPIKey;
     public static String PrefMsgBackup;
+    public static String PrefMsgBackupDisabled;
     public static String PrefMsgCalendar;
     public static String PrefMsgConfigureUpdates;
     public static String PrefMsgLanguageConfig;
@@ -1511,6 +1513,7 @@ public class Messages extends NLS
     public static String TooltipAllTimeHigh;
     public static String TooltipAllTimeHighWidget;
     public static String TooltipAverageHoldingPeriod;
+    public static String TooltipBackupDisabled;
     public static String TooltipCurrentDrawdown;
     public static String TooltipDateOfExchangeRate;
     public static String TooltipFIRENumber;
