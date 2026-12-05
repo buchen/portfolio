@@ -85,7 +85,7 @@ import name.abuchen.portfolio.money.Values;
         var taxes = getAmount(FieldCode.TAXES, rawValues, field2column);
         var fees = getAmount(FieldCode.FEES, rawValues, field2column);
 
-        var grossAmountBeforeCosts = (type == Type.BUY || type == Type.SELL || type == Type.DIVIDENDS)
+        var grossAmountBeforeCosts = (type == Type.BUY || type == Type.SELL)
                         && field2column.get(FieldCode.VALUE).isGrossAmountBeforeCosts();
         var amountBeforeCosts = amount.getAmount();
         if (grossAmountBeforeCosts)
@@ -205,12 +205,10 @@ import name.abuchen.portfolio.money.Values;
                         t.setShares(Math.abs(shares));
 
                     if (taxes != null && taxes.longValue() != 0)
-                        t.addUnit(new Unit(Unit.Type.TAX, Money.of(t.getCurrencyCode(),
-                                        grossAmountBeforeCosts ? taxes : Math.abs(taxes))));
+                        t.addUnit(new Unit(Unit.Type.TAX, Money.of(t.getCurrencyCode(), Math.abs(taxes))));
 
                     if (fees != null && fees.longValue() != 0)
-                        t.addUnit(new Unit(Unit.Type.FEE,
-                                        Money.of(t.getCurrencyCode(), grossAmountBeforeCosts ? fees : Math.abs(fees))));
+                        t.addUnit(new Unit(Unit.Type.FEE, Money.of(t.getCurrencyCode(), Math.abs(fees))));
                 }
 
                 if (type == Type.INTEREST && taxes != null && taxes.longValue() != 0)

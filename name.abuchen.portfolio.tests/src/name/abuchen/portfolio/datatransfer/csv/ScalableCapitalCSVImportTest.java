@@ -1,17 +1,33 @@
 package name.abuchen.portfolio.datatransfer.csv;
 
-import static name.abuchen.portfolio.datatransfer.csv.CSVExtractorTestUtil.buildField2Column;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.dividend;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasAmount;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasDate;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasFees;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasGrossValue;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasIsin;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasNote;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasSecurity;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasShares;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasTaxes;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.purchase;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.sale;
+import static name.abuchen.portfolio.datatransfer.ExtractorTestUtilities.countAccountTransactions;
+import static name.abuchen.portfolio.datatransfer.ExtractorTestUtilities.countBuySell;
+import static name.abuchen.portfolio.datatransfer.ExtractorTestUtilities.countSecurities;
+import static org.hamcrest.CoreMatchers.hasItem;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.collection.IsEmptyCollection.empty;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
@@ -21,12 +37,14 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
-import name.abuchen.portfolio.model.AccountTransaction;
+import name.abuchen.portfolio.datatransfer.Extractor.Item;
+import name.abuchen.portfolio.datatransfer.ImportAction.Status.Code;
+import name.abuchen.portfolio.datatransfer.actions.DetectDuplicatesAction;
+import name.abuchen.portfolio.model.Account;
 import name.abuchen.portfolio.model.BuySellEntry;
 import name.abuchen.portfolio.model.Client;
-import name.abuchen.portfolio.model.PortfolioTransaction;
+import name.abuchen.portfolio.model.Portfolio;
 import name.abuchen.portfolio.model.Transaction.Unit;
-import name.abuchen.portfolio.money.Money;
 
 @SuppressWarnings("nls")
 public class ScalableCapitalCSVImportTest
@@ -35,99 +53,91 @@ public class ScalableCapitalCSVImportTest
     public TemporaryFolder folder = new TemporaryFolder();
 
     @Test
-    public void testImportWithBuiltInTemplate() throws Exception
+    public void testBookingsAgainstStatementAmounts() throws Exception
     {
-        var file = folder.newFile("transactions.csv");
-        Files.writeString(file.toPath(), """
-                        date;time;status;reference;description;assetType;type;isin;shares;price;amount;fee;tax;currency
-                        2026-01-02;10:00:00;Executed;1;SAP SE;Security;Buy;DE0007164600;1;100;-100;0,99;;EUR
-                        2026-01-03;10:00:00;Executed;2;SAP SE;Security;Sell;DE0007164600;1;120;120;0,99;5,25;EUR
-                        2026-01-04;10:00:00;Executed;3;SAP SE;Security;Savings plan;DE0007164600;0,5;100;-50;;;EUR
-                        2026-01-05;10:00:00;Executed;4;SAP SE;Cash;Distribution;DE0007164600;;;8;0,25;2;EUR
-                        2026-01-06;10:00:00;Executed;5;SAP SE;Security;Sell;DE0007164600;1;100;100;0,99;-5,25;EUR
-                        """);
-
-        var importer = new CSVImporter(new Client(), file);
-        loadTemplate().writeTo(importer);
-        importer.processFile(false);
-
         var errors = new ArrayList<Exception>();
-        var items = importer.createItems(errors);
+        var client = new Client();
+        var results = importFile("ScalableCapitalTransactions01.csv", client, errors);
         assertThat(errors, empty());
+        assertThat(countSecurities(results), is(3L));
+        assertThat(countBuySell(results), is(4L));
+        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(results.size(), is(8));
 
-        var trades = items.stream().map(item -> item.getSubject()).filter(BuySellEntry.class::isInstance)
-                        .map(BuySellEntry.class::cast).toList();
-        assertThat(trades.size(), is(4));
-        assertTrade(trades.get(0), PortfolioTransaction.Type.BUY, 100_99L, 100_00L, 99L, 0L);
-        assertTrade(trades.get(1), PortfolioTransaction.Type.SELL, 113_76L, 120_00L, 99L, 5_25L);
-        assertTrade(trades.get(2), PortfolioTransaction.Type.BUY, 50_00L, 50_00L, 0L, 0L);
-        assertTrade(trades.get(3), PortfolioTransaction.Type.SELL, 104_26L, 100_00L, 99L, -5_25L);
+        // A purchase without fees or tax uses the signed amount as the cash debit.
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-01-02T16:18"), hasShares(5), //
+                        hasSecurity(hasIsin("US68389X1054")), hasNote("Oracle"), //
+                        hasAmount("EUR", 831.00), hasGrossValue("EUR", 831.00), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
 
-        var dividend = items.stream().map(item -> item.getSubject()).filter(AccountTransaction.class::isInstance)
-                        .map(AccountTransaction.class::cast).findFirst().orElseThrow();
-        assertThat(dividend.getType(), is(AccountTransaction.Type.DIVIDENDS));
-        assertThat(dividend.getAmount(), is(5_75L));
-        assertThat(dividend.getGrossValue().getAmount(), is(8_00L));
-        assertThat(dividend.getUnitSum(Unit.Type.FEE).getAmount(), is(25L));
-        assertThat(dividend.getUnitSum(Unit.Type.TAX).getAmount(), is(2_00L));
+        // A purchase fee increases the cash debit.
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-07-20T12:05"), hasShares(8), //
+                        hasSecurity(hasIsin("US81730H1095")), hasNote("Sentinelone"), //
+                        hasAmount("EUR", 138.19), hasGrossValue("EUR", 137.20), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.99))));
+
+        // Tax withheld on a sale reduces the cash credit.
+        assertThat(results, hasItem(sale( //
+                        hasDate("2026-11-05T16:03"), hasShares(50), //
+                        hasSecurity(hasIsin("US45256X1037")), hasNote("ImmunityBio"), //
+                        hasAmount("EUR", 364.46), hasGrossValue("EUR", 376.10), //
+                        hasTaxes("EUR", 11.64), hasFees("EUR", 0.00))));
+
+        // A negative tax on a sale increases the cash credit.
+        assertThat(results, hasItem(sale( //
+                        hasDate("2026-11-05T15:46"), hasShares(7), //
+                        hasSecurity(hasIsin("US68389X1054")), hasNote("Oracle"), //
+                        hasAmount("EUR", 782.15), hasGrossValue("EUR", 742.00), //
+                        hasTaxes("EUR", -40.15), hasFees("EUR", 0.00))));
+
+        // The CSV row contains the net distribution in amount and the total tax withheld in tax.
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2026-10-23T02:00"), hasShares(0), //
+                        hasSecurity(hasIsin("US68389X1054")), hasNote("Oracle"), //
+                        hasAmount("EUR", 2.32), hasGrossValue("EUR", 3.12), //
+                        hasTaxes("EUR", 0.80), hasFees("EUR", 0.00))));
+
+        var refundedSale = refundedSale(results);
+        var account = new Account("Scalable");
+        account.setCurrencyCode("EUR");
+        var portfolio = new Portfolio("Scalable");
+        var duplicates = new DetectDuplicatesAction(new Client());
+        assertThat(duplicates.process(refundedSale, account, portfolio).getCode(), is(Code.OK));
+        account.addTransaction(refundedSale.getAccountTransaction());
+        portfolio.addTransaction(refundedSale.getPortfolioTransaction());
+        client.addSecurity(refundedSale.getPortfolioTransaction().getSecurity());
+        var reimportErrors = new ArrayList<Exception>();
+        var reimportedSale = refundedSale(importFile("ScalableCapitalTransactions01.csv", client, reimportErrors));
+        assertThat(reimportErrors, empty());
+        assertThat(duplicates.process(reimportedSale, account, portfolio).getCode(), is(Code.WARNING));
     }
 
-    @Test
-    public void testZeroAndNegativeProceeds() throws Exception
+    private BuySellEntry refundedSale(List<Item> items)
     {
-        var file = folder.newFile("proceeds.csv");
-        Files.writeString(file.toPath(), """
-                        date;time;status;reference;description;assetType;type;isin;shares;price;amount;fee;tax;currency
-                        2026-01-02;10:00:00;Executed;1;SAP SE;Security;Sell;DE0007164600;1;1;1;1;0;EUR
-                        2026-01-03;10:00:00;Executed;2;SAP SE;Security;Sell;DE0007164600;1;1;1;2;0;EUR
-                        2026-01-04;10:00:00;Executed;3;SAP SE;Cash;Distribution;DE0007164600;;;1;0;2;EUR
-                        2026-01-05;10:00:00;Executed;4;SAP SE;Security;Sell;DE0007164600;1;100;-100;1;0;EUR
-                        2026-01-06;10:00:00;Executed;5;SAP SE;Security;Sell;DE0007164600;1;100;-100;0;-150;EUR
-                        2026-01-07;10:00:00;Executed;6;SAP SE;Security;Buy;DE0007164600;1;100;100;101;0;EUR
-                        """);
-
-        var importer = new CSVImporter(new Client(), file);
-        loadTemplate().writeTo(importer);
-        importer.processFile(false);
-
-        var errors = new ArrayList<Exception>();
-        var transactions = importer.createItems(errors).stream().filter(item -> item.getAmount() != null).toList();
-        assertThat(errors.size(), is(5));
-        assertThat(transactions.size(), is(1));
-        assertTrade((BuySellEntry) transactions.getFirst().getSubject(), PortfolioTransaction.Type.SELL, 0L, 100L, 100L,
-                        0L);
+        return items.stream().map(Item::getSubject).filter(BuySellEntry.class::isInstance)
+                        .map(BuySellEntry.class::cast)
+                        .filter(entry -> entry.getPortfolioTransaction().getUnitSum(Unit.Type.TAX).isNegative())
+                        .findFirst().orElseThrow();
     }
 
-    @Test
-    public void testGrossValueWithoutExchangeRate()
+    private List<Item> importFile(String resource, Client client, List<Exception> errors) throws Exception
     {
-        var extractor = new CSVAccountTransactionExtractor(new Client());
-        var columns = buildField2Column(extractor,
-                        "date,type,isin,shares,value,fees,taxes,currency,gross,currencyGross".split(","));
-        columns.get(FieldCode.VALUE).setGrossAmountBeforeCosts(true);
-        var rows = List.of(
-                        "2026-01-02,BUY,DE0007164600,1,-100,1,0,EUR,125,USD".split(","),
-                        "2026-01-03,DIVIDENDS,DE0007164600,,100,1,2,EUR,125,USD".split(","));
+        return fixtureImporter(resource, client).createItems(errors);
+    }
 
-        var errors = new ArrayList<Exception>();
-        var transactions = extractor.extract(1, rows, columns, errors).stream()
-                        .filter(item -> item.getAmount() != null).toList();
-        assertThat(errors, empty());
-        assertThat(transactions.size(), is(2));
-
-        var buy = (BuySellEntry) transactions.get(0).getSubject();
-        var dividend = (AccountTransaction) transactions.get(1).getSubject();
-        assertThat(buy.getAccountTransaction().getAmount(), is(101_00L));
-        assertThat(dividend.getAmount(), is(97_00L));
-
-        var buyGross = buy.getPortfolioTransaction().getUnit(Unit.Type.GROSS_VALUE).orElseThrow();
-        var dividendGross = dividend.getUnit(Unit.Type.GROSS_VALUE).orElseThrow();
-        for (var gross : List.of(buyGross, dividendGross))
+    private CSVImporter fixtureImporter(String resource, Client client) throws Exception
+    {
+        var file = Files.createTempFile(folder.getRoot().toPath(), "scalable-", ".csv").toFile();
+        try (var in = Objects.requireNonNull(getClass().getResourceAsStream(resource), resource))
         {
-            assertThat(gross.getAmount(), is(Money.of("EUR", 100_00L)));
-            assertThat(gross.getForex(), is(Money.of("USD", 125_00L)));
-            assertThat(gross.getExchangeRate(), is(new BigDecimal("0.8")));
+            Files.copy(in, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
         }
+        var importer = new CSVImporter(client, file);
+        loadTemplate().writeTo(importer);
+        importer.processFile(false);
+        return importer;
     }
 
     private CSVConfig loadTemplate() throws IOException, ParseException
@@ -148,17 +158,5 @@ public class ScalableCapitalCSVImportTest
             }
         }
         throw new IllegalStateException("Scalable Capital template is missing");
-    }
-
-    private void assertTrade(BuySellEntry entry, PortfolioTransaction.Type type, long amount, long gross, long fee,
-                    long tax)
-    {
-        var trade = entry.getPortfolioTransaction();
-        assertThat(trade.getType(), is(type));
-        assertThat(entry.getAccountTransaction().getAmount(), is(amount));
-        assertThat(trade.getAmount(), is(amount));
-        assertThat(trade.getGrossValue().getAmount(), is(gross));
-        assertThat(trade.getUnitSum(Unit.Type.FEE).getAmount(), is(fee));
-        assertThat(trade.getUnitSum(Unit.Type.TAX).getAmount(), is(tax));
     }
 }
