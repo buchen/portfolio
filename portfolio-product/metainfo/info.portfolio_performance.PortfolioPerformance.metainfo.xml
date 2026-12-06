@@ -37,6 +37,52 @@
 	    <keyword>investment</keyword>
   </keywords>
   <releases>
+    <release version="0.91.0" date="2026-12-06">
+      <description>
+        <ul>
+          <li>New: PDF importers for FinecoBank and Twino.</li>
+          <li>Improvement: Discreet mode is now remembered after you close the program and applies to all open files.</li>
+          <li>Improvement: Enhanced PDF importers for 3BankenEDV, Baader Bank, Bondora Capital, DAB, DEGIRO, DZ Bank Gruppe, EasyBank, FIL Fondsbank, ING, KBC/Bolero, Liberty Vorsorge, Lime Trading, Merkur Privatbank, NORD/LB, Nordax (NOBA Bank Group), Postbank, Raisin, Renault Bank direkt, S-Broker, Santander Consumer Bank, Saxo Bank, Schelhammer Capital Bank, Solarisbank, Suresse Direkt Bank, Sydbank, Targobank, Thurgauer Kantonalbank, Trade Republic, Tradegate, Upvest, Vanguard and VZ.</li>
+          <li>Improvement: Interactive Brokers (Flex) import supports commission adjustments, converts time-zoned timestamps to local time, and handles canceled trades better.</li>
+          <li>Improvement: On Linux, the last table column stays in place and no longer takes up all the remaining width.</li>
+          <li>Improvement: On Windows, the list of installed programs (and winget) now shows the version installed by an in-app update.</li>
+          <li>Improvement: Added Luxembourg and CBOE Australia to the Yahoo Finance exchanges, and removed exchanges that no longer deliver prices.</li>
+          <li>Fix: The IRR now treats transfers between accounts as internal. Before, currency exchanges at a rate other than the daily rate distorted the IRR.</li>
+          <li>Fix: The valuation at the end of the reporting period and the IRR no longer use a date in the future.</li>
+          <li>Fix: Dashboard widgets now follow a change of the reporting currency immediately.</li>
+          <li>Fix: In the balance discrepancy dialog, you can enter the expected balance again, including negative values.</li>
+          <li>Fix: Older versions now refuse to open unencrypted binary files saved by a newer version, instead of silently dropping data on the next save.</li>
+          <li>Fix: Saving as binary file no longer fails for some securities created by the XTB CSV import.</li>
+          <li>Fix: Double-clicking a column header separator no longer causes an internal error or leaves views with only their heading.</li>
+          <li>Fix: The error "Widget is disposed" no longer appears when opening transaction dialogs.</li>
+          <li>Fix: The secondary percentage axis in the security chart no longer keeps the scale of the previously selected security.</li>
+          <li>Fix: The "Earnings by taxonomy" widget is no longer empty after switching dashboard tabs, and dashboard tabs are no longer duplicated.</li>
+          <li>Fix: The donut chart starts at 3 o'clock again so its labels no longer overlap.</li>
+          <li>Fix: In the Flatpak version, importing several files at once shows a clear message, and file dialogs no longer start in deleted directories.</li>
+          <li>Fix: The chart tooltip no longer turns black while dragging, sorted table columns are no longer white on Windows, and the CSV column mapping dialog on macOS shows the selected field.</li>
+          <li xml:lang="de">Neu: PDF-Importer für FinecoBank und Twino.</li>
+          <li xml:lang="de">Verbesserung: Der diskrete Modus bleibt jetzt nach dem Beenden des Programms erhalten und gilt für alle geöffneten Dateien.</li>
+          <li xml:lang="de">Verbesserung: PDF-Importer für 3BankenEDV, Baader Bank, Bondora Capital, DAB, DEGIRO, DZ Bank Gruppe, EasyBank, FIL Fondsbank, ING, KBC/Bolero, Liberty Vorsorge, Lime Trading, Merkur Privatbank, NORD/LB, Nordax (NOBA Bank Group), Postbank, Raisin, Renault Bank direkt, S-Broker, Santander Consumer Bank, Saxo Bank, Schelhammer Capital Bank, Solarisbank, Suresse Direkt Bank, Sydbank, Targobank, Thurgauer Kantonalbank, Trade Republic, Tradegate, Upvest, Vanguard und VZ wurden verbessert.</li>
+          <li xml:lang="de">Verbesserung: Der Import von Interactive Brokers (Flex) unterstützt Provisionsanpassungen, rechnet Zeitstempel mit Zeitzone in Ortszeit um und behandelt stornierte Trades besser.</li>
+          <li xml:lang="de">Verbesserung: Unter Linux bleibt die letzte Tabellenspalte an ihrem Platz und nimmt nicht mehr die gesamte restliche Breite ein.</li>
+          <li xml:lang="de">Verbesserung: Unter Windows zeigen die Liste der installierten Programme (und winget) jetzt die Version an, die ein Update aus der Anwendung heraus installiert hat.</li>
+          <li xml:lang="de">Verbesserung: Luxemburg und CBOE Australia wurden zu den Yahoo-Finance-Börsen hinzugefügt, Börsen ohne Kursdaten wurden entfernt.</li>
+          <li xml:lang="de">Fehlerbehebung: Der IZF behandelt Umbuchungen zwischen Konten jetzt als intern. Bisher verfälschten Devisentausche zu einem anderen als dem Tageskurs den IZF.</li>
+          <li xml:lang="de">Fehlerbehebung: Die Bewertung am Ende des Berichtszeitraums und der IZF verwenden kein Datum in der Zukunft mehr.</li>
+          <li xml:lang="de">Fehlerbehebung: Dashboard-Widgets übernehmen eine Änderung der Berichtswährung jetzt sofort.</li>
+          <li xml:lang="de">Fehlerbehebung: Im Dialog "Saldodifferenzen finden" kannst du den erwarteten Saldo wieder eingeben, auch negative Werte.</li>
+          <li xml:lang="de">Fehlerbehebung: Ältere Versionen verweigern jetzt das Öffnen unverschlüsselter Binärdateien, die mit einer neueren Version gespeichert wurden, statt beim nächsten Speichern unbemerkt Daten zu verwerfen.</li>
+          <li xml:lang="de">Fehlerbehebung: Das Speichern als Binärdatei schlägt bei einigen Wertpapieren aus dem XTB-CSV-Import nicht mehr fehl.</li>
+          <li xml:lang="de">Fehlerbehebung: Ein Doppelklick auf die Trennlinie zwischen Spaltenüberschriften verursacht keinen internen Fehler mehr, und Ansichten zeigen danach nicht mehr nur ihre Überschrift.</li>
+          <li xml:lang="de">Fehlerbehebung: Beim Öffnen von Buchungsdialogen erscheint nicht mehr der Fehler "Widget is disposed".</li>
+          <li xml:lang="de">Fehlerbehebung: Die sekundäre Prozent-Achse im Wertpapierchart behält nicht mehr die Skalierung des zuvor ausgewählten Wertpapiers.</li>
+          <li xml:lang="de">Fehlerbehebung: Das Widget "Erträge nach Klassifikation" ist nach einem Wechsel der Dashboard-Tabs nicht mehr leer, und Dashboard-Tabs werden nicht mehr doppelt angezeigt.</li>
+          <li xml:lang="de">Fehlerbehebung: Das Donut-Diagramm beginnt wieder bei 3 Uhr, sodass sich die Beschriftungen nicht mehr überlappen.</li>
+          <li xml:lang="de">Fehlerbehebung: In der Flatpak-Version erscheint beim Import mehrerer Dateien gleichzeitig ein verständlicher Hinweis, und Dateidialoge starten nicht mehr in gelöschten Verzeichnissen.</li>
+          <li xml:lang="de">Fehlerbehebung: Der Tooltip im Chart wird beim Ziehen nicht mehr schwarz, sortierte Tabellenspalten sind unter Windows nicht mehr weiß, und der Dialog zur Spaltenzuordnung beim CSV-Import zeigt unter macOS das ausgewählte Feld an.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.90.0" date="2026-11-01">
       <description>
         <ul>
