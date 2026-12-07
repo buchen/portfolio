@@ -3,7 +3,9 @@ package name.abuchen.portfolio.ui.dialogs;
 import static name.abuchen.portfolio.util.CollectorsUtil.toMutableList;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import org.eclipse.jface.action.IMenuManager;
@@ -15,9 +17,11 @@ import org.eclipse.jface.viewers.ArrayContentProvider;
 import org.eclipse.jface.viewers.ColumnWeightData;
 import org.eclipse.jface.viewers.IStructuredSelection;
 import org.eclipse.jface.viewers.LabelProvider;
+import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.jface.viewers.TableViewerColumn;
 import org.eclipse.jface.viewers.ViewerDropAdapter;
+import org.eclipse.jface.window.Window;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.dnd.DND;
 import org.eclipse.swt.dnd.DragSourceAdapter;
@@ -46,6 +50,12 @@ public class EditReportingPeriodsDialog extends Dialog
     private TableViewer tableViewer;
     private List<ReportingPeriod> periods;
 
+    /**
+     * Maps a period as it was passed into the dialog to the period that
+     * replaced it while editing.
+     */
+    private final Map<ReportingPeriod, ReportingPeriod> replacements = new HashMap<>();
+
     public EditReportingPeriodsDialog(Shell parentShell)
     {
         super(parentShell);
@@ -59,6 +69,15 @@ public class EditReportingPeriodsDialog extends Dialog
     public List<ReportingPeriod> getReportingPeriods()
     {
         return this.periods;
+    }
+
+    /**
+     * Returns the period that replaced the given period while editing, or the
+     * given period if it was not edited.
+     */
+    public ReportingPeriod getReplacement(ReportingPeriod period)
+    {
+        return replacements.getOrDefault(period, period);
     }
 
     @Override
@@ -103,6 +122,8 @@ public class EditReportingPeriodsDialog extends Dialog
             if (e.character == SWT.BS || e.character == SWT.DEL)
                 deleteSelectedItems();
         }));
+
+        tableViewer.addDoubleClickListener(e -> editSelectedItem());
 
         setupDnD();
 
@@ -177,7 +198,44 @@ public class EditReportingPeriodsDialog extends Dialog
 
     private void fillContextMenu(IMenuManager manager)
     {
+        var edit = new SimpleAction(Messages.MenuReportingPeriodEdit, a -> editSelectedItem());
+        edit.setEnabled(tableViewer.getStructuredSelection().size() == 1);
+        manager.add(edit);
+
         manager.add(new SimpleAction(Messages.MenuReportingPeriodDelete, a -> deleteSelectedItems()));
+    }
+
+    private void editSelectedItem()
+    {
+        var selection = tableViewer.getStructuredSelection();
+        if (selection.size() != 1)
+            return;
+
+        var period = (ReportingPeriod) selection.getFirstElement();
+
+        var dialog = new ReportingPeriodDialog(getShell(), period);
+        if (dialog.open() != Window.OK)
+            return;
+
+        var edited = dialog.getReportingPeriod();
+        if (edited.equals(period))
+            return;
+
+        // keep the position of the edited period; if the edited period
+        // already exists, the list keeps only the existing entry
+        var index = periods.indexOf(period);
+        if (periods.contains(edited))
+            periods.remove(index);
+        else
+            periods.set(index, edited);
+
+        // a period can be edited several times: map the original to the
+        // latest version
+        replacements.replaceAll((original, current) -> current.equals(period) ? edited : current);
+        replacements.putIfAbsent(period, edited);
+
+        tableViewer.refresh();
+        tableViewer.setSelection(new StructuredSelection(edited), true);
     }
 
     private void deleteSelectedItems()

@@ -1087,6 +1087,7 @@ public class Messages extends NLS
     public static String MenuRenameLabel;
     public static String MenuReportingPeriodDelete;
     public static String MenuReportingPeriodDeleteConfirm;
+    public static String MenuReportingPeriodEdit;
     public static String MenuReportingPeriodInsert;
     public static String MenuReportingPeriodManage;
     public static String MenuResetChartSeries;
