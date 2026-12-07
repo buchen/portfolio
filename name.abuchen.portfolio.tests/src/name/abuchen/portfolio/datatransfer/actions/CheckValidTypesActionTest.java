@@ -158,4 +158,24 @@ public class CheckValidTypesActionTest
         t.setType(AccountTransaction.Type.TAXES);
         assertThat(action.process(t, account).getCode(), is(Status.Code.OK));
     }
+
+    @Test
+    public void testAccountTransactionUnitsInOtherCurrency()
+    {
+        Account account = new Account();
+        account.setCurrencyCode("EUR");
+
+        AccountTransaction t = new AccountTransaction();
+        t.setType(AccountTransaction.Type.INTEREST);
+        t.setMonetaryAmount(Money.of("EUR", 10_00));
+        t.addUnit(new Unit(Unit.Type.FEE, Money.of("USD", 1_00)));
+
+        assertThat(action.process(t, account).getCode(), is(Status.Code.ERROR));
+
+        t.setType(AccountTransaction.Type.DEPOSIT);
+        t.clearUnits();
+        t.addUnit(new Unit(Unit.Type.TAX, Money.of("USD", 1_00)));
+
+        assertThat(action.process(t, account).getCode(), is(Status.Code.ERROR));
+    }
 }
