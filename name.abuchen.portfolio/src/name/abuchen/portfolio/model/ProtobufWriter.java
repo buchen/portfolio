@@ -800,6 +800,8 @@ import name.abuchen.portfolio.money.Money;
                 plan.setPortfolio(lookup.getPortfolio(newPlan.getPortfolio()));
             if (newPlan.hasAccount())
                 plan.setAccount(lookup.getAccount(newPlan.getAccount()));
+            if (newPlan.hasTargetAccount())
+                plan.setTargetAccount(lookup.getAccount(newPlan.getTargetAccount()));
 
             plan.getAttributes().fromProto(newPlan.getAttributesList(), client);
 
@@ -823,6 +825,9 @@ import name.abuchen.portfolio.money.Money;
                     break;
                 case REMOVAL:
                     plan.setType(InvestmentPlan.Type.REMOVAL);
+                    break;
+                case TRANSFER:
+                    plan.setType(InvestmentPlan.Type.TRANSFER);
                     break;
                 default:
                     throw new UnsupportedOperationException();
@@ -1388,6 +1393,8 @@ import name.abuchen.portfolio.money.Money;
                 newPlan.setPortfolio(plan.getPortfolio().getUUID());
             if (plan.getAccount() != null)
                 newPlan.setAccount(plan.getAccount().getUUID());
+            if (plan.getTargetAccount() != null)
+                newPlan.setTargetAccount(plan.getTargetAccount().getUUID());
 
             newPlan.addAllAttributes(plan.getAttributes().toProto(client));
 
@@ -1411,6 +1418,9 @@ import name.abuchen.portfolio.money.Money;
                     break;
                 case REMOVAL:
                     newPlan.setType(Type.REMOVAL);
+                    break;
+                case TRANSFER:
+                    newPlan.setType(Type.TRANSFER);
                     break;
                 default:
                     throw new UnsupportedOperationException();

@@ -127,6 +127,9 @@ public class InvestmentPlanListView extends AbstractFinanceView implements Modif
             manager.add(new OpenDialogAction(this, Messages.InvestmentPlanTypeInterest) //
                             .type(InvestmentPlanDialog.class) //
                             .parameters(InvestmentPlan.Type.INTEREST));
+            manager.add(new OpenDialogAction(this, Messages.InvestmentPlanTypeTransfer) //
+                            .type(InvestmentPlanDialog.class) //
+                            .parameters(InvestmentPlan.Type.TRANSFER));
         }));
     }
 
@@ -224,6 +227,8 @@ public class InvestmentPlanListView extends AbstractFinanceView implements Modif
                         return Messages.InvestmentPlanOptionRemoval;
                     else if (plan.getPlanType() == Type.INTEREST)
                         return Messages.InvestmentPlanOptionInterest;
+                    else if (plan.getPlanType() == Type.TRANSFER)
+                        return Messages.InvestmentPlanOptionTransfer;
 
                     return Messages.LabelError;
                 }
@@ -246,7 +251,11 @@ public class InvestmentPlanListView extends AbstractFinanceView implements Modif
             public String getText(Object e)
             {
                 InvestmentPlan plan = (InvestmentPlan) e;
-                return plan.getAccount() != null ? plan.getAccount().getName() : Messages.InvestmentPlanOptionDelivery;
+                if (plan.getAccount() == null)
+                    return Messages.InvestmentPlanOptionDelivery;
+                if (plan.getTargetAccount() != null)
+                    return plan.getAccount().getName() + " \u2192 " + plan.getTargetAccount().getName(); //$NON-NLS-1$
+                return plan.getAccount().getName();
             }
 
             @Override

@@ -109,13 +109,25 @@ public class InvestmentPlanDialog extends AbstractTransactionDialog
 
         // account
 
-        ComboInput account = new ComboInput(editArea, Messages.ColumnAccount);
+        ComboInput account = new ComboInput(editArea,
+                        planType == Type.TRANSFER ? Messages.ColumnAccountFrom : Messages.ColumnAccount);
         List<Account> accounts = including(client.getActiveAccounts(), model().getAccount());
         if (planType == Type.PURCHASE_OR_DELIVERY)
             accounts = including(accounts, InvestmentPlanModel.DELIVERY);
         account.value.setInput(accounts);
         account.bindValue(Properties.account.name(), Messages.MsgMissingAccount);
         account.bindCurrency(Properties.accountCurrencyCode.name());
+
+        // target account
+
+        ComboInput targetAccount = null;
+        if (planType == Type.TRANSFER)
+        {
+            targetAccount = new ComboInput(editArea, Messages.ColumnAccountTo);
+            targetAccount.value.setInput(including(client.getActiveAccounts(), model().getTargetAccount()));
+            targetAccount.bindValue(Properties.targetAccount.name(), Messages.MsgAccountToMissing);
+            targetAccount.bindCurrency(Properties.targetAccountCurrencyCode.name());
+        }
 
         // auto-generate
 
@@ -189,7 +201,7 @@ public class InvestmentPlanDialog extends AbstractTransactionDialog
             case REMOVAL:
                 label = Messages.ColumnDebitNote;
                 break;
-            case PURCHASE_OR_DELIVERY:
+            case PURCHASE_OR_DELIVERY, TRANSFER:
                 label = Messages.ColumnAmount;
                 break;
             default:
@@ -217,8 +229,15 @@ public class InvestmentPlanDialog extends AbstractTransactionDialog
         }
 
         factory = factory.thenBelow(account.value.getControl()).label(account.label)
-                        .suffix(account.currency, currencyWidth) //
-                        .thenBelow(labelAutoGenerate, 10) //
+                        .suffix(account.currency, currencyWidth);
+
+        if (targetAccount != null)
+        {
+            factory = factory.thenBelow(targetAccount.value.getControl()).label(targetAccount.label)
+                            .suffix(targetAccount.currency, currencyWidth);
+        }
+
+        factory = factory.thenBelow(labelAutoGenerate, 10) //
                         .thenBelow(valueDate.getControl(), 10).label(lblDate);
 
         if (grossAmount != null)
@@ -250,7 +269,8 @@ public class InvestmentPlanDialog extends AbstractTransactionDialog
         stylingEngine.style(editArea);
 
         int widest = widest(lblName, securities != null ? securities.label : null,
-                        portfolio != null ? portfolio.label : null, account.label, lblDate, interval.label,
+                        portfolio != null ? portfolio.label : null, account.label,
+                        targetAccount != null ? targetAccount.label : null, lblDate, interval.label,
                         amount.label, fees != null ? fees.label : null, taxes != null ? taxes.label : null);
         startingWith(lblName).width(widest);
 

@@ -530,6 +530,7 @@ public class Messages extends NLS
     public static String InvestmentPlanOptionDeposit;
     public static String InvestmentPlanOptionInterest;
     public static String InvestmentPlanOptionRemoval;
+    public static String InvestmentPlanOptionTransfer;
     public static String InvestmentPlanTitleEditPlan;
     public static String InvestmentPlanTitleNewPlan;
     public static String InvestmentPlanTxCreated;
@@ -538,6 +539,7 @@ public class Messages extends NLS
     public static String InvestmentPlanTypeDeposit;
     public static String InvestmentPlanTypeInterest;
     public static String InvestmentPlanTypeRemoval;
+    public static String InvestmentPlanTypeTransfer;
     public static String JobLabelAutoSave;
     public static String JobLabelSyncSecuritiesOnline;
     public static String JobLabelUpdateCPI;
@@ -1130,6 +1132,7 @@ public class Messages extends NLS
     public static String MsgAccountFromMissing;
     public static String MsgAccountMustBeDifferent;
     public static String MsgAccountToMissing;
+    public static String MsgAccountsMustHaveSameCurrency;
     public static String MsgAuthenticationExpired;
     public static String MsgCheckMissingTickerSymbol;
     public static String MsgConfirmInstall;
