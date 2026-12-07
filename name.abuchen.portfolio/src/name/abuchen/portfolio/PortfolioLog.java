@@ -1,5 +1,6 @@
 package name.abuchen.portfolio;
 
+import java.io.IOException;
 import java.util.List;
 
 import org.eclipse.core.runtime.ILog;
@@ -8,6 +9,8 @@ import org.eclipse.core.runtime.MultiStatus;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.Status;
 import org.osgi.framework.FrameworkUtil;
+
+import name.abuchen.portfolio.util.WebAccess.WebAccessException;
 
 public class PortfolioLog
 {
@@ -67,11 +70,7 @@ public class PortfolioLog
     public static void abbreviated(List<? extends Throwable> errors)
     {
         StackWalker walker = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
-        Class<?> callerClass = walker.getCallerClass();
-
-        ILog log = Platform.getLog(FrameworkUtil.getBundle(PortfolioLog.class));
-        for (Throwable t : errors)
-            log.log(new Status(IStatus.ERROR, PLUGIN_ID, "[" + callerClass.getSimpleName() + "] " + t.getMessage())); //$NON-NLS-1$ //$NON-NLS-2$
+        abbreviated(walker.getCallerClass(), errors);
     }
 
     /**
@@ -82,7 +81,42 @@ public class PortfolioLog
      */
     public static void abbreviated(Throwable error)
     {
-        abbreviated(List.of(error));
+        // determine the caller here: delegating to the list variant would
+        // name PortfolioLog itself as the caller
+        StackWalker walker = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+        abbreviated(walker.getCallerClass(), List.of(error));
+    }
+
+    private static void abbreviated(Class<?> callerClass, List<? extends Throwable> errors)
+    {
+        ILog log = Platform.getLog(FrameworkUtil.getBundle(PortfolioLog.class));
+        for (Throwable t : errors)
+            log.log(buildAbbreviatedStatus(callerClass, t));
+    }
+
+    /* package */ static IStatus buildAbbreviatedStatus(Class<?> callerClass, Throwable error)
+    {
+        return new Status(IStatus.ERROR, PLUGIN_ID, "[" + callerClass.getSimpleName() + "] " + describe(error)); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    /**
+     * Returns a one-line description of the error for the log: its message,
+     * preceded by the type of the error where the message alone does not say
+     * what went wrong. An UnknownHostException, for example, carries only the
+     * host name. The plain IOException, IllegalArgumentException and
+     * WebAccessException the quote feeds create carry a complete message.
+     */
+    public static String describe(Throwable error)
+    {
+        var message = error.getMessage();
+        if (message == null || message.isBlank())
+            return error.getClass().getSimpleName();
+
+        var type = error.getClass();
+        if (type == IOException.class || type == IllegalArgumentException.class || type == WebAccessException.class)
+            return message;
+
+        return type.getSimpleName() + ": " + message; //$NON-NLS-1$
     }
 
     /**
