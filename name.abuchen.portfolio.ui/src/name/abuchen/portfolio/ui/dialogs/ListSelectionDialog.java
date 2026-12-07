@@ -1,5 +1,6 @@
 package name.abuchen.portfolio.ui.dialogs;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -287,7 +288,7 @@ public class ListSelectionDialog extends Dialog
 
     private Object[] enabledElements(IStructuredSelection selection)
     {
-        return selection.toList().stream().filter(e -> !disabledElements.contains(e)).toArray();
+        return Arrays.stream(selection.toArray()).filter(e -> !disabledElements.contains(e)).toArray();
     }
 
     private void updateOkButton()

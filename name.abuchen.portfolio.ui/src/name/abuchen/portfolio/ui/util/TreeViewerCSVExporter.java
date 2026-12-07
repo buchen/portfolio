@@ -16,6 +16,7 @@ import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.swt.widgets.Shell;
 
 import name.abuchen.portfolio.money.Values;
+import name.abuchen.portfolio.ui.util.viewers.FillerColumn;
 import name.abuchen.portfolio.ui.util.viewers.SharesLabelProvider;
 import name.abuchen.portfolio.util.TextUtil;
 
@@ -53,7 +54,10 @@ public class TreeViewerCSVExporter extends AbstractCSVExporter
             for (int ii = 0; ii < depth; ii++)
                 printer.print(label + " " + (ii + 1)); //$NON-NLS-1$
             for (int ii = 1; ii < columnCount; ii++)
-                printer.print(viewer.getTree().getColumn(ii).getText());
+            {
+                if (labels[ii] != null)
+                    printer.print(viewer.getTree().getColumn(ii).getText());
+            }
             printer.println();
 
             // write body
@@ -69,6 +73,10 @@ public class TreeViewerCSVExporter extends AbstractCSVExporter
     {
         for (int ii = 0; ii < labels.length; ii++)
         {
+            // the filler column is not exported (labels[ii] stays null)
+            if (FillerColumn.isFiller(viewer.getTree().getColumn(ii)))
+                continue;
+
             // label provider other than ColumnLabelProvider need special
             // treatment as there is no easy #getText method
             IBaseLabelProvider blp = viewer.getLabelProvider(ii);
@@ -116,6 +124,9 @@ public class TreeViewerCSVExporter extends AbstractCSVExporter
 
         for (int ii = 1; ii < labels.length; ii++)
         {
+            if (labels[ii] == null)
+                continue;
+
             String text = labels[ii].getText(element);
             printer.print(text != null ? TextUtil.sanitizeFormattedNumber(text) : ""); //$NON-NLS-1$
         }
