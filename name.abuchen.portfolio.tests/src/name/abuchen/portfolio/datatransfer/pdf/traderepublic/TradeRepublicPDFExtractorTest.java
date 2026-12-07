@@ -4257,6 +4257,146 @@ public class TradeRepublicPDFExtractorTest
     }
 
     @Test
+    public void testKontoauszug43()
+    {
+        var extractor = new TradeRepublicPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Kontoauszug43.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(0L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(28L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(1L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(28));
+        new AssertImportActions().check(results, "EUR");
+
+        // assert transaction
+        assertThat(results, hasItem(deposit(hasDate("2026-09-01"), hasAmount("EUR", 6.06), //
+                        hasSource("Kontoauszug43.txt"), hasNote("Saveback cash reward"))));
+
+        // assert transaction
+        assertThat(results, hasItem(withFailureMessage( //
+                        Messages.MsgErrorTransactionAlternativeDocumentRequired, //
+                        interest( //
+                                        hasDate("2026-09-01"), //
+                                        hasSource("Kontoauszug43.txt"), //
+                                        hasNote(null), //
+                                        hasAmount("EUR", 1.97), hasGrossValue("EUR", 1.97), //
+                                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00)))));
+
+        // assert transaction
+        assertThat(results, hasItem(deposit(hasDate("2026-09-01"), hasAmount("EUR", 1000.00), //
+                        hasSource("Kontoauszug43.txt"), //
+                        hasNote("Incoming transfer from CrEJYyVEZ DyvMs (Yj49089177309763025404)"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-01"), hasAmount("EUR", 8.99), //
+                        hasSource("Kontoauszug43.txt"), hasNote("HZYKhz HcsS* NJ1883HC4"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-03"), hasAmount("EUR", 8.39), //
+                        hasSource("Kontoauszug43.txt"), hasNote("wiwOuD* Ey30Q2N76"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-04"), hasAmount("EUR", 6.69), //
+                        hasSource("Kontoauszug43.txt"), hasNote("WHriFvVSG ruMsAAX OHG"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-05"), hasAmount("EUR", 6.00), //
+                        hasSource("Kontoauszug43.txt"), hasNote("QDfjEml Nrjt tdLgns"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-05"), hasAmount("EUR", 10.43), //
+                        hasSource("Kontoauszug43.txt"), hasNote("WaPxgqtF ZCgQWCg iKmiVuAw"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-10"), hasAmount("EUR", 4.99), //
+                        hasSource("Kontoauszug43.txt"), hasNote("hITNYECdiu"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-11"), hasAmount("EUR", 93.80), //
+                        hasSource("Kontoauszug43.txt"), hasNote("kKSZ 2179 ZVudqZQdh"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-12"), hasAmount("EUR", 17.66), //
+                        hasSource("Kontoauszug43.txt"), hasNote("zMqMsTOKOxgT mGlMeSV"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-13"), hasAmount("EUR", 147.86), //
+                        hasSource("Kontoauszug43.txt"), hasNote("DNA"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-13"), hasAmount("EUR", 61.15), //
+                        hasSource("Kontoauszug43.txt"), hasNote("vsi HkIbY IuUjVvFE"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-14"), hasAmount("EUR", 139.59), //
+                        hasSource("Kontoauszug43.txt"), hasNote("SBDXHl 9873"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-15"), hasAmount("EUR", 120.50), //
+                        hasSource("Kontoauszug43.txt"), hasNote("PKmq nmNyqhC 131431124"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-15"), hasAmount("EUR", 7.39), //
+                        hasSource("Kontoauszug43.txt"), hasNote("AnyDceWWy vTFIrZl OHG"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-16"), hasAmount("EUR", 39.12), //
+                        hasSource("Kontoauszug43.txt"), hasNote("VTQIDEBZ canQiBX dHitOAjY"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-19"), hasAmount("EUR", 6.49), //
+                        hasSource("Kontoauszug43.txt"), hasNote("PpScWAHky NLwVrgn OHG"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-20"), hasAmount("EUR", 5.00), //
+                        hasSource("Kontoauszug43.txt"), hasNote("NVdVxE VrFPAGBXGJNk"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-21"), hasAmount("EUR", 39.79), //
+                        hasSource("Kontoauszug43.txt"), hasNote("OjPbbIhx gNDhqxx fsodTWMk"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-23"), hasAmount("EUR", 7.59), //
+                        hasSource("Kontoauszug43.txt"), hasNote("wtDrmBRZ Yfhbqsm wYdnRpvc"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-24"), hasAmount("EUR", 1296.55), //
+                        hasSource("Kontoauszug43.txt"), //
+                        hasNote("Outgoing transfer for JXnFRGWWK LylBX (XT67388155384671011356)"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-25"), hasAmount("EUR", 8.21), //
+                        hasSource("Kontoauszug43.txt"), hasNote("EmtBdCOO fAXqPUH beigZJAa"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-27"), hasAmount("EUR", 7.00), //
+                        hasSource("Kontoauszug43.txt"), hasNote("SumUp *TeEcq vzzWw Ra"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-27"), hasAmount("EUR", 69.99), //
+                        hasSource("Kontoauszug43.txt"), hasNote("DMrDk jDlywv"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-28"), hasAmount("EUR", 8.00), //
+                        hasSource("Kontoauszug43.txt"), hasNote("SumUp *Gz pexcr qpGL"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-29"), hasAmount("EUR", 7.00), //
+                        hasSource("Kontoauszug43.txt"), hasNote("SumUp *XKcDLBL ozWw"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-30"), hasAmount("EUR", 6.00), //
+                        hasSource("Kontoauszug43.txt"), hasNote("SumUp *LnOxiTy fxtVyW"))));
+    }
+
+    @Test
     public void testAccountStatementSummary_it01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());

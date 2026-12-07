@@ -1,0 +1,168 @@
+PDFBox Version: 3.0.8
+Portfolio Performance Version: 0.91.0
+System: win32 | x86_64 | 21.0.5+11-LTS | Azul Systems, Inc.
+-----------------------------------------
+TRADE REPUBLIC BANK GMBH  BRUNNENSTRASSE 19-21  10119 BERLIN
+YxIynivqf uNPIh DATUM 01 Sept. 2026 - 30 Sept. 2026
+IpJVKtYepRGmwuvE 54 IBAN mM20584698329970971628
+33779 Txpkbag BIC TRBKDEBBXXX
+KONTOÜBERSICHT
+PRODUKT ANFANGSSALDO ZAHLUNGSEINGANG ZAHLUNGSAUSGANG ENDSALDO
+Cashkonto 1.246,15 € 1.046,49 € 2.190,24 € 102,40 €
+UMSATZÜBERSICHT
+DATUM TYP BESCHREIBUNG ZAHLUNGSEINGANG ZAHLUNGSAUSGANG SALDO
+01 
+Sept. Bonus Saveback cash reward 6,06 € 1.252,21 €
+2026
+01 
+Sept. Zinsen Interest payment 1,97 € 1.254,18 €
+2026
+01 
+Sept. Kartentransaktion HZYKhz HcsS* NJ1883HC4 8,99 € 1.245,19 €
+2026
+01 
+Incoming transfer from CrEJYyVEZ DyvMs 
+Sept. Überweisung 1.000,00 € 2.245,19 €
+(Yj49089177309763025404)
+2026
+02 Savings plan execution qz97555FWW81 zRFFRV ETFs ICAV - 
+Sept. Handel SFGXSC BhHLZvgxIkEeO UCITS ETF USD Distributing, 50,00 € 2.195,19 €
+2026 quantity: 5.709717
+02 Savings plan execution Je12476QTA42 qfSArY ETFs ICAV - 
+Sept. Handel mtFzQv HjsXXIgOPTNsJ UCITS ETF USD Distributing, 6,06 € 2.189,13 €
+2026 quantity: 0.692017
+03 
+Sept. Kartentransaktion wiwOuD* Ey30Q2N76 8,39 € 2.180,74 €
+2026
+04 
+Sept. Kartentransaktion WHriFvVSG ruMsAAX OHG 6,69 € 2.174,05 €
+2026
+05 
+Sept. Kartentransaktion QDfjEml Nrjt tdLgns 6,00 € 2.168,05 €
+2026
+Trade Republic Bank GmbH www.traderepublic.com Sitz der Gesellschaft: Berlin Geschäftsführer
+Brunnenstraße 19-21 AG Charlottenburg HRB 244347 B Andreas Torner
+10119 Berlin Umsatzsteuer-ID DE307510626 Gernot Mittendorfer
+Christian Hecker
+Thomas Pischke
+Erstellt am 2026-10-01 21:37:01 Europe/Berlin (UTC+02:00) Seite 1 von 4
+TRADE REPUBLIC BANK GMBH BRUNNENSTRASSE 19-21 10119 BERLIN
+DATUM TYP BESCHREIBUNG ZAHLUNGSEINGANG ZAHLUNGSAUSGANG SALDO
+05 
+Sept. Kartentransaktion WaPxgqtF ZCgQWCg iKmiVuAw 10,43 € 2.157,62 €
+2026
+10 
+Sept. Kartentransaktion hITNYECdiu 4,99 € 2.152,63 €
+2026
+11 
+kKSZ 2179 ZVudqZQdh, 701,03 DKK, exchange rate: 
+Sept. Kartentransaktion 93,80 € 2.058,83 €
+0,1338031, ECB rate: 0,1337828437, markup: 0,01514118 %
+2026
+12 
+zMqMsTOKOxgT mGlMeSV, 132,00 DKK, exchange rate: 
+Sept. Kartentransaktion 17,66 € 2.041,17 €
+0,1337879, ECB rate: 0,1337828437, markup: 0,00377948 %
+2026
+13 
+DNA, 1.105,00 DKK, exchange rate: 0,13381, ECB rate: 
+Sept. Kartentransaktion 147,86 € 1.893,31 €
+0,1337828437, markup: 0,02029879 %
+2026
+13 
+vsi HkIbY IuUjVvFE, 457,00 DKK, exchange rate: 0,1338074, 
+Sept. Kartentransaktion 61,15 € 1.832,16 €
+ECB rate: 0,1337828437, markup: 0,01835534 %
+2026
+14 
+Sept. Kartentransaktion SBDXHl 9873 139,59 € 1.692,57 €
+2026
+15 
+Sept. Kartentransaktion PKmq nmNyqhC 131431124 120,50 € 1.572,07 €
+2026
+15 
+Sept. Kartentransaktion AnyDceWWy vTFIrZl OHG 7,39 € 1.564,68 €
+2026
+16 
+Sept. Kartentransaktion VTQIDEBZ canQiBX dHitOAjY 39,12 € 1.525,56 €
+2026
+19 
+Sept. Kartentransaktion PpScWAHky NLwVrgn OHG 6,49 € 1.519,07 €
+2026
+20 
+Sept. Kartentransaktion NVdVxE VrFPAGBXGJNk 5,00 € 1.514,07 €
+2026
+21 
+Sept. Kartentransaktion OjPbbIhx gNDhqxx fsodTWMk 39,79 € 1.474,28 €
+2026
+23 
+Sept. Kartentransaktion wtDrmBRZ Yfhbqsm wYdnRpvc 7,59 € 1.466,69 €
+2026
+Trade Republic Bank GmbH www.traderepublic.com Sitz der Gesellschaft: Berlin Geschäftsführer
+Brunnenstraße 19-21 AG Charlottenburg HRB 244347 B Andreas Torner
+10119 Berlin Umsatzsteuer-ID DE307510626 Gernot Mittendorfer
+Christian Hecker
+Thomas Pischke
+Erstellt am 2026-10-01 21:37:01 Europe/Berlin (UTC+02:00) Seite 2 von 4
+TRADE REPUBLIC BANK GMBH BRUNNENSTRASSE 19-21 10119 BERLIN
+DATUM TYP BESCHREIBUNG ZAHLUNGSEINGANG ZAHLUNGSAUSGANG SALDO
+24 
+Outgoing transfer for JXnFRGWWK LylBX 
+Sept. Überweisung 1.296,55 € 170,14 €
+(XT67388155384671011356)
+2026
+25 
+Sept. Kartentransaktion EmtBdCOO fAXqPUH beigZJAa 8,21 € 161,93 €
+2026
+27 
+Sept. Kartentransaktion SumUp *TeEcq vzzWw Ra 7,00 € 154,93 €
+2026
+27 
+Sept. Kartentransaktion DMrDk jDlywv 69,99 € 84,94 €
+2026
+28 
+Sept. Kartentransaktion SumUp *Gz pexcr qpGL 8,00 € 76,94 €
+2026
+29 
+Sept. Kartentransaktion SumUp *XKcDLBL ozWw 7,00 € 69,94 €
+2026
+30 
+Sept. Kartentransaktion SumUp *LnOxiTy fxtVyW 6,00 € 63,94 €
+2026
+30 
+Sept. Ertrag Cash Dividend for ISIN DW839suGLu35 38,46 € 102,40 €
+2026
+BARMITTELÜBERSICHT
+Zum 30 Sept. 2026
+TREUHANDKONTEN SALDO
+Natixis 102,40 €
+GELDMARKTFONDS ISIN STK. / NOMINALE KURS PRO STÜCK KURSWERT IN EUR
+Deutsche Managed Euro Fund II IE000WZK69T5 0,00 1,00 € 0,00 €
+HINWEISE ZUM KONTOAUSZUG
+Bitte überprüfe Deinen Kontoauszug, da Einwendungen unverzüglich geltend gemacht/erhoben werden müssen. Bitte beachte, dass der 
+angegebene Kontostand nicht die Wertstellung der einzelnen Buchungen bzw. Transaktionen berücksichtigt, der genannte Betrag bzw. 
+Nennbetrag also nicht dem für die Zinsrechnung maßgeblichen Kontostand entsprechen muss. Ein Rechnungsabschluss gilt als 
+genehmigt, sofern Du innerhalb von 6 Wochen keine Einwendungen erhebst. Zur Fristwahrung genügt die Einreichung einer Einwendung 
+Trade Republic Bank GmbH www.traderepublic.com Sitz der Gesellschaft: Berlin Geschäftsführer
+Brunnenstraße 19-21 AG Charlottenburg HRB 244347 B Andreas Torner
+10119 Berlin Umsatzsteuer-ID DE307510626 Gernot Mittendorfer
+Christian Hecker
+Thomas Pischke
+Erstellt am 2026-10-01 21:37:01 Europe/Berlin (UTC+02:00) Seite 3 von 4
+TRADE REPUBLIC BANK GMBH BRUNNENSTRASSE 19-21 10119 BERLIN
+über unseren Kundenservice (Chat). Alle Chats sind Gegenstand unabhängiger Überprüfungen durch den Bereich Internal Audit. Dieser 
+Kontoauszug gilt im Zusammenhang mit den zugrundeliegenden Verträgen laut angegebener Kontonummer als Rechnung i.S.d. UStG. 
+Die Guthaben, die bei Treuhandbanken verwahrt werden, sind jeweils bis zu €100.000 von der Einlagensicherung der Treuhandbank 
+gesichert. Die Anteile an qualifizierten Geldmarktfonds (QMMF) sind für den unwahrscheinlichen Fall einer Insolvenz von Trade Republic 
+geschützt. Weitere Informationen zur Sicherung Deiner Gelder findest Du unter https://support.traderepublic.com.
+BESTÄTIGUNG DER GÜLTIGKEIT DES DOKUMENTS
+Als digitaler Dienstleister kommunizieren wir mit unseren Kunden elektronisch statt auf Papier und per Post. Kontoauszüge, Bescheinigungen und andere Dokumente werden 
+daher ausschließlich über die Trade Republic-App erstellt und bereitgestellt. Diese Dokumente sind rechtsgültige, von Trade Republic ausgestellte Originalunterlagen und 
+können Behörden, Finanzinstituten oder anderen Dritten als offizielle Dokumente vorgelegt werden. Trade Republic stellt keine gleichwertigen Versionen dieser Dokumente 
+über andere Kanäle bereit, weder in elektronischer Form noch in gedruckter Form oder per Post.
+Trade Republic Bank GmbH www.traderepublic.com Sitz der Gesellschaft: Berlin Geschäftsführer
+Brunnenstraße 19-21 AG Charlottenburg HRB 244347 B Andreas Torner
+10119 Berlin Umsatzsteuer-ID DE307510626 Gernot Mittendorfer
+Christian Hecker
+Thomas Pischke
+Erstellt am 2026-10-01 21:37:01 Europe/Berlin (UTC+02:00) Seite 4 von 4
