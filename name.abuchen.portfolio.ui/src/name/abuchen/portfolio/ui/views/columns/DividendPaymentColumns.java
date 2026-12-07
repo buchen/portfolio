@@ -12,10 +12,11 @@ import name.abuchen.portfolio.model.Adaptor;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.model.SecurityEvent.DividendEvent;
+import name.abuchen.portfolio.money.ExchangeRateProviderFactory;
 import name.abuchen.portfolio.money.Money;
-import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.ui.Messages;
 import name.abuchen.portfolio.ui.util.Colors;
+import name.abuchen.portfolio.ui.util.DividendAmountFormat;
 import name.abuchen.portfolio.ui.util.viewers.Column;
 import name.abuchen.portfolio.ui.util.viewers.ColumnViewerSorter;
 import name.abuchen.portfolio.ui.util.viewers.DateLabelProvider;
@@ -98,9 +99,9 @@ public class DividendPaymentColumns
         return column;
     }
 
-    static Column createNextDividendPaymentAmount(Client client)
+    static Column createNextDividendPaymentAmount(Client client, ExchangeRateProviderFactory factory)
     {
-        Column column = new Column("nextdivpayment", Messages.ColumnDividendsNextPaymentAmount, SWT.RIGHT, 60); //$NON-NLS-1$
+        Column column = new Column("nextdivpayment", Messages.ColumnDividendsNextPaymentAmount, SWT.RIGHT, 120); //$NON-NLS-1$
         column.setMenuLabel(Messages.ColumnDividendsNextPaymentAmount_MenuLabel);
         column.setGroupLabel(Messages.GroupLabelDividends);
         column.setVisible(false);
@@ -116,11 +117,11 @@ public class DividendPaymentColumns
                 if (security == null)
                     return null;
 
-                Money amount = getPaymentAmount(now, security);
-                if (amount == null)
+                DividendEvent event = getNextPaymentEvent(now, security);
+                if (event == null)
                     return null;
 
-                return Values.Money.formatAlwaysVisible(amount, client.getBaseCurrency());
+                return DividendAmountFormat.format(event, factory, client.getBaseCurrency());
             }
         });
         column.setSorter(ColumnViewerSorter.create(element -> {
@@ -132,19 +133,25 @@ public class DividendPaymentColumns
 
     private static Money getPaymentAmount(LocalDate now, Security security)
     {
+        DividendEvent event = getNextPaymentEvent(now, security);
+        return event != null ? event.getAmount() : null;
+    }
+
+    private static DividendEvent getNextPaymentEvent(LocalDate now, Security security)
+    {
         return security.getEvents().stream() //
                         .filter(DividendEvent.class::isInstance) //
                         .map(e -> (DividendEvent) e) //
                         .sorted((e1, e2) -> e1.getPaymentDate().compareTo(e2.getPaymentDate())) //
                         .filter(d -> !now.isAfter(d.getPaymentDate())) //
-                        .map(DividendEvent::getAmount).findFirst().orElse(null);
+                        .findFirst().orElse(null);
     }
 
-    public static Stream<Column> createFor(Client client)
+    public static Stream<Column> createFor(Client client, ExchangeRateProviderFactory factory)
     {
         return Stream.of(createNextDividendExDateColumn(), //
                         createNextDividendPaymentDateColumn(), //
-                        createNextDividendPaymentAmount(client));
+                        createNextDividendPaymentAmount(client, factory));
     }
 
 }

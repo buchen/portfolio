@@ -27,10 +27,11 @@ import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.model.SecurityEvent;
 import name.abuchen.portfolio.model.SecurityEvent.DividendEvent;
-import name.abuchen.portfolio.money.Values;
+import name.abuchen.portfolio.money.ExchangeRateProviderFactory;
 import name.abuchen.portfolio.ui.Images;
 import name.abuchen.portfolio.ui.Messages;
 import name.abuchen.portfolio.ui.util.ContextMenu;
+import name.abuchen.portfolio.ui.util.DividendAmountFormat;
 import name.abuchen.portfolio.ui.util.SimpleAction;
 import name.abuchen.portfolio.ui.util.TableViewerCSVExporter;
 import name.abuchen.portfolio.ui.util.swt.ActiveShell;
@@ -52,6 +53,9 @@ public class SecurityEventsPane implements InformationPanePage
 
     @Inject
     private Client client;
+
+    @Inject
+    private ExchangeRateProviderFactory factory;
 
     @Inject
     private IPreferenceStore preferences;
@@ -136,14 +140,14 @@ public class SecurityEventsPane implements InformationPanePage
                         .create(e -> e instanceof DividendEvent dividendEvent ? dividendEvent.getPaymentDate() : null));
         support.addColumn(column);
 
-        column = new Column(Messages.ColumnAmount, SWT.NONE, 80);
+        column = new Column(Messages.ColumnAmount, SWT.NONE, 130);
         column.setLabelProvider(new ColumnLabelProvider()
         {
             @Override
             public String getText(Object element)
             {
                 return element instanceof DividendEvent dividendEvent
-                                ? Values.Money.formatAlwaysVisible(dividendEvent.getAmount(), client.getBaseCurrency())
+                                ? DividendAmountFormat.format(dividendEvent, factory, client.getBaseCurrency())
                                 : null;
             }
         });

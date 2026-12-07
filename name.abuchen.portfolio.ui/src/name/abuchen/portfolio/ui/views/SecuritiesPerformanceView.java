@@ -1673,7 +1673,7 @@ public class SecuritiesPerformanceView extends AbstractFinanceView implements Re
                         ColumnViewerSorter.create(e -> ((LazySecurityPerformanceRecord) e).getPeriodicity().ordinal()));
         recordColumns.addColumn(column);
 
-        DividendPaymentColumns.createFor(getClient()).forEach(c -> {
+        DividendPaymentColumns.createFor(getClient(), factory).forEach(c -> {
             c.setLabelProvider(new RowElementLabelProvider(c));
             recordColumns.addColumn(c);
         });
