@@ -9059,6 +9059,33 @@ public class ComdirectPDFExtractorTest
     }
 
     @Test
+    public void testFinanzreport16()
+    {
+        var extractor = new ComdirectPDFExtractor(new Client());
+
+        var errors = new ArrayList<Exception>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Finanzreport16.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(0L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(2L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // assert transactions
+        assertThat(results, hasItem(removal(hasDate("2026-11-03"), hasAmount("EUR", 500.00), //
+                        hasSource("Finanzreport16.txt"), hasNote("Lastschrift"))));
+
+        assertThat(results, hasItem(deposit(hasDate("2026-11-04"), hasAmount("EUR", 26.59), //
+                        hasSource("Finanzreport16.txt"), hasNote("Übertrag"))));
+    }
+
+    @Test
     public void testWertpapierVerwahrentgelt01()
     {
         var extractor = new ComdirectPDFExtractor(new Client());

@@ -1,0 +1,134 @@
+```
+PDFBox Version: 3.0.8
+Portfolio Performance Version: 0.90.0
+System: win32 | x86_64 | 21.0.5+11-LTS | Azul Systems, Inc.
+-----------------------------------------
+www.comdirect.de
+comdirect, 25449 Quickborn 102 38 010
+Herrn Telefon: 04106 - 708 25 00
+Vorname Nachname Telefax: 04106 - 708 25 85
+Straße 1231 E-Mail: www.comdirect.de/kontakt
+12345 Ort (E-Mail über Kontaktformular)
+Kundennummer: 123 4567890
+Finanzreport Nr. 11 per 01.12.2026 02.12.2026
+Sehr geehrter Herr Nachname,
+in Ihrem aktuellen Finanzreport finden Sie alle Informationen rund um Ihre Kundenverbindung.
+Haben Sie noch Fragen? Alle Informationen zu unseren Produkten und Services finden Sie unter 
+www.comdirect.de
+Viele Grüße
+Ihr comdirect Team
+Aktuelle Informationen:
+Die ganze Welt passt auch in Ihr Depot. Investieren Sie weltweit und breit gestreut mit dem 
+comdirect All World ETF, der bereits jetzt ein Fondsvolumen von über 100 Mio. US-Dollar besitzt. 
+Mehr unter: www.comdirect.de/all-world-etf
+Sparen lohnt sich: Eröffnen Sie jetzt ein comdirect Depot mit Sparplan und sichern Sie sich 150 
+Euro Prämie. Mehr unter: www.comdirect.de/depot
+Mit dem Junior Depot bauen Sie Startkapital auf, mit dem Junior Giro lernt Ihr Kind den Umgang 
+mit Geld. Jetzt bis 31.01.2027 mit Aktionsvorteilen und Geschenken für Ihr Kind! Mehr unter: 
+www.comdirect.de/junior-produkte
+comdirect – eine Marke der Commerzbank AG USt-ID: DE 114 103 514
+25449 Quickborn
+Finanzreport Nr. 11 per 02.12.2026 - Seite 2
+Kundennummer 123 4567890
+Kontoübersicht
+Ihre aktuellen Salden IBAN Saldo in EUR
+Girokonto DE00 0000 0000 0000 0000 00 +526,59
+Tagesgeld PLUS-Konto DE00 0000 0000 0000 0000 01 +0,00
+Gesamtsaldo 01.12.2026 +526,59
+Girokonto Dispositionskredit  0 EUR
+Buchungstag Vorgang Auftraggeber/Empfänger Buchungstext Ausgang
+Valuta Referenz IBAN/BIC Eingang
+Alter Saldo 02.11.2026 +1.000,00
+03.11.2026 Lastschrift / bla MANDATSREF 123456                       - 500,00
+03.11.2026 Belastung 1234 GLAEUBIGER-ID 
+71111111111D DE11ZZZ000000111                          11 
+1111/11111 BLA BLUBB A DUMDIDUM                          
+BLA BLUB UND DUMDIDUM
+BLA                          End-to-End-Ref.:                                             
+111111111                                                    
+CORE / Mandatsref.:                                          
+1234567890                                                   
+Gläubiger-ID:                                                
+DE71ZZZ00000012345
+04.11.2026 Übertrag / Vorname Nachname Blub Ginmon                         + 2 6 ,59
+04.11.2026 Überweisung End-to-End-Ref.:                                             
+BLA DAB/A1/123456789/2026-11-03
+VN1/12345
+Neuer Saldo 01.12.2026 +526,59
+Tagesgeld PLUS-Konto
+Buchungstag Vorgang Auftraggeber/Empfänger Buchungstext Ausgang
+Valuta Referenz IBAN/BIC Eingang
+Alter Saldo 02.11.2026 0,00
+Neuer Saldo 01.12.2026 +0,00
+comdirect – eine Marke der Commerzbank AG USt-ID: DE 114 103 514
+25449 Quickborn
+Finanzreport Nr. 11 per 02.12.2026 - Seite 5
+Kundennummer 123 4567890
+Steuerübersicht1
+Steuerliche Daten EUR
+Gewinne/Verluste Aktien (Saldo) 0,00
+Verlustverrechnungstopf Aktien 0,00
+Gewinne/Verluste Sonstige (Saldo) 0,00
+Verlustverrechnungstopf Sonstige 0,00
+Eingereichter Freibetrag 0,00
+In Anspruch genommener Freibetrag 0,00
+Verbleibender Freibetrag 0,00
+Anrechenbare ausländische Quellensteuer 0,00
+Abgeführte Kapitalertragsteuer 0,00
+Abgeführte Solidaritätszuschlag 0,00
+Abgeführte Kirchensteuer 0,00
+Angerechenbare ausländische Quellensteuer 0,00
+1 Dieses ist keine Steuerbescheinigung.
+Zinsübersicht
+Girokonto
+Zinssatz für die Inanspruchnahme des Dispositionskredites: 9,15% p. a. (gültig ab: 22.10.2026)
+Zinssatz für geduldete Überziehungen: 6,52% p. a. (gültig ab: 20.11.2026)
+Verrechnungskonto/Tagesgeldkonto/O&F-Konto
+Zinssatz für geduldete Überziehungen: 6,52% p. a. (gültig ab: 20.11.2026)
+Wertpapierkreditkonto
+Zinssatz für die Inanspruchnahme des Wertpapierkredits: 6,55% p. a. (gültig ab: 22.10.2026)
+Zinssatz für geduldete Überziehungen: 13,65% p. a. (gültig ab: 22.10.2026)
+Zinsgleitklausel für variable Sollzinssätze:
+comdirect – eine Marke der Commerzbank AG (im Folgenden comdirect genannt) wird variable Sollzinssätze entsprechend 
+den Änderungen des Hauptrefinanzierungszinssatzes der Europäischen Zentralbank (nachfolgend EZB-Zinssatz) nach 
+folgender Maßgabe anpassen: Sofern am letzten Bankarbeitstag vor dem 15. eines Kalendermonats von comdirect eine 
+Erhöhung des EZB-Zinssatzes um mindestens 0,25 Prozentpunkte gegenüber dem EZB-Zinssatz im Monat der letzten 
+Zinsanpassung festgestellt wird, erhöht comdirect den variablen Sollzinssatz entsprechend. comdirect verpflichtet sich 
+dagegen zur Senkung des variablen Sollzinssatzes um die Veränderung des EZB-Zinssatzes, wenn der EZB-Zinssatz um 
+mindestens 0,25 Prozentpunkte gesunken ist. Die Zinsanpassungen werden 5 Bankarbeitstage nach dem 15. eines 
+Kalendermonats ohne gesonderte Erklärung gegenüber der/dem Kontoinhaber/-in bei comdirect wirksam. comdirect wird 
+die/den Kontoinhaber/-in in regelmäßigen Zeitabständen im Finanzreport unterrichten. Der/Die Kontoinhaber/-in kann die 
+Höhe des EZB-Zinssatzes jederzeit auf der Webseite von comdirect bzw. in anderen öffentlich zugänglichen Medien 
+(insbesondere www.bundesbank.de) einsehen.
+comdirect – eine Marke der Commerzbank AG USt-ID: DE 114 103 514
+25449 Quickborn
+Finanzreport Nr. 11 per 02.12.2026 - Seite 6
+Kundennummer 123 4567890
+Wichtige Hinweise
+1. Ihre individuellen Vergünstigungen
+Informieren Sie sich jetzt über unser attraktives Preismodell und profitieren Sie von vielen individuellen Vergünstigungen.
+Details finden Sie unter www.comdirect.de/konditionen. Es gilt das aktuelle Preis- und Leistungsverzeichnis.
+2. Einwendungen zu Konto- und Depotbuchungen
+Sollten Sie Fragen oder Einwendungen zu den Konto- und Depotbuchungen haben, bitten wir Sie, uns dieses innerhalb 6 
+Wochen nach Erhalt des Finanzreportes unter Angabe Ihrer Kundennummer in Textform mitzuteilen.
+3. Ihre Kontodisposition
+Der Kontostand berücksichtigt nicht die Valuta (Wertstellung) der einzelnen Buchungen. Das bedeutet, dass der angezeigte 
+Kontostand nicht dem tatsächlichen Kontoguthaben entsprechen muss und bei Verfügungen möglicherweise Zinsen für die 
+Inanspruchnahme einer eingeräumten oder geduldeten Kontoüberziehung anfallen können. Bitte berücksichtigen Sie bei Ihrer 
+Disposition daher ggf. die Wertstellungen der Kontoumsätze der letzten Tage.
+4. Hinweis zur Einlagensicherung
+Guthaben sind als Einlagen nach Maßgabe des Einlagensicherungsgesetzes entschädigungsfähig. Nähere Informationen 
+können dem "Informationsbogen für den Einleger" entnommen werden. Diesen finden Sie unter 
+www.comdirect.de/infobogen
+5. Hinweis zu kreditfinanzierten Depots
+Die Wertpapiere Ihres Depots sind u. U. ganz oder zum Teil kreditfinanziert.
+6. Hinweis zur standardisierten Zahlungskontenterminologie
+Nachfolgende Begriffe entsprechen den Begriffen der standardisierten Zahlungskontenterminologie: girocard (Debitkarte), 
+Visa-Debitkarte, Visa-Karte (Kreditkarte) und Dispositionskredit (eingeräumte Kontoüberziehung). 
+7. Übersicht Ihrer Kontodaten IBAN BIC
+Girokonto DE00 0000 0000 0000 0000 00 BICXXXXX001
+Tagesgeld PLUS-Konto DE00 0000 0000 0000 0000 01
+comdirect – eine Marke der Commerzbank AG USt-ID: DE 114 103 514
+25449 Quickborn
+
+```
