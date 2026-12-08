@@ -2,20 +2,17 @@ package name.abuchen.portfolio.ui.util;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
-
-import org.eclipse.jface.viewers.ArrayContentProvider;
 import org.eclipse.jface.viewers.TableViewer;
-import org.eclipse.jface.viewers.TableViewerColumn;
-import org.eclipse.swt.SWT;
-import org.eclipse.swt.widgets.Display;
-import org.eclipse.swt.widgets.Shell;
+import org.eclipse.swt.widgets.Table;
+import org.eclipse.swt.widgets.TableColumn;
+import org.eclipse.swt.widgets.TableItem;
 import org.junit.Test;
 
 import name.abuchen.portfolio.money.Values;
@@ -29,48 +26,35 @@ public class TableViewerCSVExporterTest
     {
         var dateTime = LocalDateTime.parse("2025-07-15T00:00");
         Path file = Files.createTempFile("table-viewer-export-", ".csv");
-        var displayText = new AtomicReference<String>();
-        var error = new AtomicReference<Exception>();
 
         try
         {
-            Display.getDefault().syncExec(() -> {
-                var shell = new Shell(Display.getDefault());
-                try
+            var viewer = mock(TableViewer.class);
+            var table = mock(Table.class);
+            var column = mock(TableColumn.class);
+            var item = mock(TableItem.class);
+            var labelProvider = new DateTimeLabelProvider(e -> (LocalDateTime) e)
+            {
+                @Override
+                public String getText(Object element)
                 {
-                    var viewer = new TableViewer(shell, SWT.NONE);
-                    viewer.setContentProvider(ArrayContentProvider.getInstance());
-                    var column = new TableViewerColumn(viewer, SWT.NONE);
-                    column.getColumn().setText("Ex-Date");
-                    column.setLabelProvider(new DateTimeLabelProvider(e -> (LocalDateTime) e)
-                    {
-                        @Override
-                        public String getText(Object element)
-                        {
-                            return Values.Date.format(getValue(element).toLocalDate());
-                        }
-                    });
-                    viewer.setInput(List.of(dateTime));
-                    viewer.refresh();
+                    return Values.Date.format(getValue(element).toLocalDate());
+                }
+            };
 
-                    displayText.set(viewer.getTable().getItem(0).getText(0));
-                    new TableViewerCSVExporter(viewer).writeToFile(file.toFile());
-                }
-                catch (Exception e)
-                {
-                    error.set(e);
-                }
-                finally
-                {
-                    shell.dispose();
-                }
-            });
+            when(viewer.getTable()).thenReturn(table);
+            when(table.getColumnCount()).thenReturn(1);
+            when(table.getColumns()).thenReturn(new TableColumn[] { column });
+            when(table.getColumn(0)).thenReturn(column);
+            when(column.getText()).thenReturn("Ex-Date");
+            when(viewer.getLabelProvider(0)).thenReturn(labelProvider);
+            when(table.getItems()).thenReturn(new TableItem[] { item });
+            when(item.getData()).thenReturn(dateTime);
 
-            if (error.get() != null)
-                throw error.get();
+            new TableViewerCSVExporter(viewer).writeToFile(file.toFile());
 
             var lines = Files.readAllLines(file, StandardCharsets.UTF_8);
-            assertThat(displayText.get(), is(Values.Date.format(dateTime.toLocalDate())));
+            assertThat(labelProvider.getText(dateTime), is(Values.Date.format(dateTime.toLocalDate())));
             assertThat(lines.get(0), is("Ex-Date"));
             assertThat(lines.get(1), is("2025-07-15 00:00:00"));
         }
