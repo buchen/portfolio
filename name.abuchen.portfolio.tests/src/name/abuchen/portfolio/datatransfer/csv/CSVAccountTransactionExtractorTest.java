@@ -40,6 +40,7 @@ import java.util.Map;
 import org.junit.Test;
 
 import name.abuchen.portfolio.Messages;
+import name.abuchen.portfolio.datatransfer.Extractor.BuySellEntryItem;
 import name.abuchen.portfolio.datatransfer.Extractor.Item;
 import name.abuchen.portfolio.datatransfer.Extractor.SecurityItem;
 import name.abuchen.portfolio.datatransfer.Extractor.TransactionItem;
@@ -872,5 +873,44 @@ public class CSVAccountTransactionExtractorTest
                         hasExDate("2026-03-28"), //
                         hasAmount("EUR", 100.00), //
                         hasShares(10))));
+    }
+
+    @Test
+    public void testExDateIsImportedForBuySellEntry()
+    {
+        var extractor = new CSVAccountTransactionExtractor(new Client());
+        var errors = new ArrayList<Exception>();
+        var results = extractor.extract(1,
+                        Arrays.<String[]>asList(new String[] { "2026-03-31", "2026-03-28", "DE0007164600", "SAP.DE",
+                                        "", "100", "EUR", "BUY", "SAP SE", "10", "Notiz" }),
+                        buildField2Column(extractor, new String[] { "date", "ex-date", "isin", "ticker", "wkn",
+                                        "value", "currency", "type", "name", "shares", "note" }),
+                        errors);
+
+        assertThat(errors, empty());
+        var entry = results.stream().filter(BuySellEntryItem.class::isInstance).map(BuySellEntryItem.class::cast)
+                        .map(item -> (BuySellEntry) item.getSubject()).findFirst().orElseThrow();
+        assertThat(entry.getAccountTransaction().getExDate(), is(LocalDateTime.parse("2026-03-28T00:00")));
+    }
+
+    @Test
+    public void testExDateIsIgnoredForDepositWithSecurityIdentifier()
+    {
+        var extractor = new CSVAccountTransactionExtractor(new Client());
+        var errors = new ArrayList<Exception>();
+        var results = extractor.extract(1,
+                        Arrays.<String[]>asList(new String[] { "2026-03-31", "2026-03-28", "DE0007164600", "SAP.DE",
+                                        "", "100", "EUR", "DEPOSIT", "SAP SE", "", "Notiz" }),
+                        buildField2Column(extractor, new String[] { "date", "ex-date", "isin", "ticker", "wkn",
+                                        "value", "currency", "type", "name", "shares", "note" }),
+                        errors);
+
+        assertThat(errors, empty());
+        var transaction = results.stream().filter(TransactionItem.class::isInstance)
+                        .map(TransactionItem.class::cast).map(item -> (AccountTransaction) item.getSubject())
+                        .findFirst().orElseThrow();
+        assertThat(transaction.getType(), is(AccountTransaction.Type.DEPOSIT));
+        assertThat(transaction.getSecurity(), is(nullValue()));
+        assertThat(transaction.getExDate(), is(nullValue()));
     }
 }

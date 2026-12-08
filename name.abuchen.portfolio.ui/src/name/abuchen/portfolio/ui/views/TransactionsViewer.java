@@ -470,10 +470,28 @@ public final class TransactionsViewer implements ModificationListener
         Function<Transaction, LocalDateTime> exDateProvider = tx -> tx instanceof AccountTransaction atx
                         ? atx.getExDate()
                         : null;
-        column.setLabelProvider(new TransactionLabelProvider(tx -> {
-            var exDate = exDateProvider.apply(tx);
-            return exDate != null ? Values.Date.format(exDate.toLocalDate()) : null;
-        }));
+        column.setLabelProvider(new DateTimeLabelProvider(
+                        e -> exDateProvider.apply(((TransactionPair<?>) e).getTransaction()))
+        {
+            @Override
+            public String getText(Object element)
+            {
+                var exDate = getValue(element);
+                return exDate != null ? Values.Date.format(exDate.toLocalDate()) : null;
+            }
+
+            @Override
+            public Color getForeground(Object element)
+            {
+                return colors.getForeground(element);
+            }
+
+            @Override
+            public Color getBackground(Object element)
+            {
+                return colors.getBackground(element);
+            }
+        });
         ColumnViewerSorter.create(e -> exDateProvider.apply(((TransactionPair<?>) e).getTransaction()))
                         .attachTo(column);
         new ExDateEditingSupport().addListener(this).attachTo(column);

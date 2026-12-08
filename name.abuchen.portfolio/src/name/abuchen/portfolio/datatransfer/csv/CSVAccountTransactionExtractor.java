@@ -185,7 +185,7 @@ import name.abuchen.portfolio.money.Money;
                     t.setSecurity(security);
                 t.setDateTime(date);
                 t.setNote(note);
-                if (security != null)
+                if (t.getSecurity() != null)
                     t.setExDate(exDate);
 
                 if (type == Type.DIVIDENDS)

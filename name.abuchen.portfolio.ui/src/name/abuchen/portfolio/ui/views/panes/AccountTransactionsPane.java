@@ -441,7 +441,7 @@ public class AccountTransactionsPane implements InformationPanePage, Modificatio
         transactionsColumns.addColumn(column);
 
         column = new Column("exdate", Messages.ColumnExDate, SWT.None, 80); //$NON-NLS-1$
-        column.setLabelProvider(new ColumnLabelProvider()
+        column.setLabelProvider(new DateTimeLabelProvider(e -> ((AccountTransaction) e).getExDate())
         {
             @Override
             public String getText(Object e)
