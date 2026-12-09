@@ -51,7 +51,7 @@ public class DonutChartBuilder
             Node childNode = new Node(id, getMoney(pair.getRight()).getAmount() / Values.Amount.divider(), rootNode);
             childNode.setData(pair.getRight());
 
-            Color color = Colors.getColor(ColorConversion.hex2RGB(pair.getLeft().getColor()));
+            Color color = Colors.getColor(ColorConversion.ensureVisible(ColorConversion.hex2RGB(pair.getLeft().getColor())));
             id2color.put(id, color);
         });
 

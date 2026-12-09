@@ -251,7 +251,7 @@ public class EarningsByTaxonomyChartWidget extends CircularChartWidget<Map<Inves
                 // Unlike addChild, no model update per node
                 Node n = new Node(nodeId, item.value() / Values.Amount.divider(), rootNode);
                 n.setData(new ToolTipItem(classification, sum, item.vehicle(), item.value()));
-                id2color.put(nodeId, resources.createColor(ColorConversion.hex2RGB(classification.getColor())));
+                id2color.put(nodeId, resources.createColor(ColorConversion.ensureVisible(ColorConversion.hex2RGB(classification.getColor()))));
             }
         }
 
