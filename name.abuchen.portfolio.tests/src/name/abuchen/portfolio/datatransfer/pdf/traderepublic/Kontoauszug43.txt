@@ -1,0 +1,53 @@
+```
+PDFBox Version: 3.0.8
+Portfolio Performance Version: 0.90.0
+System: win32 | x86_64 | 21.0.5+11-LTS | Azul Systems, Inc.
+-----------------------------------------
+TRADE REPUBLIC BANK GMBH  BRUNNENSTRASSE 19-21  10119 BERLIN
+VORNAME NACHNAME DATUM 01 Nov. 2026 - 30 Nov. 2026
+Straße 1 IBAN DE00000000000000000000
+12345 Ort BIC TRBKDEBBXXX
+KONTOÜBERSICHT
+PRODUKT ANFANGSSALDO ZAHLUNGSEINGANG ZAHLUNGSAUSGANG ENDSALDO
+Cashkonto 500,00 € 11,11 € 0,00 € 511,11 €
+UMSATZÜBERSICHT
+DATUM TYP BESCHREIBUNG ZAHLUNGSEINGANG ZAHLUNGSAUSGANG SALDO
+01 
+Nov. Bonus Saveback cash reward 11,11 € 511,11 €
+2026
+BARMITTELÜBERSICHT
+Zum 30 Nov. 2026
+Trade Republic Bank GmbH www.traderepublic.com Sitz der Gesellschaft: Berlin Geschäftsführer
+Brunnenstraße 19-21 AG Charlottenburg HRB 244347 B Andreas Torner
+10119 Berlin Umsatzsteuer-ID DE307510626 Gernot Mittendorfer
+Christian Hecker
+Thomas Pischke
+Erstellt am 2026-12-01 15:40:54 Europe/Berlin (UTC+01:00) Seite 4 von 5
+TRADE REPUBLIC BANK GMBH BRUNNENSTRASSE 19-21 10119 BERLIN
+TREUHANDKONTEN SALDO
+Deutsche Bank 511,11 €
+GELDMARKTFONDS ISIN STK. / NOMINALE KURS PRO STÜCK KURSWERT IN EUR
+BNP Paribas InstiCash Euro Liquidity LU3041245716 0,00 1,00 € 0,00 €
+HINWEISE ZUM KONTOAUSZUG
+Bitte überprüfe Deinen Kontoauszug, da Einwendungen unverzüglich geltend gemacht/erhoben werden müssen. Bitte beachte, dass der 
+angegebene Kontostand nicht die Wertstellung der einzelnen Buchungen bzw. Transaktionen berücksichtigt, der genannte Betrag bzw. 
+Nennbetrag also nicht dem für die Zinsrechnung maßgeblichen Kontostand entsprechen muss. Ein Rechnungsabschluss gilt als 
+genehmigt, sofern Du innerhalb von 6 Wochen keine Einwendungen erhebst. Zur Fristwahrung genügt die Einreichung einer Einwendung 
+über unseren Kundenservice (Chat). Alle Chats sind Gegenstand unabhängiger Überprüfungen durch den Bereich Internal Audit. Dieser 
+Kontoauszug gilt im Zusammenhang mit den zugrundeliegenden Verträgen laut angegebener Kontonummer als Rechnung i.S.d. UStG. 
+Die Guthaben, die bei Treuhandbanken verwahrt werden, sind jeweils bis zu €100.000 von der Einlagensicherung der Treuhandbank 
+gesichert. Die Anteile an qualifizierten Geldmarktfonds (QMMF) sind für den unwahrscheinlichen Fall einer Insolvenz von Trade Republic 
+geschützt. Weitere Informationen zur Sicherung Deiner Gelder findest Du unter https://support.traderepublic.com.
+BESTÄTIGUNG DER GÜLTIGKEIT DES DOKUMENTS
+Als digitaler Dienstleister kommunizieren wir mit unseren Kunden elektronisch statt auf Papier und per Post. Kontoauszüge, Bescheinigungen und andere Dokumente werden 
+daher ausschließlich über die Trade Republic-App erstellt und bereitgestellt. Diese Dokumente sind rechtsgültige, von Trade Republic ausgestellte Originalunterlagen und 
+können Behörden, Finanzinstituten oder anderen Dritten als offizielle Dokumente vorgelegt werden. Trade Republic stellt keine gleichwertigen Versionen dieser Dokumente 
+über andere Kanäle bereit, weder in elektronischer Form noch in gedruckter Form oder per Post.
+Trade Republic Bank GmbH www.traderepublic.com Sitz der Gesellschaft: Berlin Geschäftsführer
+Brunnenstraße 19-21 AG Charlottenburg HRB 244347 B Andreas Torner
+10119 Berlin Umsatzsteuer-ID DE307510626 Gernot Mittendorfer
+Christian Hecker
+Thomas Pischke
+Erstellt am 2026-12-01 15:40:54 Europe/Berlin (UTC+01:00) Seite 5 von 5
+
+```

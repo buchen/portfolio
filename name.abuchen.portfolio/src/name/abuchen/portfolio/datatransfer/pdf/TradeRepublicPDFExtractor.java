@@ -2839,6 +2839,9 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                         // Dez. Bonus Cash reward allocation 4,71 € 10.004,74 €
                                         // 2025
                                         //
+                                        // 01 
+                                        // Nov. Bonus Saveback cash reward 11,11 € 511,11 €
+                                        // 2026
                                         // 29
                                         // Aug. Überweisung Incoming transfer from Vorname Nachname 2.500,00 € 19.885,07 €
                                         // 2024
@@ -2869,6 +2872,7 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                                                         + "|Ingreso aceptado" //
                                                                         + "|Your Saveback" //
                                                                         + "|Cash reward allocation" //
+                                                                        + "|Saveback cash reward" //
                                                                         + "|Your Kindergeld bonus)" //
                                                                         + ".*) (?<amount>[\\.,\\d]+) (?<currency>\\p{Sc}) [\\.,\\d]+ \\p{Sc}$") //
                                                         .match("^(?<year>[\\d]{4})$") //
