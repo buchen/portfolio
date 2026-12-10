@@ -16,6 +16,7 @@ import name.abuchen.portfolio.money.CurrencyConverter;
 import name.abuchen.portfolio.snapshot.ClientSnapshot;
 import name.abuchen.portfolio.snapshot.PortfolioSnapshot;
 import name.abuchen.portfolio.snapshot.SecurityPosition;
+import name.abuchen.portfolio.snapshot.trades.SameDayTransferOrder;
 import name.abuchen.portfolio.util.Interval;
 
 /* package */ class SecurityPerformanceSnapshotBuilder<T extends BaseSecurityPerformanceRecord>
@@ -47,7 +48,7 @@ import name.abuchen.portfolio.util.Interval;
         }
 
         transactions.values()
-                        .forEach(item -> Collections.sort(item.getLineItems(), new CalculationLineItemComparator()));
+                        .forEach(item -> sort(item.getLineItems()));
 
         return transactions.values().stream().filter(item -> !item.getLineItems().isEmpty()).toList();
     }
@@ -81,9 +82,16 @@ import name.abuchen.portfolio.util.Interval;
         }
 
         transactions.values()
-                        .forEach(item -> Collections.sort(item.getLineItems(), new CalculationLineItemComparator()));
+                        .forEach(item -> sort(item.getLineItems()));
 
         return transactions.values().stream().filter(item -> !item.getLineItems().isEmpty()).toList();
+    }
+
+    private static void sort(List<CalculationLineItem> lineItems)
+    {
+        Collections.sort(lineItems, new CalculationLineItemComparator());
+        SameDayTransferOrder.apply(lineItems, item -> item.getTransaction().orElse(null),
+                        CalculationLineItem::getOwner);
     }
 
     private Map<Security, T> initRecords(Class<T> type)
