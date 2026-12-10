@@ -15,12 +15,12 @@ import org.eclipse.swt.widgets.Text;
 
 import name.abuchen.portfolio.ui.UIConstants;
 
-public final class InfoToolTip extends ToolTip
+public class InfoToolTip extends ToolTip
 {
     private Control control;
     private Supplier<String> message;
 
-    private InfoToolTip(Control control, int style, Supplier<String> message)
+    protected InfoToolTip(Control control, int style, Supplier<String> message)
     {
         super(control, style, false);
         this.control = control;
