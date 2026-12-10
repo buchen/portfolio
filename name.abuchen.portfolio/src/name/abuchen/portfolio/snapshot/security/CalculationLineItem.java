@@ -225,6 +225,15 @@ public interface CalculationLineItem
             return position.calculateValue();
         }
 
+        /**
+         * Returns the value used to calculate the performance (see
+         * {@link SecurityPosition#calculateEquityValue()}).
+         */
+        public Money getEquityValue()
+        {
+            return position.calculateEquityValue();
+        }
+
         @Override
         public Optional<SecurityPosition> getSecurityPosition()
         {

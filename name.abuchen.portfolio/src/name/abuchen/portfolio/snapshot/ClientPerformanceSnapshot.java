@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import name.abuchen.portfolio.Messages;
 import name.abuchen.portfolio.model.Account;
@@ -170,7 +171,12 @@ public class ClientPerformanceSnapshot
     private ClientSnapshot snapshotEnd;
     private boolean useFifo = true;
 
+    private record EquityGains(Money realized, Money unrealized)
+    {
+    }
+
     private final EnumMap<CategoryType, Category> categories = new EnumMap<>(CategoryType.class);
+    private final Map<Security, EquityGains> equityGains = new HashMap<>();
     private final List<TransactionPair<?>> earnings = new ArrayList<>();
     private final List<TransactionPair<?>> fees = new ArrayList<>();
     private final List<TransactionPair<?>> taxes = new ArrayList<>();
@@ -334,7 +340,7 @@ public class ClientPerformanceSnapshot
         categories.put(CategoryType.INITIAL_VALUE,
                         new Category(String.format(Messages.ColumnInitialValue,
                                         Values.Date.format(snapshotStart.getTime())), "", //$NON-NLS-1$
-                                        snapshotStart.getMonetaryAssets()));
+                                        snapshotStart.getMonetaryAssetsAtEquity()));
 
         Money zero = Money.of(converter.getTermCurrency(), 0);
 
@@ -350,7 +356,7 @@ public class ClientPerformanceSnapshot
         categories.put(CategoryType.FINAL_VALUE,
                         new Category(String.format(Messages.ColumnFinalValue,
                                         Values.Date.format(snapshotEnd.getTime())), "=", //$NON-NLS-1$
-                                        snapshotEnd.getMonetaryAssets()));
+                                        snapshotEnd.getMonetaryAssetsAtEquity()));
 
         irr = ClientIRRYield.create(client, snapshotStart, snapshotEnd).getIrr();
 
@@ -376,12 +382,13 @@ public class ClientPerformanceSnapshot
 
         Category realizedCapitalGains = categories.get(CategoryType.REALIZED_CAPITAL_GAINS);
         addCapitalGains(realizedCapitalGains, securityPerformance,
-                        record -> record.getRealizedCapitalGains(CostMethod.FIFO));
+                        record -> record.getRealizedCapitalGains(CostMethod.FIFO), EquityGains::realized);
 
         // create position for unrealized capital gains
 
         Category capitalGains = categories.get(CategoryType.CAPITAL_GAINS);
-        addCapitalGains(capitalGains, securityPerformance, record -> record.getUnrealizedCapitalGains(CostMethod.FIFO));
+        addCapitalGains(capitalGains, securityPerformance, record -> record.getUnrealizedCapitalGains(CostMethod.FIFO),
+                        EquityGains::unrealized);
     }
 
     /**
@@ -397,30 +404,90 @@ public class ClientPerformanceSnapshot
 
         Category realizedCapitalGains = categories.get(CategoryType.REALIZED_CAPITAL_GAINS);
         addCapitalGains(realizedCapitalGains, securityPerformance,
-                        record -> record.getRealizedCapitalGains(CostMethod.MOVING_AVERAGE));
+                        record -> record.getRealizedCapitalGains(CostMethod.MOVING_AVERAGE), EquityGains::realized);
 
         // create position for unrealized capital gains
 
         Category capitalGains = categories.get(CategoryType.CAPITAL_GAINS);
         addCapitalGains(capitalGains, securityPerformance,
-                        record -> record.getUnrealizedCapitalGains(CostMethod.MOVING_AVERAGE));
+                        record -> record.getUnrealizedCapitalGains(CostMethod.MOVING_AVERAGE),
+                        EquityGains::unrealized);
     }
 
     private void addCapitalGains(Category category, LazySecurityPerformanceSnapshot securityPerformance,
-                    Function<LazySecurityPerformanceRecord, CapitalGainsRecord> mapper)
+                    Function<LazySecurityPerformanceRecord, CapitalGainsRecord> mapper,
+                    Function<EquityGains, Money> equityMapper)
     {
         category.positions = securityPerformance.getRecords().stream()
                         .sorted((p1, p2) -> TextUtil.compare(p1.getSecurityName(), p2.getSecurityName())) //
-                        .map(mapper)
-                        .filter(gains -> !gains.getCapitalGains().isZero() || !gains.getForexCaptialGains().isZero())
-                        .map(gains -> new Position(gains.getSecurity(), gains.getCapitalGains(),
-                                        gains.getCapitalGainsTrail(), gains.getForexCaptialGains(),
-                                        gains.getForexCapitalGainsTrail())) //
+                        .flatMap(record -> {
+                            // securities with a multiplier are valued at equity
+                            if (EquityValuation.isLeveraged(record.getSecurity()))
+                            {
+                                Money gains = equityMapper.apply(equityGains.computeIfAbsent(record.getSecurity(),
+                                                this::calculateEquityGains));
+                                return gains.isZero() ? Stream.empty()
+                                                : Stream.of(new Position(record.getSecurity(), gains, null,
+                                                                Money.of(converter.getTermCurrency(), 0), null));
+                            }
+
+                            CapitalGainsRecord gains = mapper.apply(record);
+                            if (gains.getCapitalGains().isZero() && gains.getForexCaptialGains().isZero())
+                                return Stream.empty();
+
+                            return Stream.of(new Position(gains.getSecurity(), gains.getCapitalGains(),
+                                            gains.getCapitalGainsTrail(), gains.getForexCaptialGains(),
+                                            gains.getForexCapitalGainsTrail()));
+                        }) //
                         .collect(Collectors.toList());
 
         category.valuation = category.positions.stream() //
                         .map(Position::getValue) //
                         .collect(MoneyCollectors.sum(converter.getTermCurrency()));
+    }
+
+    /**
+     * Calculates the realized and unrealized capital gains of a security with
+     * a multiplier other than 1 based on its equity (see
+     * {@link EquityValuation}) so that the categories add up from the initial
+     * to the final value. The total is the change in equity plus the gross
+     * value of the sales minus the gross value of the purchases. The
+     * unrealized part is the equity of the open lots minus their cost basis.
+     */
+    private EquityGains calculateEquityGains(Security security)
+    {
+        String termCurrency = converter.getTermCurrency();
+
+        SecurityPosition start = snapshotStart.getJointPortfolio().getPositionsBySecurity().get(security);
+        SecurityPosition end = snapshotEnd.getJointPortfolio().getPositionsBySecurity().get(security);
+
+        long equityAtStart = start == null ? 0
+                        : start.calculateEquityValue().with(converter.at(snapshotStart.getTime())).getAmount();
+        long equityAtEnd = end == null ? 0
+                        : end.calculateEquityValue().with(converter.at(snapshotEnd.getTime())).getAmount();
+
+        long total = equityAtEnd - equityAtStart;
+
+        for (Portfolio portfolio : client.getPortfolios())
+        {
+            for (PortfolioTransaction t : portfolio.getTransactions())
+            {
+                if (!security.equals(t.getSecurity()) || !period.contains(t.getDateTime()))
+                    continue;
+
+                long gross = t.getGrossValue(converter).getAmount();
+                total += t.getType().isPurchase() ? -gross : gross;
+            }
+        }
+
+        long unrealized = 0;
+        if (end != null)
+        {
+            long startPrice = start == null ? 0 : start.getPrice().getValue();
+            unrealized = equityAtEnd - end.calculateOpenEquityBasis(snapshotStart.getTime(), startPrice, converter);
+        }
+
+        return new EquityGains(Money.of(termCurrency, total - unrealized), Money.of(termCurrency, unrealized));
     }
 
     private void addEarnings()

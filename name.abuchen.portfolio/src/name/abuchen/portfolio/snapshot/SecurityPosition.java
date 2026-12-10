@@ -2,6 +2,7 @@ package name.abuchen.portfolio.snapshot;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -102,6 +103,49 @@ public class SecurityPosition
                         .movePointLeft(Values.Quote.precisionDeltaToMoney()) //
                         .setScale(0, RoundingMode.HALF_UP).longValue();
         return Money.of(investment.getCurrencyCode(), marketValue);
+    }
+
+    /**
+     * Returns the notional exposure, i.e. the market value multiplied by the
+     * multiplier of the security (1 unless configured).
+     */
+    public Money calculateNotionalValue()
+    {
+        Money value = calculateValue();
+
+        if (!(investment instanceof Security security) || security.getMultiplier().compareTo(BigDecimal.ONE) == 0)
+            return value;
+
+        return Money.of(value.getCurrencyCode(), BigDecimal.valueOf(value.getAmount()) //
+                        .multiply(security.getMultiplier(), Values.MC) //
+                        .setScale(0, RoundingMode.HALF_UP).longValue());
+    }
+
+    /**
+     * Returns the value used to calculate the performance (TTWROR, IRR). For
+     * a security with a multiplier other than 1 this is the capital invested
+     * plus the leveraged profit or loss (see {@link EquityValuation}),
+     * otherwise the market value.
+     */
+    public Money calculateEquityValue()
+    {
+        Security security = getSecurity();
+
+        if (!EquityValuation.isLeveraged(security))
+            return calculateValue();
+
+        return Money.of(investment.getCurrencyCode(),
+                        EquityValuation.calculate(security, transactions, price.getValue(), converter));
+    }
+
+    /**
+     * Returns the cost basis of the lots of a security with a multiplier other
+     * than 1 that are still open in this position, in the term currency of the
+     * given converter (see {@link EquityValuation#calculateOpenBasis}).
+     */
+    /* package */ long calculateOpenEquityBasis(LocalDate start, long startPrice, CurrencyConverter termConverter)
+    {
+        return EquityValuation.calculateOpenBasis(getSecurity(), transactions, start, startPrice, termConverter);
     }
 
     public static SecurityPosition split(SecurityPosition position, int weight)

@@ -152,6 +152,18 @@ public class PortfolioSnapshot
                         .collect(MoneyCollectors.sum(converter.getTermCurrency()));
     }
 
+    /**
+     * Returns the value used to calculate the performance (see
+     * {@link SecurityPosition#calculateEquityValue()}).
+     */
+    public Money getEquityValue()
+    {
+        return positions.stream() //
+                        .map(SecurityPosition::calculateEquityValue) //
+                        .map(money -> money.with(converter.at(date))) //
+                        .collect(MoneyCollectors.sum(converter.getTermCurrency()));
+    }
+
     public GroupByTaxonomy groupByTaxonomy(Taxonomy taxonomy)
     {
         return new GroupByTaxonomy(taxonomy, this);

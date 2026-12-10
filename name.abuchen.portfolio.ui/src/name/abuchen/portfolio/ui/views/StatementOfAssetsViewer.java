@@ -595,6 +595,27 @@ public class StatementOfAssetsViewer
         column.setSorter(ColumnViewerSorter.create(Element.class, "valuation").wrap(ElementComparator::new)); //$NON-NLS-1$
         support.addColumn(column);
 
+        column = new Column("notionalExposure", Messages.ColumnNotionalExposure, SWT.RIGHT, 80); //$NON-NLS-1$
+        column.setLabelProvider(new ColumnLabelProvider()
+        {
+            @Override
+            public String getText(Object e)
+            {
+                Element element = (Element) e;
+                return Values.Money.format(element.getNotionalValuation(), client.getBaseCurrency());
+            }
+
+            @Override
+            public Font getFont(Object e)
+            {
+                return ((Element) e).isGroupByTaxonomy() || ((Element) e).isCategory() ? boldFont : null;
+            }
+        });
+        column.setSorter(ColumnViewerSorter.create(Element.class, "notionalValuation") //$NON-NLS-1$
+                        .wrap(ElementComparator::new));
+        column.setVisible(false);
+        support.addColumn(column);
+
         column = new Column("6", Messages.ColumnShareInPercent, SWT.RIGHT, 80); //$NON-NLS-1$
         column.setLabelProvider(new ColumnLabelProvider()
         {
@@ -1556,6 +1577,16 @@ public class StatementOfAssetsViewer
                 return category.getValuation();
             else
                 return groupByTaxonomy.getValuation();
+        }
+
+        public Money getNotionalValuation()
+        {
+            if (position != null)
+                return position.getNotionalValuation();
+            else if (category != null)
+                return category.getNotionalValuation();
+            else
+                return groupByTaxonomy.getNotionalValuation();
         }
 
         @Override

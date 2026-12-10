@@ -16,6 +16,7 @@ import name.abuchen.portfolio.model.InvestmentVehicle;
 import name.abuchen.portfolio.model.Taxonomy;
 import name.abuchen.portfolio.money.CurrencyConverter;
 import name.abuchen.portfolio.money.Money;
+import name.abuchen.portfolio.money.MoneyCollectors;
 
 public final class GroupByTaxonomy
 {
@@ -179,6 +180,12 @@ public final class GroupByTaxonomy
     public Money getValuation()
     {
         return valuation;
+    }
+
+    public Money getNotionalValuation()
+    {
+        return categories.stream().map(AssetCategory::getNotionalValuation)
+                        .collect(MoneyCollectors.sum(converter.getTermCurrency()));
     }
 
     public CurrencyConverter getCurrencyConverter()
