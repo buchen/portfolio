@@ -477,6 +477,14 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                         .match("^.* Rechnungsnummer[\\s]{1,}: (?<note>.*)$") //
                         .assign((t, v) -> t.setNote(concatenate(t.getNote(), "R.-Nr.: " + trim(v.get("note")), " | ")))
 
+                        // @formatter:off
+                        //                           19 Tage Zinsen              : EUR               77,86
+                        // @formatter:on
+                        .section("days", "currency", "accruedInterest").optional() //
+                        .match("^[\\s]*(?<days>[\\d]+) Tage Zinsen[\\s]{1,}: (?<currency>[A-Z]{3})[\\s]{1,}(?<accruedInterest>[\\.,\\d]+).*$") //
+                        .assign((t, v) -> t.setNote(concatenate(t.getNote(), "Stückzins " + v.get("days") + " Tage "
+                                        + v.get("accruedInterest") + " " + v.get("currency"), " | ")))
+
                         .conclude(ExtractorUtils.fixGrossValueBuySell())
 
                         .wrap(t -> {
@@ -577,7 +585,14 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                                         section -> section //
                                                         .attributes("shares") //
                                                         .match("^[\\s]*Summe[\\s]{1,}St\\.[\\s]{1,}(?<shares>[\\.,\\d]+)[\\s]{1,}[A-Z]{3}.*$") //
-                                                        .assign((t, v) -> t.setShares(asShares(v.get("shares")))))
+                                                        .assign((t, v) -> t.setShares(asShares(v.get("shares")))),
+                                        // @formatter:off
+                                        // EUR  21.000               97,81%
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("shares") //
+                                                        .match("^[A-Z]{3}[\\s]{1,}(?<shares>[\\.,\\d]+)[\\s]{1,}[\\.,\\d]+%.*$") //
+                                                        .assign((t, v) -> t.setShares(asBondNominal(v.get("shares")))))
 
                         // @formatter:off
                         // Handelszeit       : 20:06 Uhr (MEZ/MESZ)
