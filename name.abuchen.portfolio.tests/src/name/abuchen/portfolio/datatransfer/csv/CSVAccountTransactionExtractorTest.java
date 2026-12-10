@@ -26,6 +26,7 @@ import static org.hamcrest.CoreMatchers.hasItem;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.nullValue;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.collection.IsEmptyCollection.empty;
 
 import java.math.BigDecimal;
@@ -196,8 +197,14 @@ public class CSVAccountTransactionExtractorTest
                                         "EUR", "DIVIDENDS", "SAP SE", "10", "Notiz" }),
                         buildField2Column(extractor), errors);
 
-        assertThat(errors.size(), is(1));
-        assertThat(results, empty());
+        // the user chooses one of the securities in the import dialog
+        assertThat(errors, empty());
+        assertThat(results.size(), is(2));
+
+        var securityItem = (SecurityItem) results.stream().filter(SecurityItem.class::isInstance).findAny()
+                        .orElseThrow(IllegalArgumentException::new);
+        assertThat(securityItem.getAmbiguity().candidates(), containsInAnyOrder(security, security2));
+        assertThat(securityItem.getAmbiguity().isNewSecurityAllowed(), is(false));
     }
 
     @Test
@@ -642,6 +649,7 @@ public class CSVAccountTransactionExtractorTest
         Client client = new Client();
         Security security = new Security();
         security.setTickerSymbol("SAP.DE");
+        security.setIsin("DE0007164600");
         security.setCurrencyCode("USD");
         client.addSecurity(security);
 

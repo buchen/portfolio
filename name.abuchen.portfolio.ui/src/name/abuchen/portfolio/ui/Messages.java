@@ -1132,6 +1132,9 @@ public class Messages extends NLS
     public static String MsgAccountToMissing;
     public static String MsgAuthenticationExpired;
     public static String MsgCheckMissingTickerSymbol;
+    public static String MsgCheckPriceCurrencyDiffers;
+    public static String MsgCheckSecurityAmbiguous;
+    public static String MsgCheckSecurityPossiblyExisting;
     public static String MsgConfirmInstall;
     public static String MsgCreateTransactionsAutomaticallyUponOpening;
     public static String MsgDateIsInTheFuture;
@@ -1196,6 +1199,7 @@ public class Messages extends NLS
     public static String MsgRestApiServerStarted;
     public static String MsgRestartRequiredAfterGUIReset;
     public static String MsgRestartRequiredAfterUpdate;
+    public static String MsgSecurityChooseCandidate;
     public static String MsgSecurityHasNoQuotes;
     public static String MsgSignedInAs;
     public static String MsgThemeRestartRequired;

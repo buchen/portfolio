@@ -401,6 +401,7 @@ public class SaxoBankPDFExtractorTest
     {
         var security = new Security("DE0005933956", "CHF");
         security.setTickerSymbol("DJSXE");
+        security.setIsin("DE0005933956");
 
         var client = new Client();
         client.addSecurity(security);

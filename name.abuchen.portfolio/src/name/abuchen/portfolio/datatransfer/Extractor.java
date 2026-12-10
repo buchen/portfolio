@@ -582,9 +582,25 @@ public interface Extractor
     {
         private Security security;
 
+        /**
+         * If set, the security is a placeholder and the user must choose one
+         * of the candidates (or, if allowed, import it as a new security).
+         */
+        private SecurityCache.Ambiguity ambiguity;
+
         public SecurityItem(Security security)
         {
             this.security = security;
+        }
+
+        public SecurityCache.Ambiguity getAmbiguity()
+        {
+            return ambiguity;
+        }
+
+        public void setAmbiguity(SecurityCache.Ambiguity ambiguity)
+        {
+            this.ambiguity = ambiguity;
         }
 
         @Override
@@ -738,7 +754,8 @@ public interface Extractor
         @Override
         public void setSecurity(Security security)
         {
-            throw new UnsupportedOperationException();
+            // the user chose an existing security instead of a new one
+            this.security = security;
         }
 
         @Override

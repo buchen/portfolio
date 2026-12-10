@@ -654,6 +654,21 @@ public class ReviewExtractedItemsPage extends AbstractWizardPage implements Impo
 
     private void checkEntries(List<ExtractedEntry> entries)
     {
+        // check the items with the existing security chosen by the user, also
+        // in checks which compare the items with each other
+        var restoreSecurities = ExtractedEntry.applySecurityOverrides(entries);
+        try
+        {
+            checkEntriesWithSecurityOverrides(entries);
+        }
+        finally
+        {
+            restoreSecurities.run();
+        }
+    }
+
+    private void checkEntriesWithSecurityOverrides(List<ExtractedEntry> entries)
+    {
         List<ImportAction> actions = new ArrayList<>();
         actions.add(new CheckTransactionDateAction());
         actions.add(new CheckValidTypesAction());
@@ -701,10 +716,22 @@ public class ReviewExtractedItemsPage extends AbstractWizardPage implements Impo
                     }
                 }
 
+                AmbiguousSecurityCheck.checkSecurity(entry, entries);
+
                 entry.getStatus().filter(s -> s.getCode() == ImportAction.Status.Code.ERROR)
                                 .forEach(status -> allErrors
                                                 .add(new IOException(MessageFormat.format(Messages.LabelColonSeparated,
                                                                 status.getMessage(), entry.getItem().toString()))));
+            }
+        }
+
+        // only now it is known whether the securities are imported
+        for (ExtractedEntry entry : entries)
+        {
+            if (!entry.getItem().isFailure() && !entry.getItem().isSkipped())
+            {
+                AmbiguousSecurityCheck.checkTransaction(entry);
+                AmbiguousSecurityCheck.checkPriceCurrency(entry);
             }
         }
 

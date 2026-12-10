@@ -276,10 +276,6 @@ public class Messages extends NLS
     public static String MsgErrorDownloadECBStatisticalDataWarehouse;
     public static String MsgErrorDownloadEurostatHICP;
     public static String MsgErrorDownloadYahoo;
-    public static String MsgErrorDuplicateISIN;
-    public static String MsgErrorDuplicateName;
-    public static String MsgErrorDuplicateTicker;
-    public static String MsgErrorDuplicateWKN;
     public static String MsgErrorEncrypting;
     public static String MsgErrorFeedCurrencyMismatch;
     public static String MsgErrorIllegalForexUnit;

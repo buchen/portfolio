@@ -130,7 +130,10 @@ public class ImportController
                 entry.getItem().apply(action, page);
                 isDirty = true;
 
-                if (entry.getItem() instanceof Extractor.SecurityItem)
+                // a security matching several existing ones has a security
+                // item on each page that uses it
+                if (entry.getItem() instanceof Extractor.SecurityItem
+                                && !newSecurities.contains(entry.getItem().getSecurity()))
                 {
                     newSecurities.add(entry.getItem().getSecurity());
                 }
