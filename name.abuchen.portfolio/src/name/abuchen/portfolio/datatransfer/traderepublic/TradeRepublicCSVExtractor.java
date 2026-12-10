@@ -2,15 +2,21 @@ package name.abuchen.portfolio.datatransfer.traderepublic;
 
 import java.io.IOException;
 import java.io.StringReader;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.text.MessageFormat;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
@@ -37,6 +43,7 @@ public class TradeRepublicCSVExtractor implements Extractor
     private static final String CATEGORY_TRADING = "TRADING";
     private static final String CATEGORY_CASH = "CASH";
     private static final String CATEGORY_CORPORATE_ACTION = "CORPORATE_ACTION";
+    private static final String TYPE_FINAL_MATURITY = "FINAL_MATURITY";
 
     public TradeRepublicCSVExtractor(Client client)
     {
@@ -69,6 +76,11 @@ public class TradeRepublicCSVExtractor implements Extractor
         try
         {
             var content = Files.readString(inputFile.getFile().toPath(), StandardCharsets.UTF_8);
+
+            // a byte order mark (e.g. after saving the file with an editor)
+            // would otherwise become part of the first column name
+            if (content.startsWith("\uFEFF"))
+                content = content.substring(1);
 
             // try comma first, fall back to semicolon
             if (!tryParse(content, ',', securityCache, source, items, errors)
@@ -105,11 +117,14 @@ public class TradeRepublicCSVExtractor implements Extractor
                 return false;
             }
 
-            for (CSVRecord csvRecord : parser)
+            var records = parser.getRecords();
+            var maturityShares = collectMaturityShares(records);
+
+            for (CSVRecord csvRecord : records)
             {
                 try
                 {
-                    processRecord(csvRecord, securityCache, source, items);
+                    processRecord(csvRecord, maturityShares, securityCache, source, items);
                 }
                 catch (Exception e)
                 {
@@ -123,9 +138,94 @@ public class TradeRepublicCSVExtractor implements Extractor
             errors.add(e);
             return true;
         }
+        catch (UncheckedIOException e)
+        {
+            // commons-csv reports malformed content (e.g. an unclosed quote)
+            // while iterating over the records
+            errors.add(e.getCause());
+            return true;
+        }
     }
 
-    private void processRecord(CSVRecord csvRecord, SecurityCache securityCache, String source, List<Item> items)
+    /**
+     * Newer exports carry the shares of a final maturity only on the
+     * CORPORATE_ACTION row, not on the CASH row with the amount. Each CASH
+     * credit of a final maturity is paired with the earliest unpaired
+     * CORPORATE_ACTION row of the same security that was booked no later
+     * than the credit. The date column cannot be used for this because a
+     * maturity booked again after a cancellation keeps the original maturity
+     * date on the CORPORATE_ACTION row.
+     *
+     * @return the shares by record number of the CASH rows without shares
+     */
+    private Map<Long, Long> collectMaturityShares(List<CSVRecord> records)
+    {
+        var corporateActions = new HashMap<String, List<CSVRecord>>();
+        var credits = new ArrayList<CSVRecord>();
+
+        for (var csvRecord : records)
+        {
+            try
+            {
+                var symbol = getField(csvRecord, "symbol");
+                if (!TYPE_FINAL_MATURITY.equals(getField(csvRecord, "type")) || symbol.isEmpty())
+                    continue;
+
+                var category = getField(csvRecord, "category");
+                if (CATEGORY_CORPORATE_ACTION.equals(category))
+                {
+                    parseDate(csvRecord);
+                    corporateActions.computeIfAbsent(symbol, k -> new ArrayList<>()).add(csvRecord);
+                }
+                else if (CATEGORY_CASH.equals(category) && parseAmount(csvRecord) > 0)
+                {
+                    parseDate(csvRecord);
+                    credits.add(csvRecord);
+                }
+            }
+            catch (DateTimeParseException | NumberFormatException e)
+            {
+                // the row itself reports the error when it is processed
+            }
+        }
+
+        var sharesByRecord = new HashMap<Long, Long>();
+        if (corporateActions.isEmpty())
+            return sharesByRecord;
+
+        Comparator<CSVRecord> byDate = Comparator.comparing(this::parseDate);
+        byDate = byDate.thenComparingLong(CSVRecord::getRecordNumber);
+
+        credits.sort(byDate);
+        for (var list : corporateActions.values())
+            list.sort(byDate);
+
+        for (var credit : credits)
+        {
+            var candidates = corporateActions.get(getField(credit, "symbol"));
+            if (candidates == null || candidates.isEmpty() || parseDate(candidates.get(0)).isAfter(parseDate(credit)))
+                continue;
+
+            var corporateAction = candidates.remove(0);
+            if (getField(credit, "shares").isEmpty())
+            {
+                try
+                {
+                    sharesByRecord.put(credit.getRecordNumber(), parseShares(corporateAction));
+                }
+                catch (NumberFormatException e)
+                {
+                    // the CORPORATE_ACTION row reports the error when it is
+                    // processed, the credit as a maturity without shares
+                }
+            }
+        }
+
+        return sharesByRecord;
+    }
+
+    private void processRecord(CSVRecord csvRecord, Map<Long, Long> maturityShares, SecurityCache securityCache,
+                    String source, List<Item> items)
     {
         var category = getField(csvRecord, "category");
         var type = getField(csvRecord, "type");
@@ -136,7 +236,7 @@ public class TradeRepublicCSVExtractor implements Extractor
                 processTrading(csvRecord, type, securityCache, source, items);
                 break;
             case CATEGORY_CASH:
-                processCash(csvRecord, type, securityCache, source, items);
+                processCash(csvRecord, type, maturityShares, securityCache, source, items);
                 break;
             case CATEGORY_CORPORATE_ACTION:
                 processCorporateAction(csvRecord, type, securityCache, source, items);
@@ -177,18 +277,23 @@ public class TradeRepublicCSVExtractor implements Extractor
     private void processTradingBuySell(CSVRecord csvRecord, PortfolioTransaction.Type txType,
                     SecurityCache securityCache, String source, List<Item> items)
     {
+        processTradingBuySell(csvRecord, txType, parseShares(csvRecord), securityCache, source, items);
+    }
+
+    private void processTradingBuySell(CSVRecord csvRecord, PortfolioTransaction.Type txType, long shares,
+                    SecurityCache securityCache, String source, List<Item> items)
+    {
         var security = lookupSecurity(csvRecord, securityCache);
         var date = parseDate(csvRecord);
         var currency = getField(csvRecord, "currency");
-        var shares = parseShares(csvRecord);
         var fee = parseFee(csvRecord);
         var tax = parseTax(csvRecord);
         var proceeds = Math.abs(parseAmount(csvRecord));
 
-        // PP cannot represent a SELL where fees and taxes exceed the
+        // PP cannot represent a SELL where fees and taxes reach or exceed the
         // proceeds. Split into a SELL without fees/taxes and separate
         // FEES and TAXES account transactions.
-        if (txType == PortfolioTransaction.Type.SELL && fee + tax > proceeds)
+        if (txType == PortfolioTransaction.Type.SELL && fee + tax > 0 && fee + tax >= proceeds)
         {
             var entry = new BuySellEntry();
             entry.setType(txType);
@@ -205,35 +310,14 @@ public class TradeRepublicCSVExtractor implements Extractor
             items.add(new BuySellEntryItem(entry));
 
             if (fee > 0)
-            {
-                var t = new AccountTransaction();
-                t.setType(AccountTransaction.Type.FEES);
-                t.setSecurity(security);
-                t.setDateTime(date);
-                t.setCurrencyCode(currency);
-                t.setShares(shares);
-                t.setAmount(fee);
-                t.setNote(getField(csvRecord, "description"));
-                t.setSource(source);
-
-                items.add(new TransactionItem(t));
-            }
+                items.add(createSeparateTransaction(csvRecord, AccountTransaction.Type.FEES, fee, security, shares,
+                                source));
 
             if (tax > 0)
-            {
-                var t = new AccountTransaction();
-                t.setType(AccountTransaction.Type.TAXES);
-                t.setSecurity(security);
-                t.setDateTime(date);
-                t.setCurrencyCode(currency);
-                t.setShares(shares);
-                t.setAmount(tax);
-                t.setNote(getField(csvRecord, "description"));
-                t.setSource(source);
+                items.add(createSeparateTransaction(csvRecord, AccountTransaction.Type.TAXES, tax, security, shares,
+                                source));
 
-                items.add(new TransactionItem(t));
-            }
-
+            addRefunds(csvRecord, security, shares, source, items);
             return;
         }
 
@@ -257,15 +341,23 @@ public class TradeRepublicCSVExtractor implements Extractor
 
         addFxUnitsIfNeeded(csvRecord, entry.getPortfolioTransaction(), security, currency);
 
-        items.add(new BuySellEntryItem(entry));
+        var item = new BuySellEntryItem(entry);
+
+        // PP does not allow purchases with a zero amount
+        if (txType == PortfolioTransaction.Type.BUY && totalAmount == 0)
+            item.setFailureMessage(Messages.MsgErrorTransactionTypeNotSupportedOrRequired);
+
+        items.add(item);
+
+        addRefunds(csvRecord, security, shares, source, items);
     }
 
     // -------------------------------------------------------
     // CASH
     // -------------------------------------------------------
 
-    private void processCash(CSVRecord csvRecord, String type, SecurityCache securityCache, String source,
-                    List<Item> items)
+    private void processCash(CSVRecord csvRecord, String type, Map<Long, Long> maturityShares,
+                    SecurityCache securityCache, String source, List<Item> items)
     {
         switch (type)
         {
@@ -281,25 +373,21 @@ public class TradeRepublicCSVExtractor implements Extractor
             case "CUSTOMER_INPAYMENT":
             case "TRANSFER_INBOUND":
             case "TRANSFER_INSTANT_INBOUND":
-                processCashDeposit(csvRecord, source, items);
+                processCashDeposit(csvRecord, securityCache, source, items);
                 break;
             case "CUSTOMER_OUTBOUND_REQUEST":
-                processCashRemoval(csvRecord, source, items);
+                processCashRemoval(csvRecord, securityCache, source, items);
                 break;
-            case "FINAL_MATURITY":
-                processCashFinalMaturity(csvRecord, securityCache, source, items);
-                break;
+            case TYPE_FINAL_MATURITY:
             case "TILG":
-                processCashTilg(csvRecord, securityCache, source, items);
+                processCashFinalMaturity(csvRecord, maturityShares.get(csvRecord.getRecordNumber()), securityCache,
+                                source, items);
                 break;
             case "EARNINGS":
                 processCashEarnings(csvRecord, securityCache, source, items);
                 break;
             case "TAX_OPTIMIZATION":
-                processCashTaxOptimization(csvRecord, source, items);
-                break;
-            case "GIFT":
-                processCashGift(csvRecord, source, items);
+                processCashTaxOptimization(csvRecord, securityCache, source, items);
                 break;
             case "PRIVATE_MARKET_BUY":
                 processTradingBuySell(csvRecord, PortfolioTransaction.Type.BUY, securityCache, source, items);
@@ -316,7 +404,6 @@ public class TradeRepublicCSVExtractor implements Extractor
             case "BOND_ACCRUED_INTEREST":
             case "BONUS":
             case "CAPITAL_INC_CASH":
-            case "CARD_ORDERING_FEE":
             case "CARD_TRANSACTION":
             case "CARD_TRANSACTION_INTERNATIONAL":
             case "CARD_TRANSACTION_REFUND":
@@ -328,7 +415,6 @@ public class TradeRepublicCSVExtractor implements Extractor
             case "CUSTOMER_INPAYMENT_REVERSAL":
             case "EARLY_REDEMPTION":
             case "EXCHANGE":
-            case "FEE":
             case "GENERAL_INBOUND":
             case "INSTRUCTION":
             case "KINDERGELD_BONUS":
@@ -342,7 +428,6 @@ public class TradeRepublicCSVExtractor implements Extractor
             case "PEA_MARKETING":
             case "REFERRAL":
             case "STOCKPERK":
-            case "TAX":
             case "TRADING_CITI":
             case "TRANSFER_DIRECT_DEBIT_INBOUND":
             case "TRANSFER_IN":
@@ -351,7 +436,18 @@ public class TradeRepublicCSVExtractor implements Extractor
             case "TRANSFER_OUTBOUND":
             case "VIBAN_TRANSFER_INBOUND":
             case "VIBAN_TRANSFER_OUTBOUND":
-                processCashBySign(csvRecord, source, items);
+            case "GIFT":
+                processCashBySign(csvRecord, AccountTransaction.Type.DEPOSIT, AccountTransaction.Type.REMOVAL,
+                                securityCache, source, items);
+                break;
+            case "FEE":
+            case "CARD_ORDERING_FEE":
+                processCashBySign(csvRecord, AccountTransaction.Type.FEES_REFUND, AccountTransaction.Type.FEES,
+                                securityCache, source, items);
+                break;
+            case "TAX":
+                processCashBySign(csvRecord, AccountTransaction.Type.TAX_REFUND, AccountTransaction.Type.TAXES,
+                                securityCache, source, items);
                 break;
             default:
                 var item = createFailureItem(csvRecord, securityCache, source);
@@ -370,12 +466,27 @@ public class TradeRepublicCSVExtractor implements Extractor
             return;
         }
 
+        if (isZero(csvRecord))
+        {
+            items.add(createSkippedItem(csvRecord, securityCache, source,
+                            Messages.MsgErrorTransactionTypeNotSupportedOrRequired));
+            return;
+        }
+
         var security = lookupSecurity(csvRecord, securityCache);
+        var shares = parseShares(csvRecord);
+
+        if (parseAmount(csvRecord) == 0)
+        {
+            processZeroPrincipal(csvRecord, security, shares, source, items);
+            return;
+        }
+
         var date = parseDate(csvRecord);
         var currency = getField(csvRecord, "currency");
-        var shares = parseShares(csvRecord);
         var totalAmount = computeTotalAmount(csvRecord);
         var tax = parseTax(csvRecord);
+        var fee = parseFee(csvRecord);
 
         var t = new AccountTransaction();
         t.setType(AccountTransaction.Type.DIVIDENDS);
@@ -390,9 +501,14 @@ public class TradeRepublicCSVExtractor implements Extractor
         if (tax > 0)
             t.addUnit(new Unit(Unit.Type.TAX, Money.of(currency, tax)));
 
+        if (fee > 0)
+            t.addUnit(new Unit(Unit.Type.FEE, Money.of(currency, fee)));
+
         addFxUnitsIfNeeded(csvRecord, t, security, currency);
 
         items.add(new TransactionItem(t));
+
+        addRefunds(csvRecord, security, shares, source, items);
     }
 
     // Emits a failure DIVIDENDS item for a cash-dividend correction row
@@ -438,45 +554,125 @@ public class TradeRepublicCSVExtractor implements Extractor
         items.add(item);
     }
 
+    private void processCashFinalMaturity(CSVRecord csvRecord, Long sharesOfCorporateAction,
+                    SecurityCache securityCache, String source, List<Item> items)
+    {
+        if (parseAmount(csvRecord) < 0)
+        {
+            // reversal of a maturity booked before
+            var item = createFailureItem(csvRecord, securityCache, source);
+            item.setFailureMessage(Messages.MsgErrorTransactionOrderCancellationUnsupported);
+            items.add(item);
+            return;
+        }
+
+        var shares = sharesOfCorporateAction != null ? sharesOfCorporateAction : parseShares(csvRecord);
+        if (shares == 0)
+        {
+            // a sale without shares would book the cash but keep the holding
+            var item = createFailureItem(csvRecord, securityCache, source);
+            item.setFailureMessage(Messages.MsgErrorTransactionTypeNotSupportedOrRequired);
+            items.add(item);
+            return;
+        }
+
+        processTradingBuySell(csvRecord, PortfolioTransaction.Type.SELL, shares, securityCache, source, items);
+    }
+
     private void processCashInterest(CSVRecord csvRecord, SecurityCache securityCache, String source, List<Item> items)
     {
+        if (isZero(csvRecord))
+        {
+            items.add(createSkippedItem(csvRecord, securityCache, source,
+                            Messages.MsgErrorTransactionTypeNotSupportedOrRequired));
+            return;
+        }
+
         var date = parseDate(csvRecord);
         var currency = getField(csvRecord, "currency");
-        var totalAmount = computeTotalAmount(csvRecord);
         var tax = parseTax(csvRecord);
+        var fee = parseFee(csvRecord);
 
         // bond interest (has security) → DIVIDENDS; cash interest → INTEREST
         var name = getField(csvRecord, "name");
         var hasSecurity = !name.isEmpty();
 
+        // a negative bond interest reverses an interest payment and is
+        // reconciled like a dividend correction
+        if (hasSecurity && parseAmount(csvRecord) < 0)
+        {
+            processCashDividendCorrection(csvRecord, securityCache, source, items);
+            return;
+        }
+
+        if (parseAmount(csvRecord) == 0)
+        {
+            var zeroSecurity = hasSecurity ? lookupSecurity(csvRecord, securityCache) : null;
+            processZeroPrincipal(csvRecord, zeroSecurity, hasSecurity ? parseShares(csvRecord) : 0, source, items);
+            return;
+        }
+
         var t = new AccountTransaction();
         t.setType(hasSecurity ? AccountTransaction.Type.DIVIDENDS : AccountTransaction.Type.INTEREST);
         t.setDateTime(date);
         t.setCurrencyCode(currency);
-        t.setAmount(totalAmount);
         t.setNote(getField(csvRecord, "description"));
         t.setSource(source);
 
         if (tax > 0)
             t.addUnit(new Unit(Unit.Type.TAX, Money.of(currency, tax)));
 
+        Security security = null;
+        long shares = 0;
+
         if (hasSecurity)
         {
-            var security = lookupSecurity(csvRecord, securityCache);
+            security = lookupSecurity(csvRecord, securityCache);
+            shares = parseShares(csvRecord);
+
             t.setSecurity(security);
-            t.setShares(parseShares(csvRecord));
+            t.setShares(shares);
+            t.setAmount(computeTotalAmount(csvRecord));
+
+            if (fee > 0)
+                t.addUnit(new Unit(Unit.Type.FEE, Money.of(currency, fee)));
+
             addFxUnitsIfNeeded(csvRecord, t, security, currency);
+        }
+        else
+        {
+            // PP does not allow fees on interest. Book the interest without
+            // the fee and the fee as separate FEES transaction.
+            t.setAmount(computeTotalAmount(csvRecord) + fee);
         }
 
         items.add(new TransactionItem(t));
+
+        if (!hasSecurity && fee > 0)
+            items.add(createSeparateTransaction(csvRecord, AccountTransaction.Type.FEES, fee, null, 0, source));
+
+        addRefunds(csvRecord, security, shares, source, items);
     }
 
-    private void processCashDeposit(CSVRecord csvRecord, String source, List<Item> items)
+    private void processCashDeposit(CSVRecord csvRecord, SecurityCache securityCache, String source, List<Item> items)
     {
         var date = parseDate(csvRecord);
         var currency = getField(csvRecord, "currency");
         var totalAmount = computeTotalAmount(csvRecord);
         var fee = parseFee(csvRecord);
+
+        if (isZero(csvRecord))
+        {
+            items.add(createSkippedItem(csvRecord, securityCache, source,
+                            Messages.MsgErrorTransactionTypeNotSupportedOrRequired));
+            return;
+        }
+
+        if (parseAmount(csvRecord) == 0)
+        {
+            processZeroPrincipal(csvRecord, null, 0, source, items);
+            return;
+        }
 
         // PP cannot represent a DEPOSIT with fees (e.g. card top-ups). Book
         // the full deposit and a separate FEES account transaction.
@@ -491,107 +687,78 @@ public class TradeRepublicCSVExtractor implements Extractor
         items.add(new TransactionItem(t));
 
         if (fee > 0)
-        {
-            var f = new AccountTransaction();
-            f.setType(AccountTransaction.Type.FEES);
-            f.setDateTime(date);
-            f.setCurrencyCode(currency);
-            f.setAmount(fee);
-            f.setNote(getField(csvRecord, "description"));
-            f.setSource(source);
+            items.add(createSeparateTransaction(csvRecord, AccountTransaction.Type.FEES, fee, null, 0, source));
 
-            items.add(new TransactionItem(f));
-        }
+        addRefunds(csvRecord, null, 0, source, items);
     }
 
-    private void processCashRemoval(CSVRecord csvRecord, String source, List<Item> items)
+    private void processCashRemoval(CSVRecord csvRecord, SecurityCache securityCache, String source, List<Item> items)
     {
         var date = parseDate(csvRecord);
         var currency = getField(csvRecord, "currency");
         var totalAmount = computeTotalAmount(csvRecord);
+        var fee = parseFee(csvRecord);
 
+        if (isZero(csvRecord))
+        {
+            items.add(createSkippedItem(csvRecord, securityCache, source,
+                            Messages.MsgErrorTransactionTypeNotSupportedOrRequired));
+            return;
+        }
+
+        if (parseAmount(csvRecord) == 0)
+        {
+            processZeroPrincipal(csvRecord, null, 0, source, items);
+            return;
+        }
+
+        // same as for deposits: book the removal without the fee and the fee
+        // as separate FEES account transaction
         var t = new AccountTransaction();
         t.setType(AccountTransaction.Type.REMOVAL);
         t.setDateTime(date);
         t.setCurrencyCode(currency);
-        t.setAmount(totalAmount);
+        t.setAmount(totalAmount - fee);
         t.setNote(getField(csvRecord, "description"));
         t.setSource(source);
 
-        items.add(new TransactionItem(t));
-    }
+        if (t.getAmount() > 0)
+            items.add(new TransactionItem(t));
 
-    private void processCashFinalMaturity(CSVRecord csvRecord, SecurityCache securityCache, String source,
-                    List<Item> items)
-    {
-        var security = lookupSecurity(csvRecord, securityCache);
-        var date = parseDate(csvRecord);
-        var currency = getField(csvRecord, "currency");
-        var shares = parseShares(csvRecord);
-        var totalAmount = computeTotalAmount(csvRecord);
-        var tax = parseTax(csvRecord);
+        if (fee > 0)
+            items.add(createSeparateTransaction(csvRecord, AccountTransaction.Type.FEES, fee, null, 0, source));
 
-        var entry = new BuySellEntry();
-        entry.setType(PortfolioTransaction.Type.SELL);
-        entry.setSecurity(security);
-        entry.setDate(date);
-        entry.setCurrencyCode(currency);
-        entry.setShares(shares);
-        entry.setAmount(totalAmount);
-        entry.setNote(getField(csvRecord, "description"));
-        entry.setSource(source);
-
-        if (tax > 0)
-            entry.getPortfolioTransaction().addUnit(new Unit(Unit.Type.TAX, Money.of(currency, tax)));
-
-        items.add(new BuySellEntryItem(entry));
-    }
-
-    private void processCashTilg(CSVRecord csvRecord, SecurityCache securityCache, String source, List<Item> items)
-    {
-        var security = lookupSecurity(csvRecord, securityCache);
-        var date = parseDate(csvRecord);
-        var currency = getField(csvRecord, "currency");
-        var shares = parseShares(csvRecord);
-        var totalAmount = computeTotalAmount(csvRecord);
-        var tax = parseTax(csvRecord);
-
-        var entry = new BuySellEntry();
-        entry.setType(PortfolioTransaction.Type.SELL);
-        entry.setSecurity(security);
-        entry.setDate(date);
-        entry.setCurrencyCode(currency);
-        entry.setShares(shares);
-        entry.setAmount(totalAmount);
-        entry.setNote(getField(csvRecord, "description"));
-        entry.setSource(source);
-
-        if (tax > 0)
-            entry.getPortfolioTransaction().addUnit(new Unit(Unit.Type.TAX, Money.of(currency, tax)));
-
-        items.add(new BuySellEntryItem(entry));
+        addRefunds(csvRecord, null, 0, source, items);
     }
 
     private void processCashEarnings(CSVRecord csvRecord, SecurityCache securityCache, String source, List<Item> items)
     {
-        var security = lookupSecurity(csvRecord, securityCache);
-        var date = parseDate(csvRecord);
-        var currency = getField(csvRecord, "currency");
-        var shares = parseShares(csvRecord);
-
-        var amount = parseAmount(csvRecord);
-        var tax = parseTaxRaw(csvRecord);
-        long total = amount + tax;
-
-        if (total == 0)
+        if (isZero(csvRecord))
         {
-            // tax-free allowance covers it — skip
+            // tax-free allowance covers it
+            items.add(createSkippedItem(csvRecord, securityCache, source,
+                            Messages.MsgErrorTransactionTypeNotSupportedOrRequired));
             return;
         }
 
+        var security = lookupSecurity(csvRecord, securityCache);
+        var shares = parseShares(csvRecord);
+
+        var amount = parseAmount(csvRecord);
+        if (amount == 0)
+        {
+            // Vorabpauschale: tax charge (or its refund)
+            processZeroPrincipal(csvRecord, security, shares, source, items);
+            return;
+        }
+
+        var date = parseDate(csvRecord);
+        var currency = getField(csvRecord, "currency");
+        long total = amount - parseTax(csvRecord);
+
         if (total < 0)
         {
-            // Vorabpauschale: tax charge
+            // the tax exceeds the earnings
             var t = new AccountTransaction();
             t.setType(AccountTransaction.Type.TAXES);
             t.setSecurity(security);
@@ -603,6 +770,13 @@ public class TradeRepublicCSVExtractor implements Extractor
             t.setSource(source);
 
             items.add(new TransactionItem(t));
+
+            var fee = parseFee(csvRecord);
+            if (fee > 0)
+                items.add(createSeparateTransaction(csvRecord, AccountTransaction.Type.FEES, fee, security, shares,
+                                source));
+
+            addRefunds(csvRecord, security, shares, source, items);
         }
         else
         {
@@ -620,18 +794,30 @@ public class TradeRepublicCSVExtractor implements Extractor
             if (parseTax(csvRecord) > 0)
                 t.addUnit(new Unit(Unit.Type.TAX, Money.of(currency, parseTax(csvRecord))));
 
+            if (parseFee(csvRecord) > 0)
+                t.addUnit(new Unit(Unit.Type.FEE, Money.of(currency, parseFee(csvRecord))));
+
+            addFxUnitsIfNeeded(csvRecord, t, security, currency);
+
             items.add(new TransactionItem(t));
+
+            addRefunds(csvRecord, security, shares, source, items);
         }
     }
 
-    private void processCashTaxOptimization(CSVRecord csvRecord, String source, List<Item> items)
+    private void processCashTaxOptimization(CSVRecord csvRecord, SecurityCache securityCache, String source,
+                    List<Item> items)
     {
         var date = parseDate(csvRecord);
         var currency = getField(csvRecord, "currency");
         var rawTax = parseTaxRaw(csvRecord);
 
         if (rawTax == 0)
+        {
+            items.add(createSkippedItem(csvRecord, securityCache, source,
+                            Messages.MsgErrorTransactionTypeNotSupportedOrRequired));
             return;
+        }
 
         var t = new AccountTransaction();
         t.setType(rawTax > 0 ? AccountTransaction.Type.TAX_REFUND : AccountTransaction.Type.TAXES);
@@ -649,7 +835,11 @@ public class TradeRepublicCSVExtractor implements Extractor
         var rawTax = parseTaxRaw(csvRecord);
 
         if (rawTax == 0)
+        {
+            items.add(createSkippedItem(csvRecord, securityCache, source,
+                            Messages.MsgErrorTransactionTypeNotSupportedOrRequired));
             return;
+        }
 
         var security = lookupSecurity(csvRecord, securityCache);
         var date = parseDate(csvRecord);
@@ -669,38 +859,127 @@ public class TradeRepublicCSVExtractor implements Extractor
         items.add(new TransactionItem(t));
     }
 
-    private void processCashGift(CSVRecord csvRecord, String source, List<Item> items)
+    /**
+     * Books the amount by its sign as positive or negative type. Fees and taxes
+     * in their own columns become separate transactions, as PP does not allow
+     * them as units of these types.
+     */
+    private void processCashBySign(CSVRecord csvRecord, AccountTransaction.Type positiveType,
+                    AccountTransaction.Type negativeType, SecurityCache securityCache, String source,
+                    List<Item> items)
     {
+        if (isZero(csvRecord))
+        {
+            items.add(createSkippedItem(csvRecord, securityCache, source,
+                            Messages.MsgErrorTransactionTypeNotSupportedOrRequired));
+            return;
+        }
+
         var date = parseDate(csvRecord);
         var currency = getField(csvRecord, "currency");
         var amount = parseAmount(csvRecord);
 
-        var t = new AccountTransaction();
-        t.setType(amount >= 0 ? AccountTransaction.Type.DEPOSIT : AccountTransaction.Type.REMOVAL);
-        t.setDateTime(date);
-        t.setCurrencyCode(currency);
-        t.setAmount(Math.abs(amount));
-        t.setNote(getField(csvRecord, "description"));
-        t.setSource(source);
+        if (amount != 0)
+        {
+            var t = new AccountTransaction();
+            t.setType(amount > 0 ? positiveType : negativeType);
+            t.setDateTime(date);
+            t.setCurrencyCode(currency);
+            t.setAmount(Math.abs(amount));
+            t.setNote(getField(csvRecord, "description"));
+            t.setSource(source);
 
-        items.add(new TransactionItem(t));
+            items.add(new TransactionItem(t));
+        }
+
+        var fee = parseFee(csvRecord);
+        if (fee > 0)
+            items.add(createSeparateTransaction(csvRecord, AccountTransaction.Type.FEES, fee, null, 0, source));
+
+        var tax = parseTax(csvRecord);
+        if (tax > 0)
+            items.add(createSeparateTransaction(csvRecord, AccountTransaction.Type.TAXES, tax, null, 0, source));
+
+        addRefunds(csvRecord, null, 0, source, items);
     }
 
-    private void processCashBySign(CSVRecord csvRecord, String source, List<Item> items)
+    /**
+     * Books a row without principal amount, e.g. only a tax, fee or credit:
+     * charges become separate TAXES and FEES transactions and credits become
+     * refunds, but no income or cash transaction of 0.00 is created.
+     */
+    private void processZeroPrincipal(CSVRecord csvRecord, Security security, long shares, String source,
+                    List<Item> items)
     {
-        var date = parseDate(csvRecord);
+        var tax = parseTax(csvRecord);
+        if (tax > 0)
+            items.add(createSeparateTransaction(csvRecord, AccountTransaction.Type.TAXES, tax, security, shares,
+                            source));
+
+        var fee = parseFee(csvRecord);
+        if (fee > 0)
+            items.add(createSeparateTransaction(csvRecord, AccountTransaction.Type.FEES, fee, security, shares,
+                            source));
+
+        addRefunds(csvRecord, security, shares, source, items);
+    }
+
+    /**
+     * Positive values in the fee or tax column are credits, e.g. a tax refund
+     * settled together with the transaction. PP cannot store them as units,
+     * therefore they are booked as separate FEES_REFUND and TAX_REFUND
+     * transactions.
+     */
+    private void addRefunds(CSVRecord csvRecord, Security security, long shares, String source, List<Item> items)
+    {
+        var feeRaw = parseFeeRaw(csvRecord);
+        if (feeRaw > 0)
+            items.add(createSeparateTransaction(csvRecord, AccountTransaction.Type.FEES_REFUND, feeRaw, security,
+                            shares, source));
+
+        var taxRaw = parseTaxRaw(csvRecord);
+        if (taxRaw > 0)
+            items.add(createSeparateTransaction(csvRecord, AccountTransaction.Type.TAX_REFUND, taxRaw, security,
+                            shares, source));
+    }
+
+    private Item createSeparateTransaction(CSVRecord csvRecord, AccountTransaction.Type type, long amount,
+                    Security security, long shares, String source)
+    {
         var currency = getField(csvRecord, "currency");
-        var amount = parseAmount(csvRecord);
 
         var t = new AccountTransaction();
-        t.setType(amount >= 0 ? AccountTransaction.Type.DEPOSIT : AccountTransaction.Type.REMOVAL);
-        t.setDateTime(date);
+        t.setType(type);
+        t.setDateTime(parseDate(csvRecord));
         t.setCurrencyCode(currency);
-        t.setAmount(Math.abs(amount));
+        t.setAmount(amount);
         t.setNote(getField(csvRecord, "description"));
         t.setSource(source);
 
-        items.add(new TransactionItem(t));
+        if (security != null)
+        {
+            var securityCurrency = security.getCurrencyCode();
+            var fxRateStr = getField(csvRecord, "fx_rate");
+
+            if (securityCurrency == null || securityCurrency.equals(currency))
+            {
+                t.setSecurity(security);
+                t.setShares(shares);
+            }
+            else if (!fxRateStr.isEmpty())
+            {
+                // a security in a foreign currency requires a gross value unit
+                var rate = new BigDecimal(fxRateStr);
+                var forex = BigDecimal.valueOf(amount).divide(rate, 0, RoundingMode.HALF_UP).longValue();
+
+                t.setSecurity(security);
+                t.setShares(shares);
+                t.addUnit(new Unit(Unit.Type.GROSS_VALUE, Money.of(currency, amount),
+                                Money.of(securityCurrency, forex), rate));
+            }
+        }
+
+        return new TransactionItem(t);
     }
 
     // -------------------------------------------------------
@@ -713,12 +992,17 @@ public class TradeRepublicCSVExtractor implements Extractor
         switch (type)
         {
             case "REDEMPTION":
-            case "FINAL_MATURITY":
+            case TYPE_FINAL_MATURITY:
             case "WARRANT_EXERCISE":
                 // informational — the financial transaction is captured by the
                 // corresponding CASH entry
                 var skippedItem = createSkippedItem(csvRecord, securityCache, source);
                 items.add(skippedItem);
+                break;
+            case "FINAL_MATURITY_CANCELLED":
+                var cancellationItem = createFailureItem(csvRecord, securityCache, source);
+                cancellationItem.setFailureMessage(Messages.MsgErrorTransactionOrderCancellationUnsupported);
+                items.add(cancellationItem);
                 break;
             case "SPLIT":
                 var splitItem = createFailureItem(csvRecord, securityCache, source);
@@ -852,20 +1136,22 @@ public class TradeRepublicCSVExtractor implements Extractor
         return Math.round(Double.parseDouble(amountStr) * Values.Amount.factor());
     }
 
+    /**
+     * Returns the fee charged (negative values in the fee column). Credits are
+     * booked separately, see {@link #addRefunds}.
+     */
     private long parseFee(CSVRecord csvRecord)
     {
-        var feeStr = getField(csvRecord, "fee");
-        if (feeStr.isEmpty())
-            return 0;
-        return Math.abs(Math.round(Double.parseDouble(feeStr) * Values.Amount.factor()));
+        return Math.max(-parseFeeRaw(csvRecord), 0);
     }
 
+    /**
+     * Returns the tax withheld (negative values in the tax column). Credits are
+     * booked separately, see {@link #addRefunds}.
+     */
     private long parseTax(CSVRecord csvRecord)
     {
-        var taxStr = getField(csvRecord, "tax");
-        if (taxStr.isEmpty())
-            return 0;
-        return Math.abs(Math.round(Double.parseDouble(taxStr) * Values.Amount.factor()));
+        return Math.max(-parseTaxRaw(csvRecord), 0);
     }
 
     private long parseTaxRaw(CSVRecord csvRecord)
@@ -878,14 +1164,21 @@ public class TradeRepublicCSVExtractor implements Extractor
 
     /**
      * Computes the total amount as abs(amount + fee + tax). All three columns
-     * are separate additive components of the net cash effect.
+     * are separate additive components of the net cash effect. Positive fees
+     * and taxes (credits) are not included because they are booked as separate
+     * transactions.
      */
     private long computeTotalAmount(CSVRecord csvRecord)
     {
         long amount = parseAmount(csvRecord);
-        long fee = parseFeeRaw(csvRecord);
-        long tax = parseTaxRaw(csvRecord);
+        long fee = Math.min(parseFeeRaw(csvRecord), 0);
+        long tax = Math.min(parseTaxRaw(csvRecord), 0);
         return Math.abs(amount + fee + tax);
+    }
+
+    private boolean isZero(CSVRecord csvRecord)
+    {
+        return parseAmount(csvRecord) == 0 && parseFeeRaw(csvRecord) == 0 && parseTaxRaw(csvRecord) == 0;
     }
 
     private long parseFeeRaw(CSVRecord csvRecord)
