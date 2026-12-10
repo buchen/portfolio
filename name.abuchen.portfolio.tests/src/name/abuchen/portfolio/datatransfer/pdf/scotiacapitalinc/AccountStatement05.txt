@@ -1,0 +1,295 @@
+PDFBox Version: 3.0.8
+Portfolio Performance Version: 0.90.0
+System: macosx | x86_64 | 21.0.5+11-LTS | Azul Systems, Inc.
+-----------------------------------------
+Investment Account Statement
+Account Number: 544-60980-55
+pQMFD - 70522
+BScQO95245_2072564_700 a o 83492 Account Type: Tax-Free Savings Account
+For the Period: December 1 to 29, 2023
+Last Statement: November 30, 2023
+jaYKz B FkVWNm 80* Address Information
+272-0420 bmgt iSSHu BLVD W 44 King Street West
+TORONTO ON p5k 3e8
+Concourse Level
+Toronto, Ontario
+R5R 1l7
+Phone: (888) 872-3388
+Website: www.scotiaitrade.com
+Email: service@scotiaitrade.com
+Order-Execution Only Account
+The Bank of Nova Scotia Trust Company acting as Trustee
+Portfolio Overview Account Currency: CAD
+..Test
+Account Summary
+95,000
+Date Net Asset Value
+71,250
+Nov. 30, 2023 $91,762
+47,500
+Dec. 29, 2023 $92,160
+23,750
+Change in the value of your account $398
+0
+xxxx Nov. 30 Dec. 29
+Dec. 29, 2023 % of
+Asset Class Summary
+Market Value Total Assets
+Cash 39,717 43.09 5.25%
+Fixed Income 47,613 51.66
+Equity 4,830 5.25
+43.09%
+Total Value of Portfolio $92,160 100.00
+51.66%
+Scotia iTRADE, Scotia, and the Scotia iTRADE logo are trademarks of The Bank of Nova Scotia, used under license. Page 1 of 6
+Scotia iTRADE (Order-Execution Only Account) is a division of Scotia Capital Inc. (SCI). SCI is a member of the Canadian Investor Protection Fund and the
+Investment Industry Regulatory Organization of Canada. Scotia iTRADE does not provide investment advice or recommendations and investors are
+responsible for their own investment decisions. All dispositions of securities in non-trust accounts shown on monthly statements are reported to the Canada
+Revenue Agency and, for Quebec residents, the ministère du Revenue du Québec. You are reminded to report income or capital gains from these
+transactions on your annual income tax return and to keep this statement for income tax purposes.
+zWBpr97820_4888888_173 - 5285372 Owg- -4797-6712-61- - 684307
+Account Number: 369-03437-15
+Statement for December 1 to 29, 2023
+Details of Your Account Holdings
+-
+Average Adjusted Market
+Security Description Quantity Market Value
+Cost Book Value Price
+Cash $39,717
+-
+Fixed Income
+-
+PIMCO TACTICAL INCOME 238 7.174 1,707 6.720 1,599
+OPPORTUNITIES FUND CL A UNITS
+(237 SEG)
+-
+ROYAL BANK OF CANADA 46,000 100.000 46,000 100.000 46,000
+ANNUAL INTEREST GIC
+DUE 12/30/2024 5.000%
+Subtotal Fixed Income $47,599
+Accrued Interest:
+PIMCO TACTICAL INCOME 14
+OPPORTUNITIES FUND CL A UNITS
+Total Fixed Income $47,707 $47,613
+Equity
+-
+HAMILTON CDN FINANCIALS YLD 186 14.598 2,715 13.960 2,597
+MAXIMIZER ETF UNITS CL E
+(185 SEG)
+-
+HAMILTON UTILS YIELD 145 16.044 2,326 15.010 2,176
+MAXIMIZER ETF UNIT CL E
+(144 SEG)
+Subtotal Equity $4,773
+Pending Dividend(s):
+HAMILTON CDN FINANCIALS YLD 32
+MAXIMIZER ETF UNITS CL E
+-
+HAMILTON UTILS YIELD 25
+MAXIMIZER ETF UNIT CL E
+Total Equity $5,041 $4,830
+-
+Total Account Holdings $92,465 $92,160
+Top Space
+The adjusted cost displayed on this statement incorporates the original cost of your investments as well as any reinvested dividends and/or
+mutual fund distributions. Please note that where you have purchased securities through a PAC plan the cost displayed does not necessarily
+reflect your original purchase price.
+Bottom Space
+Page 2 of 6
+gXnTv70331_0337535_490 - 9551751 btW- -7418-3992-71- - 877107
+Account Number: 819-28460-51
+Statement for December 1 to 29, 2023
+Monthly Activity
+-
+Date Activity Description Quantity Price Credit/Debit(-)
+xxxx
+Opening Cash Balance $80.14
+xxx
+Dec. 07 PURCHASE HAMILTON CDN FINANCIALS YLD 2 -26.96
+MAXIMIZER ETF UNITS CL E
+DPP-Divd Pur Plan
+REINV @C$ 13.48 12/07/23
+Dec. 07 HAMILTON CDN FINANCIALS YLD 0.1745 32.11
+MAXIMIZER ETF UNITS CL E
+DIST ON 184 SHS
+REC 11/30/23 PAY 12/07/23
+Dec. 07 PURCHASE HAMILTON UTILS YIELD 1 -15.05
+MAXIMIZER ETF UNIT CL E
+DPP-Divd Pur Plan
+REINV @C$ 15.05 12/07/23
+Dec. 07 HAMILTON UTILS YIELD 0.1725 24.84
+MAXIMIZER ETF UNIT CL E
+DIST ON 144 SHS
+REC 11/30/23 PAY 12/07/23
+Dec. 14 REINVEST PIMCO TACTICAL INCOME -13.53
+OPPORTUNITIES FUND CL A UNITS
+FUNDS HELD FOR REINVESTMENT
+Dec. 14 PIMCO TACTICAL INCOME 0.0570 13.53
+OPPORTUNITIES FUND CL A UNITS
+DIST ON 237 SHS
+REC 11/30/23 PAY 12/14/23
+Dec. 18 PURCHASE PIMCO TACTICAL INCOME 1 -6.88
+OPPORTUNITIES FUND CL A UNITS
+REINVEST @6.8800 12/14/23
+DRIP-DIVD REINVESTMENT
+Dec. 18 REINVEST PIMCO TACTICAL INCOME 13.53
+OPPORTUNITIES FUND CL A UNITS
+DIVIDEND REINVESTMENT
+Dec. 19 REDEEMED BANK OF NOVA SCOTIA (THE) -81,500 81,500.00
+ANNUAL INTEREST GIC
+DUE 12/19/2023 INT 5.050%
+5.050 DUE 12/19/23
+ISSUE REDEEMED FOR CASH
+Dec. 19 INTEREST BANK OF NOVA SCOTIA (THE) 4,115.75
+ANNUAL INTEREST GIC
+DUE 12/19/2023 INT 5.050%
+CPN INT ON 81500 BND
+REC 12/18/23 PAY 12/19/23
+Page 3 of 6
+EYIQc26804_5239505_726 - 1024603 NOy- -0362-7204-99- - 991736
+Account Number: 885-76716-08
+Statement for December 1 to 29, 2023
+Monthly Activity - continued
+-
+Date Activity Description Quantity Price Credit/Debit(-)
+-
+Dec. 29 BUY ROYAL BANK OF CANADA 46,000 100.0000 -46,000.00
+ANNUAL INTEREST GIC
+DUE 12/30/2024 05.000% DEC 29
+YIELD TO MATURITY: 5.000 %
+f kjfkufkufkgfhgf
+Closing Cash Balance $39,717.48
+Summary
+-
+Income Summary
+xxx This Period Year-to-Date
+Interest 4,115 4,115
+Total Income $4,115 $4,115
+-
+Contribution Summary
+Personal Total
+Year-to-Date $6,500 $6,500
+Since December 05, 2022
+Total Contributions 88,000 88,000
+Transfers 0 0
+Withdrawals 0
+Total $88,000
+Change in Plan Assets $4,160
+Page 4 of 6
+OoddU79276_1019868_338 - 8255154 vGO- -6926-9038-97- - 213528
+Account Number: 788-37112-53
+Statement for December 1 to 29, 2023
+A Note From Scotia iTRADE
+We are currently updating our website and documents to replace all references to IIROC with CIRO
+The Canadian Investment Regulatory Organization (CIRO) acts as the national self-regulatory organization that oversees all
+investment dealers, mutual fund dealers and trading activity on Canada's debt and equity marketplaces, including Scotia
+iTRADE as a division of Scotia Capital Inc.
+CIRO carries on the regulatory functions of the former Investment Industry Regulatory Organization of Canada (IIROC). For
+more information, visit CIRO.ca.
+Scotia iTRADE's First Home Savings Account is now available.
+Save for your first home tax free. Visit www.scotiaitrade.com/FHSA for more information.
+Limited time offer
+Get up to $4,000 cash and $6.99 stock and ETF commission pricing* when you enrol an eligible account by March 1, 2024,
+add the qualifying amount by March 31, 2024 and maintain such amount in your account till June 30, 2024
+*Conditions apply, see www.scotiaitrade.com/winter24ec for more details.
+You and your TFSA are jointly liable for any income tax on business income realized by your TFSA.
+Business income can include trading and dealing in the assets of the TFSA outside of a normal investment context (for
+example day trading) and certain types of option writing. You should consult your own tax advisor to determine whether the
+investment instructions you provide over your TFSA could cause it to realize business income.
+Do you have contact information updates?
+Please notify Scotia iTRADE (1-888-872-3388) when your address or contact information changes. Although you may have
+notified your local branch, Scotia iTRADE is a separate entity and will update your information separately.
+.................
+Page 5 of 6
+nzTnJ84268_3952700_768 - 7962920 xuJ- -4303-8512-11- - 053842
+Account Number: 943-82168-62
+Statement for December 1 to 29, 2023
+Terms and Conditions Segregated Quantity
+Terms and Conditions are applicable to your account(s). For further details of these terms Securities regulations stipulate that all fully paid and excess margin securities must be
+and conditions go to http://www.scotiaitrade.com/. promptly segregated and are not available for use in the general conduct of our business. All
+security positions displayed under the account holdings section are segregated unless
+Order-Execution Only Account otherwise indicated under the security description column. Securities registered in your
+Only Account means that Scotia iTRADE does not provide recommendations or accept any name are also indicated under the security description column.
+responsibility to advise clients on the suitability of investment decisions or transactions.
+Remuneration for Order Flow
+Statement Frequency In connection with certain trades in securities of U.S. issuers, Scotia Capital Inc. will receive
+Statements are issued whenever there has been activity in the account during the past remuneration for directing orders to a particular broker-dealer or market centre for
+month; otherwise statements are issued on a quarterly basis. execution. The source and amount of any such remuneration received by Scotia iTRADE in
+connection with any transaction executed on your behalf will be disclosed to you upon
+Leverage / Margin Risk Disclosure Statement request.
+The use of leverage may not be suitable for all investors. Using borrowed money (whether
+through a margin account or any other method of borrowing) to finance the purchase of Member-Canadian Investor Protection Fund
+securities involves greater risk than using cash resources only. If you borrow money to Customers' accounts are protected by the Canadian Investor Protection Fund within
+purchase securities, your responsibility to repay the loan and pay interest as required by its specified limits. A brochure describing the nature and limits of coverage is available upon
+terms remains the same even if the value of the securities purchased declines. request.
+Account Summary and Portfolio Overview Endnotes
+"Net Asset Value" refers to the total market value of priced securities within your account, 1. There has been an adjustment made to this book value during the statement period.
+by currency, including cash balances, accrued interest and pending dividends/payments at 2. There is no active market for this investment, and therefore the market value has been
+the close of the date indicated on the statement. estimated.
+3. There is no active market for this investment, and the market value cannot be
+Adjusted Average Cost and Adjusted Book Value determined.
+Adjusted average cost represents the average cost of acquiring one share/unit of a security 4. If this position is sold, a sales charge may be applied to the proceeds.
+including commissions, fees, reinvested dividends and/or mutual fund distributions. This has 5. Some or all of the book value of this position has been determined using a market value
+been calculated to the best of our ability. Adjusted book value is the total cost of acquiring a calculation.
+security - the total of your adjusted average cost times the number of shares/units you hold 6. The book value of this position cannot be determined.
+of a security.
+Other Information:
+Cash Balances Employees of The Bank of Nova Scotia ('Scotia Capital') and/or Scotia iTRADE are not
+This section shows the balance in your account, including all transactions that have settled. authorized to provide tax or legal advice. Please consult your accountant or lawyer on such
+A debit balance is indicated by '-' and represents an amount owed to Scotia iTRADE. A matters.
+credit balance in a Regular account represents an amount owed to you, whereas a credit
+balance in a Registered account indicates the cash portion of your assets. The financial statement of Scotia Capital and Scotia Capital Inc. as at the close of the last
+financial year and a current list of directors and officers will be furnished upon request.
+Free credit balances in Regular accounts represent funds payable on demand which, Clients in British Columbia are entitled to certain additional information about Scotia
+although properly recorded in our books, are not segregated and may be used in the iTRADE, including information about commissions and fees that we charge, and about any
+conduct of our business. Cash balances in Registered accounts are held in trust by the administrative proceedings that may relate to the firm or our staff.
+trustee.
+This statement constitutes a complete record of your transactions. Please examine this
+Asset Class Summary statement of account promptly. If you do not agree with the information hereon, please
+Asset classes you hold will be displayed under the Asset Class Summary section in the advise us in writing within thirty days at: Scotia iTRADE, Compliance Department, 4 King
+statement. Only the asset classes of securities you hold in your account will be displayed in Street West, 12th Floor, Toronto, Ontario, M5H 1H1 or you will be precluded from asserting
+your statement. The "Multi-Asset" category includes Balanced funds, Diversified funds and that errors or omissions have occurred.
+other securities that hold assets from different asset classes. "Alternative Investments"
+include the securities that do not fall into conventional equity/fixed income/cash categories,
+including but not limited to commodities, precious metals, private equity and hedge funds.
+Securities that do not fall in any of the defined asset classes will be classified as "Others".
+Principal Protected Notes will be categorized as "Fixed Income" and Principal at Risk Notes
+will be categorized as "Equity". Please note that "Market Value" and "% of Total Assets"
+against each asset class represent market value of priced securities within the asset class,
+including accrued interest and pending dividends/payments.
+Payment Information (RRIF and LIF Accounts Only)
+The information displayed reflects our records as of the statement date. The Selected
+Payment Frequency indicates the payment frequency as of the statement date. Minimum
+Annual Payment refers to the minimum annual amount required by Canada Revenue
+Agency from your RRIF account. If, according to our records, you have elected to receive an
+annual amount greater than the minimum payment, then this amount will be displayed as
+the Elected Payment Amount. Withholding tax will be applied to amounts withdrawn in
+excess of the Minimum Annual Payment. The Year to Date Payment amount displayed is the
+total amount of the payments paid to you, after withholding tax has been deducted, if
+applicable.
+New Activity in Your Account
+This section shows all the activity in your account during the month. The Date column refers
+to the settlement date in the case of executed trades, or processing date in the case of other
+entries. Transfers of funds made to your account on the last business day of the month may
+not appear on your month end statement until the following month.
+Short Account
+Proceeds from declared short sales have been segregated into a SHORT account and market
+increases and/or decreases from the original sale price are marked to the market. Such
+increases and or decreases are transferred to your margin account weekly. Transfers are
+reflected with the description 'Mark to Market.'
+Your Account Holdings
+The market valuation information has been obtained from sources believed to be reliable;
+however, we cannot guarantee their accuracy. Our best efforts have been made to price all
+securities; however, in some circumstances, we may be unable to obtain valuations. A
+current market quotation can be made available upon request. Details of your account
+holdings will also include accrued Interest, pending dividends/payments associated with the
+securities held in the account, against each asset class.
+Accrued Interest/Pending Dividends/Pending Payments
+Accrued interest is the amount of interest earned on a fixed income security but not yet paid
+to the account. Pending dividends/payments are estimated dividends/distributions declared
+by the issuer and payable on a security, not taking into account any withholding taxes that
+may be incurred by a security holder after the payment of such dividends/distributions.
+Code Information Page 6 of 6
+Code: Nonvot Resvot Subvot
+Definition: Non-voting Restricted Voting Subordinate voting
+NzFNv06487_5373200_093 - 9631301 VXV- -8487-4264-09- - 276549

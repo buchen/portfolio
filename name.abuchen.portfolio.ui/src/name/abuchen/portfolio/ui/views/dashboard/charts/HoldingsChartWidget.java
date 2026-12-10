@@ -84,8 +84,9 @@ public class HoldingsChartWidget extends CircularChartWidget<ClientSnapshot>
                         .sorted((l, r) -> Long.compare(r.getValuation().getAmount(), l.getValuation().getAmount())) //
                         .forEach(p -> {
                             String nodeId = p.getInvestmentVehicle().getUUID();
-                            Node node = rootNode.addChild(nodeId,
-                                            p.getValuation().getAmount() / Values.Amount.divider());
+                            // Unlike addChild, no model update per node
+                            Node node = new Node(nodeId, p.getValuation().getAmount() / Values.Amount.divider(),
+                                            rootNode);
                             node.setData(p);
                             id2color.put(nodeId, colorWheel.next());
                         });
@@ -95,6 +96,11 @@ public class HoldingsChartWidget extends CircularChartWidget<ClientSnapshot>
         {
             circularSeries.setSeries(new String[] { Messages.LabelErrorNoHoldings }, new double[] { 100 });
             circularSeries.setColor(Messages.LabelErrorNoHoldings, Colors.LIGHT_GRAY);
+        }
+        else
+        {
+            // Update once for all nodes, before the colors: it overwrites them
+            circularSeries.getNodeDataModel().update();
         }
 
         id2color.forEach(circularSeries::setColor);
