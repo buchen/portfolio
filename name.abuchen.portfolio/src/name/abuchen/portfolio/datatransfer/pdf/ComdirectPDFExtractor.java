@@ -3,6 +3,7 @@ package name.abuchen.portfolio.datatransfer.pdf;
 import static name.abuchen.portfolio.datatransfer.ExtractorUtils.checkAndSetGrossUnit;
 import static name.abuchen.portfolio.util.TextUtil.concatenate;
 import static name.abuchen.portfolio.util.TextUtil.replaceMultipleBlanks;
+import static name.abuchen.portfolio.util.TextUtil.replaceSingleBlank;
 import static name.abuchen.portfolio.util.TextUtil.stripBlanks;
 import static name.abuchen.portfolio.util.TextUtil.trim;
 
@@ -81,6 +82,7 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
 
         addBuySellTransaction();
         addSellWithNegativeAmountTransaction();
+        addRedemptionTransaction();
         addDividendTransaction();
         addDepositoryFeeTransaction();
         addTaxesTreatmentTransaction();
@@ -693,6 +695,89 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                             // separate transactions.
                             return null;
                         });
+    }
+
+    /**
+     * @formatter:off
+     * @implNote Redemption of matured bonds ("Abrechnung fälliger Wertpapiere").
+     *           The document states the nominal value in the security currency,
+     *           so the percentage quotation workaround for bonds applies.
+     *
+     *           Parts of the text are rendered glyph by glyph, e.g.
+     *           "R - L o g i t e c h  S . A . R . L .", which is why the
+     *           security name is post-processed with replaceSingleBlank().
+     *
+     *           Taxes are not part of this document; they are stated on a
+     *           separate "Steuerliche Behandlung: Einlösung" document which is
+     *           handled by addTaxesTreatmentTransaction().
+     * @formatter:on
+     */
+    private void addRedemptionTransaction()
+    {
+        final var type = new DocumentType("Einlösung zum Kurs von");
+        this.addDocumentTyp(type);
+
+        var pdfTransaction = new Transaction<BuySellEntry>();
+
+        // @formatter:off
+        // The block starts at the invoice number, not at the holdings table:
+        // the invoice number precedes the table and would otherwise be outside
+        // the block, leaving the note empty.
+        // @formatter:on
+        var firstRelevantLine = new Block("^Rechnungsnummer:.*$");
+        type.addBlock(firstRelevantLine);
+        firstRelevantLine.set(pdfTransaction);
+
+        pdfTransaction //
+
+                        .subject(() -> new BuySellEntry(PortfolioTransaction.Type.SELL))
+
+                        // @formatter:off
+                        // Depotbestand             Zinssatz     Wertpapier-Bezeichnung               WKN/ISIN
+                        // per 28.03.2023                         R - L o g i t e c h  S . A . R . L .                    A19WVN
+                        // EUR           1.000,000                E O - A n l .  2 0 1 8 ( 2 1 / 2 3 )              DE000A19WVN8
+                        // @formatter:on
+                        .section("name", "wkn", "currency", "shares", "nameContinued", "isin") //
+                        .prepareLine(TextUtil::trim) //
+                        .find("Depotbestand[\\s]{1,}Zinssatz[\\s]{1,}Wertpapier\\-Bezeichnung.*") //
+                        .match("^per [\\d]{2}\\.[\\d]{2}\\.[\\d]{4}[\\s]{2,}(?<name>.*)[\\s]{2,}(?<wkn>[A-Z0-9]{6})$") //
+                        .match("^(?<currency>[A-Z]{3})[\\s]{1,}(?<shares>[\\.,\\d]+)[\\s]{1,}(?<nameContinued>.*)[\\s]{2,}(?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
+                        .assign((t, v) -> {
+                            v.put("name", trim(replaceMultipleBlanks(replaceSingleBlank(v.get("name")))));
+                            v.put("nameContinued",
+                                            trim(replaceMultipleBlanks(replaceSingleBlank(v.get("nameContinued")))));
+
+                            t.setSecurity(getOrCreateSecurity(v));
+
+                            t.setShares(asBondNominal(v.get("shares")));
+                        })
+
+                        // @formatter:off
+                        // Verrechnung über Konto (IBAN)           Valuta       Zu Ihren Gunsten vor Steuern
+                        // DE12 3456 7890 1234 5678 90   EUR       29.03.2023         EUR           1.000,00
+                        // @formatter:on
+                        .section("date", "currency", "amount") //
+                        .prepareLine(TextUtil::trim) //
+                        .match("^.*[\\s]{1,}[A-Z]{3}[\\s]{1,}(?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4})" //
+                                        + "[\\s]{1,}(?<currency>[A-Z]{3})[\\s]{1,}(?<amount>[\\.,\\d]+)$") //
+                        .assign((t, v) -> {
+                            t.setDate(asDate(v.get("date")));
+                            t.setAmount(asAmount(v.get("amount")));
+                            t.setCurrencyCode(asCurrencyCode(v.get("currency")));
+                        })
+
+                        // @formatter:off
+                        // Rechnungsnummer: 147184030711GF57
+                        // @formatter:on
+                        .section("note").optional() //
+                        .prepareLine(TextUtil::trim) //
+                        .match("^Rechnungsnummer:[\\s]{1,}(?<note>.*)$") //
+                        .assign((t, v) -> t.setNote("R.-Nr.: " + trim(v.get("note"))))
+
+                        .wrap(BuySellEntryItem::new);
+
+        addTaxesSectionsTransaction(pdfTransaction, type);
+        addFeesSectionsTransaction(pdfTransaction, type);
     }
 
     private void addDividendTransaction()
@@ -2040,7 +2125,19 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                         .toList();
 
         var purchaseSaleListTaxPairs = matchTransactionPair(purchaseSaleTransactionList, taxesTreatmentList);
-        var dividendTaxPairs = matchTransactionPair(dividendTransactionList, taxesTreatmentList);
+
+        // A taxes treatment belongs to one transaction only: one already
+        // paired with a purchase or sale (e.g. a redemption) is not offered
+        // to an interest credit or dividend of the same day and security
+        var pairedTaxesTreatments = purchaseSaleListTaxPairs.stream() //
+                        .map(TransactionTaxesPair::tax) //
+                        .filter(Objects::nonNull) //
+                        .toList();
+        var dividendTaxesTreatmentList = taxesTreatmentList.stream() //
+                        .filter(i -> !pairedTaxesTreatments.contains(i)) //
+                        .toList();
+
+        var dividendTaxPairs = matchTransactionPair(dividendTransactionList, dividendTaxesTreatmentList);
 
         applyMissingCurrencyConversionBetweenTaxesAndPurchaseSale(purchaseSaleListTaxPairs);
 
