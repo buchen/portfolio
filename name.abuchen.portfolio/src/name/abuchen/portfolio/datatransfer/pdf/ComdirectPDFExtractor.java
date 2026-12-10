@@ -1010,6 +1010,12 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                         + "|Ausl.ndische Dividende" //
                         + "|Ausl.ndische Investment\\-Aussch.ttung" //
                         + "|Einl.sung" //
+                        // @formatter:off
+                        // A redemption can be reversed by the bank. The
+                        // document then reads "Storno - Einlösung vom ..."
+                        // and states the refunded taxes.
+                        // @formatter:on
+                        + "|Storno \\- Einl.sung" //
                         + "|Einbuchung Sachaussch.ttung" //
                         + "|Vorabpauschale)");
         this.addDocumentTyp(type);
@@ -1336,7 +1342,13 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                                         section -> section //
                                                         .attributes("currencyRefundedTaxes", "refundedTaxes") //
                                                         .prepareLine(TextUtil::stripBlanksAndUnderscores) //
-                                                        .match("^ZuIhrenGunstenvorSteuern:[A-Z]{3}\\-?[\\.,\\d]+.*$") //
+                                                        // @formatter:off
+                                                        // "Lasten" as well as "Gunsten": when the bank reverses
+                                                        // a redemption, the principal is taken back -- hence
+                                                        // "zu Ihren Lasten" -- while the taxes are refunded.
+                                                        // The neighbouring variants already allow both.
+                                                        // @formatter:on
+                                                        .match("^ZuIhren(Gunsten|Lasten)vorSteuern:[A-Z]{3}\\-?[\\.,\\d]+.*$") //
                                                         .match("^Steuerbemessungsgrundlage(\\(\\d+\\))*[A-Z]{3}\\-?[\\.,\\d]+.*$") //
                                                         .match("^erstatteteSteuern([A-Z]{3}\\-?[\\.,\\d]+)?(?<currencyRefundedTaxes>[A-Z]{3})\\-?(?<refundedTaxes>[\\.,\\d]+)$") //
                                                         .assign((t, v) -> {
@@ -1405,13 +1417,23 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                                 t.setNote(concatenate(t.getNote(), "Ref.-Nr.: " + note, " | "));
                         })
 
+                        // @formatter:off
+                        // Steuerliche Behandlung: Storno - Einlösung vom 29.03.2023
+                        // @formatter:on
+                        .section("type").optional() //
+                        .match("^Steuerliche Behandlung: (?<type>Storno) \\- .*$") //
+                        .assign((t, v) -> v.markAsFailure(Messages.MsgErrorTransactionOrderCancellationUnsupported))
+
                         .wrap((t, ctx) -> {
                             var item = new TransactionItem(t);
 
                             // Store attribute in item data map
                             item.setData(ATTRIBUTE_GROSS_TAXES_TREATMENT, ctx.get(ATTRIBUTE_GROSS_TAXES_TREATMENT));
 
-                            if (t.getCurrencyCode() != null && t.getAmount() == 0)
+                            // Keep a failure set before, e.g. the one of a
+                            // reversal ("Storno"), so that postProcessing()
+                            // still recognizes it
+                            if (t.getCurrencyCode() != null && t.getAmount() == 0 && ctx.getFailureReason() == null)
                                 ctx.markAsFailure(Messages.MsgErrorTransactionTypeNotSupportedOrRequired);
 
                             return item;
@@ -2018,6 +2040,10 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                             var type = ((AccountTransaction) i.getSubject()).getType(); //
                             return type == AccountTransaction.Type.TAXES || type == AccountTransaction.Type.TAX_REFUND; //
                         }) //
+                        // A reversal ("Storno") must not take the place of the
+                        // taxes treatment of the same day and security
+                        .filter(i -> !Messages.MsgErrorTransactionOrderCancellationUnsupported
+                                        .equals(i.getFailureMessage())) //
                         .toList();
 
         // Filter transactions by buySell transactions
