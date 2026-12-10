@@ -41,7 +41,7 @@ import name.abuchen.portfolio.ui.handlers.ImportCSVHandler;
 import name.abuchen.portfolio.ui.handlers.ImportPDFHandler;
 import name.abuchen.portfolio.ui.util.ConfirmAction;
 import name.abuchen.portfolio.ui.util.DropDown;
-import name.abuchen.portfolio.ui.util.LogoManager;
+import name.abuchen.portfolio.ui.util.LogoMenu;
 import name.abuchen.portfolio.ui.util.SimpleAction;
 import name.abuchen.portfolio.ui.util.TableViewerCSVExporter;
 import name.abuchen.portfolio.ui.util.viewers.Column;
@@ -320,13 +320,7 @@ public class AccountListView extends AbstractFinanceView implements Modification
 
         manager.add(new Separator());
 
-        if (LogoManager.instance().hasCustomLogo(account, getClient().getSettings()))
-        {
-            manager.add(new SimpleAction(Messages.LabelRemoveLogo, a -> {
-                LogoManager.instance().clearCustomLogo(account, getClient().getSettings());
-                markDirty();
-            }));
-        }
+        manager.add(new LogoMenu(account, getClient().getSettings(), this::markDirty));
 
         manager.add(new SimpleAction(
                         account.isRetired() ? Messages.AccountMenuActivate : Messages.AccountMenuDeactivate, a -> {

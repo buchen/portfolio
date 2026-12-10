@@ -794,6 +794,7 @@ public class Messages extends NLS
     public static String LabelLayoutRelevant;
     public static String LabelLevelNameNumber;
     public static String LabelLevelNumber;
+    public static String LabelLogo;
     public static String LabelMaxDrawdown;
     public static String LabelMaxDrawdownChart;
     public static String LabelMaxDrawdownDuration;
@@ -876,6 +877,7 @@ public class Messages extends NLS
     public static String LabelRatio;
     public static String LabelRebalancingAmountToInvest;
     public static String LabelRefresh;
+    public static String LabelRemoveDarkLogo;
     public static String LabelRemoveDividends;
     public static String LabelRemoveLogo;
     public static String LabelReportingAddPeriod;
@@ -920,6 +922,8 @@ public class Messages extends NLS
     public static String LabelSelectYear;
     public static String LabelSelectYearSince;
     public static String LabelSemiVolatility;
+    public static String LabelSetDarkLogo;
+    public static String LabelSetLogo;
     public static String LabelSettings;
     public static String LabelSharpeRatio;
     public static String LabelShowAverage;

@@ -15,9 +15,19 @@ import name.abuchen.portfolio.model.InvestmentVehicle;
 import name.abuchen.portfolio.model.Portfolio;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.ui.Images;
+import name.abuchen.portfolio.ui.theme.CustomThemeEngineManager;
 
 public final class LogoManager
 {
+    /**
+     * A logo can be configured for the light and for the dark theme. If only
+     * one variant is configured, it is shown in both themes.
+     */
+    public enum Variant
+    {
+        LIGHT, DARK
+    }
+
     private static LogoManager instance = new LogoManager();
 
     public static LogoManager instance()
@@ -47,38 +57,68 @@ public final class LogoManager
                         : ImageManager.instance().getImage(object, attribute);
     }
 
-    public boolean hasCustomLogo(Attributable object, ClientSettings settings)
+    public boolean hasCustomLogo(Attributable object, ClientSettings settings, Variant variant)
     {
         if (object == null)
             return false;
 
-        Optional<AttributeType> logoAttr = settings.getOptionalLogoAttributeType(object.getClass());
-        if (!logoAttr.isPresent())
-            return false;
-
-        if (!object.getAttributes().exists(logoAttr.get()))
-            return false;
-
-        return object.getAttributes().get(logoAttr.get()) != null;
+        return getLogoAttributeType(object, settings, variant).filter(attr -> hasValue(object, attr)).isPresent();
     }
 
-    public void clearCustomLogo(Attributable object, ClientSettings settings)
+    public void clearCustomLogo(Attributable object, ClientSettings settings, Variant variant)
     {
         if (object == null)
             return;
 
-        Optional<AttributeType> logoAttr = settings.getOptionalLogoAttributeType(object.getClass());
-        if (!logoAttr.isPresent())
+        getLogoAttributeType(object, settings, variant).ifPresent(attr -> object.getAttributes().remove(attr));
+    }
+
+    /**
+     * Sets the logo (a base64 encoded image as created by
+     * {@link name.abuchen.portfolio.util.ImageUtil#loadAndPrepare}). The
+     * attribute type is created if it does not exist yet.
+     */
+    public void setCustomLogo(Attributable object, ClientSettings settings, Variant variant, String image)
+    {
+        if (object == null || image == null)
             return;
 
-        object.getAttributes().remove(logoAttr.get());
+        var attribute = variant == Variant.DARK ? settings.getOrCreateDarkLogoAttributeType(object.getClass())
+                        : settings.getOrCreateLogoAttributeType(object.getClass());
+        object.getAttributes().put(attribute, image);
+    }
+
+    private static Optional<AttributeType> getLogoAttributeType(Attributable object, ClientSettings settings,
+                    Variant variant)
+    {
+        return variant == Variant.DARK ? settings.getOptionalDarkLogoAttributeType(object.getClass())
+                        : settings.getOptionalLogoAttributeType(object.getClass());
+    }
+
+    private static boolean hasValue(Attributable object, AttributeType attribute)
+    {
+        return object.getAttributes().exists(attribute) && object.getAttributes().get(attribute) != null;
+    }
+
+    /**
+     * Returns the logo attribute to display: the variant matching the active
+     * theme if configured, otherwise the other variant.
+     */
+    private static Optional<AttributeType> getDisplayedLogoAttributeType(Attributable object, ClientSettings settings)
+    {
+        var preferred = CustomThemeEngineManager.isDarkTheme() ? Variant.DARK : Variant.LIGHT;
+        var fallback = preferred == Variant.DARK ? Variant.LIGHT : Variant.DARK;
+
+        return getLogoAttributeType(object, settings, preferred).filter(attr -> hasValue(object, attr))
+                        .or(() -> getLogoAttributeType(object, settings, fallback)
+                                        .filter(attr -> hasValue(object, attr)));
     }
 
     private Image getLogoImage(Object object, ClientSettings settings, boolean disabled)
     {
         if (object instanceof Attributable target)
         {
-            Optional<AttributeType> logoAttr = settings.getOptionalLogoAttributeType(target.getClass());
+            Optional<AttributeType> logoAttr = getDisplayedLogoAttributeType(target, settings);
             if (!logoAttr.isPresent())
                 return null;
 
@@ -126,7 +166,9 @@ public final class LogoManager
     private static boolean isLogoAttribute(AttributeType attribute)
     {
         return attribute != null && attribute.getConverter() instanceof AttributeType.ImageConverter
-                        && "logo".equalsIgnoreCase(attribute.getName()); //$NON-NLS-1$
+                        && (ClientSettings.LOGO_ATTRIBUTE_NAME.equalsIgnoreCase(attribute.getName())
+                                        || ClientSettings.LOGO_DARK_ATTRIBUTE_NAME
+                                                        .equalsIgnoreCase(attribute.getName()));
     }
 
     private static boolean isRetiredLogoOwner(Object object)
