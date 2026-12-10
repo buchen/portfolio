@@ -3,6 +3,7 @@ package name.abuchen.portfolio.ui.views.dashboard;
 import static name.abuchen.portfolio.util.CollectorsUtil.toMutableList;
 
 import java.text.MessageFormat;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -54,6 +55,7 @@ import org.eclipse.swt.widgets.Display;
 
 import name.abuchen.portfolio.model.Dashboard;
 import name.abuchen.portfolio.model.Dashboard.Widget;
+import name.abuchen.portfolio.snapshot.ReportingPeriod;
 import name.abuchen.portfolio.ui.Images;
 import name.abuchen.portfolio.ui.Messages;
 import name.abuchen.portfolio.ui.PortfolioPlugin;
@@ -321,6 +323,15 @@ public class DashboardView extends AbstractHistoricView
     /* package */ static final String FILLER_KEY = "$filler"; //$NON-NLS-1$
     /* package */ static final String VIEW_KEY = "$view"; //$NON-NLS-1$
 
+    /**
+     * Data of the dashboard kept while another view is shown, together with
+     * the modification count and the date at the time the results were
+     * calculated.
+     */
+    private record CachedDashboardData(DashboardData data, long modificationCount, LocalDate date)
+    {
+    }
+
     @Inject
     private PartPersistedState persistedState;
 
@@ -333,6 +344,14 @@ public class DashboardView extends AbstractHistoricView
 
     private Dashboard dashboard;
     private DashboardData dashboardData;
+
+    /**
+     * Modification count and date at the time the results in
+     * {@link #dashboardData} were calculated. Changes made afterwards (also
+     * while the dashboard is shown) prevent the results from being reused.
+     */
+    private long dataModificationCount;
+    private LocalDate dataDate;
 
     private ExecutorService executor;
     private BlockingQueue<Map<WidgetDelegate<Object>, Supplier<Object>>> workQueue;
@@ -360,6 +379,7 @@ public class DashboardView extends AbstractHistoricView
     public void notifyModelUpdated()
     {
         this.dashboardData.clearCache();
+        rememberDataState();
         updateWidgets();
     }
 
@@ -455,9 +475,15 @@ public class DashboardView extends AbstractHistoricView
     {
         resources = new DashboardResources(parent);
 
-        dashboardData = make(DashboardData.class);
+        dashboardData = createOrReuseDashboardData();
         dashboardData.setDefaultReportingPeriods(getPart().getClientInput().getReportingPeriods());
-        dashboardData.setDefaultReportingPeriod(getReportingPeriod());
+
+        ReportingPeriod reportingPeriod = getReportingPeriod();
+        if (!reportingPeriod.equals(dashboardData.getDefaultReportingPeriod()))
+        {
+            dashboardData.setDefaultReportingPeriod(reportingPeriod);
+            dashboardData.clearResultCache();
+        }
 
         int indexOfSelectedDashboard = Math.max(0, persistedState.getInt(SELECTED_DASHBOARD_KEY));
 
@@ -494,10 +520,46 @@ public class DashboardView extends AbstractHistoricView
         scrolledComposite.addControlListener(listener);
         scrolledComposite.addDisposeListener(e -> scrolledComposite.removeControlListener(listener));
 
-        container.addDisposeListener(e -> persistedState.setValue(SELECTED_DASHBOARD_KEY,
-                        getClient().getDashboards().toList().indexOf(dashboard)));
+        container.addDisposeListener(e -> {
+            persistedState.setValue(SELECTED_DASHBOARD_KEY, getClient().getDashboards().toList().indexOf(dashboard));
+
+            // keep the calculated results for the next time the dashboard is
+            // shown (see #createOrReuseDashboardData)
+            getPart().setCachedViewData(DashboardView.class,
+                            new CachedDashboardData(dashboardData, dataModificationCount, dataDate));
+        });
 
         return scrolledComposite;
+    }
+
+    /**
+     * Reuses the dashboard data (including the calculated results) of the last
+     * time the dashboard was shown if neither the client changed nor a
+     * recalculation was requested since the results were calculated. Changes
+     * are tracked by
+     * {@link name.abuchen.portfolio.ui.editor.PortfolioPart#getModificationCount()}
+     * which also counts changes that do not trigger a recalculation (e.g.
+     * attributes or client filters used by widgets).
+     */
+    private DashboardData createOrReuseDashboardData()
+    {
+        if (getPart().getCachedViewData(DashboardView.class) instanceof CachedDashboardData cached
+                        && cached.modificationCount() == getPart().getModificationCount()
+                        && cached.date().equals(LocalDate.now()))
+        {
+            dataModificationCount = cached.modificationCount();
+            dataDate = cached.date();
+            return cached.data();
+        }
+
+        rememberDataState();
+        return make(DashboardData.class);
+    }
+
+    private void rememberDataState()
+    {
+        dataModificationCount = getPart().getModificationCount();
+        dataDate = LocalDate.now();
     }
 
     public void updateScrolledCompositeMinSize()
