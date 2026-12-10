@@ -1,0 +1,33 @@
+PDFBox Version: 3.0.8
+Portfolio Performance Version: 0.90.0
+System: macosx | aarch64 | 21.0.5+11-LTS | Azul Systems, Inc.
+-----------------------------------------
+CyuxNjVH CphP OLaeHC d
+Overzicht transacties en rekeninguittreksels voor klantnummer 4283597
+04/12/2026
+EUR-REKENING - 215
+Borderel 160637413 Limit order
+Knight
+Uitvoeringsdatum : 04/12/2026 Uitvoeringstijdstip : 15:30:26 Valuta : 07/12/2026
+Uw Aankoop Online van 250 BUILD-A-BEAR WORKSHOP INC (NY) aan 4.664,91 USD
+18,65964 USD
+Makelaarsloon 20,00 USD
+Beurstaks 16,33 USD
+Netto 4.701,24 USD
+1 EUR = 1,075742 USD
+Netto debit -4.370,23 EUR
+Wettelijke fiscale informatie Basisbedrag beurstaks 4.336,46 EUR
+Beurstaks 0,35% 15,18 EUR
+Waardecode US1200761047
+Rekeninguittreksel Nr 157 Vorig Saldo: 49.529,34 EUR
+04/12/2026 Aankoop Opening Online Valuta 04/12/2026 -5.432,93 EUR
+PANW.P.17DEC27.US.AM.300
+Nieuw Saldo* 44.096,41 EUR
+*Dit deposito komt in aanmerking voor depositobescherming. Meer info:
+www.kbc.be/depositobescherming
+Heb je nog vragen ? Gelieve je te richten tot de Bolero orderdesk
+YiKONiNS GBaD sYGJRx e Pagina 1
+9_9_0_8_37_6__________________________________________________________________________________
+KBC BANK NV Documentreferte: 227
+Havenlaan 2, 1080 Brussels, Belgium VAT BE 0462.920.226
+Account N° BE77 4096 5474 0142 - BIC KREDBEBB

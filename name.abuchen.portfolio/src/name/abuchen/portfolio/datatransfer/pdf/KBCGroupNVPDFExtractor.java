@@ -1,11 +1,17 @@
 package name.abuchen.portfolio.datatransfer.pdf;
 
 import static name.abuchen.portfolio.datatransfer.ExtractorUtils.checkAndSetGrossUnit;
+import static name.abuchen.portfolio.util.TextUtil.concatenate;
 import static name.abuchen.portfolio.util.TextUtil.trim;
+
+import java.util.ArrayList;
+import java.util.regex.Pattern;
 
 import name.abuchen.portfolio.datatransfer.ExtractorUtils;
 import name.abuchen.portfolio.datatransfer.pdf.PDFParser.Block;
 import name.abuchen.portfolio.datatransfer.pdf.PDFParser.DocumentType;
+import name.abuchen.portfolio.datatransfer.pdf.PDFParser.LineSpan;
+import name.abuchen.portfolio.datatransfer.pdf.PDFParser.SplittingStrategy;
 import name.abuchen.portfolio.datatransfer.pdf.PDFParser.Transaction;
 import name.abuchen.portfolio.model.AccountTransaction;
 import name.abuchen.portfolio.model.BuySellEntry;
@@ -17,6 +23,12 @@ import name.abuchen.portfolio.money.Values;
 @SuppressWarnings("nls")
 public class KBCGroupNVPDFExtractor extends AbstractPDFExtractor
 {
+    // @formatter:off
+    // JD.C.19JAN29.US.AM.35
+    // SOXX.P.17SEP27.US.AM.133,33
+    // @formatter:on
+    private static final String OPTION_SYMBOL = "[A-Z0-9]+\\.[CP]\\.[\\d]{2}[A-Z]{3}[\\d]{2}\\.[A-Z]{2}\\.[A-Z]{2}\\.[\\.,\\d]+";
+
     public KBCGroupNVPDFExtractor(Client client)
     {
         super(client);
@@ -41,7 +53,7 @@ public class KBCGroupNVPDFExtractor extends AbstractPDFExtractor
 
         var pdfTransaction = new Transaction<BuySellEntry>();
 
-        var firstRelevantLine = new Block("^Borderel [\\d]+.*$");
+        var firstRelevantLine = new Block(createBorderelSplittingStrategy("^Uw (Aankoop|Verkoop) .*$"));
         type.addBlock(firstRelevantLine);
         firstRelevantLine.set(pdfTransaction);
 
@@ -133,9 +145,40 @@ public class KBCGroupNVPDFExtractor extends AbstractPDFExtractor
                                                         .assign((t, v) -> {
                                                             v.put("name", trim(v.get("name")) + " " + trim(v.get("name1")));
                                                             t.setSecurity(getOrCreateSecurity(v));
-                                                        }))
+                                                        }),
+                                        // @formatter:off
+                                        // Uw Aankoop Opening Online van 10 JD.C.19JAN29.US.AM.35 aan 3,25 USD 3.250,00 USD
+                                        // Waardecode 6387497000
+                                        //
+                                        // Uw Verkoop Sluiting Online van 4 SOXX.P.17SEP27.US.AM.133,33 aan 27,2 10.880,00 USD
+                                        // USD
+                                        // Waardecode 8359558000
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("name", "currency", "wkn") //
+                                                        .match("^.* van [\\.,\\d]+ (?<name>" + OPTION_SYMBOL + ") aan [\\.,\\d]+( [A-Z]{3})? [\\.,\\d]+ (?<currency>[A-Z]{3})$") //
+                                                        .match("^Waardecode (?<wkn>[\\d]{10})$") //
+                                                        .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))))
 
                         .oneOf( //
+                                        // @formatter:off
+                                        // Uw Aankoop Opening Online van 10 JD.C.19JAN29.US.AM.35 aan 3,25 USD 3.250,00 USD
+                                        // Uw Verkoop Sluiting Online van 4 SOXX.P.17SEP27.US.AM.133,33 aan 27,2 10.880,00 USD
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("contracts", "price", "gross") //
+                                                        .match("^.* van (?<contracts>[\\.,\\d]+) " + OPTION_SYMBOL + " aan (?<price>[\\.,\\d]+)( [A-Z]{3})? (?<gross>[\\.,\\d]+) [A-Z]{3}$") //
+                                                        .assign((t, v) -> {
+                                                            // Options are quoted per underlying share. The number
+                                                            // of underlying shares (contracts x multiplier) is
+                                                            // derived from the gross value and the price, the
+                                                            // number of contracts is kept in the note.
+                                                            var price = asBigDecimal(v.get("price"));
+                                                            var gross = asBigDecimal(v.get("gross"));
+                                                            t.setShares(Values.Share.factorize(gross.divide(price, Values.MC).doubleValue()));
+
+                                                            v.getTransactionContext().putString("contracts", v.get("contracts"));
+                                                        }),
                                         // @formatter:off
                                         // Uw Aankoop Online van 15 PROSUS N.V. (AS) aan 57,2 EUR 858,00 EUR
                                         // Uw Verkoop Online van 1.070 ISHAR.III CORE EUR CORP BD UC ETF-D aan 127.005,21 EUR
@@ -233,6 +276,26 @@ public class KBCGroupNVPDFExtractor extends AbstractPDFExtractor
 
                         .optionalOneOf( //
                                         // @formatter:off
+                                        // Uw Aankoop Opening Online van 10 JD.C.19JAN29.US.AM.35 aan 3,25 USD 3.250,00 USD
+                                        // 1 EUR = 1,094439 USD
+                                        //
+                                        // Uw Aankoop Online van 250 BUILD-A-BEAR WORKSHOP INC (NY) aan 4.664,91 USD
+                                        // 1 EUR = 1,075742 USD
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("fxGross", "currency", "baseCurrency", "exchangeRate", "termCurrency") //
+                                                        .match("^Uw (Aankoop|Verkoop) .* (?<fxGross>[\\.,\\d]+) (?<currency>[A-Z]{3})$") //
+                                                        .match("^[\\.,\\d]+ (?<baseCurrency>[A-Z]{3}) = (?<exchangeRate>[\\.,\\d]+) (?<termCurrency>[A-Z]{3})$") //
+                                                        .assign((t, v) -> {
+                                                            var rate = asExchangeRate(v);
+                                                            type.getCurrentContext().putType(rate);
+
+                                                            var fxGross = Money.of(asCurrencyCode(v.get("currency")), asAmount(v.get("fxGross")));
+                                                            var gross = rate.convert(t.getPortfolioTransaction().getCurrencyCode(), fxGross);
+
+                                                            checkAndSetGrossUnit(gross, fxGross, t, type.getCurrentContext());
+                                                        }),
+                                        // @formatter:off
                                         // Netto debit -10.718,20 USD
                                         // Wisselkoers 1 EUR = 1,065446 USD
                                         // @formatter:on
@@ -272,7 +335,13 @@ public class KBCGroupNVPDFExtractor extends AbstractPDFExtractor
                         // @formatter:on
                         .section("note").optional() //
                         .match("^(?<note>Borderel [\\d]+).*$") //
-                        .assign((t, v) -> t.setNote(trim(v.get("note"))))
+                        .assign((t, v) -> {
+                            t.setNote(trim(v.get("note")));
+
+                            var contracts = v.getTransactionContext().getString("contracts");
+                            if (contracts != null)
+                                t.setNote(concatenate(t.getNote(), contracts + " contracts", " | "));
+                        })
 
                         .conclude(ExtractorUtils.fixGrossValueBuySell())
 
@@ -289,7 +358,7 @@ public class KBCGroupNVPDFExtractor extends AbstractPDFExtractor
 
         var pdfTransaction = new Transaction<AccountTransaction>();
 
-        var firstRelevantLine = new Block("^Borderel [\\d]+.*$");
+        var firstRelevantLine = new Block(createBorderelSplittingStrategy("^Uw Uitbetaling dividenden .*$"));
         type.addBlock(firstRelevantLine);
         firstRelevantLine.set(pdfTransaction);
 
@@ -343,14 +412,41 @@ public class KBCGroupNVPDFExtractor extends AbstractPDFExtractor
                                                         .match("^.* van [\\.,\\d]+ (?<name>.*) aan [\\.,\\d]+ [A-Z]{3}$") //
                                                         .match("^[\\.,\\d]+ (?<currency>[A-Z]{3})$") //
                                                         .match("^Cash Dividend (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9]).*$") //
-                                                        .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))))
+                                                        .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
+                                        // @formatter:off
+                                        // Uw Uitbetaling dividenden van EUR 1.000 KINEPOLIS GROUP NV 25-30 5% 50,00 EUR
+                                        // 03/12 aan 5%
+                                        // Intrest Payment BE0390267368ex 2026-12-03 pd 2026-12-03
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("currency", "name", "name1", "isin") //
+                                                        .match("^.* van (?<currency>[A-Z]{3}) [\\.,\\d]+ (?<name>.*) [\\.,\\d]+ [A-Z]{3}$") //
+                                                        .match("^(?<name1>.*) aan [\\.,\\d]+%$") //
+                                                        .match("^Intrest Payment (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9]).*$") //
+                                                        .assign((t, v) -> {
+                                                            v.put("name", trim(v.get("name")) + " " + trim(v.get("name1")));
+                                                            t.setSecurity(getOrCreateSecurity(v));
+                                                        }))
 
-                        // @formatter:off
-                        // Uw Uitbetaling dividenden van 2.065 ISHAR.III CORE EUR CORP BD UC ETF-D 4.173,16 EUR
-                        // @formatter:on
-                        .section("shares") //
-                        .match("^.* van (?<shares>[\\.,\\d]+) .*$") //
-                        .assign((t, v) -> t.setShares(asShares(v.get("shares"))))
+                        .oneOf( //
+                                        // @formatter:off
+                                        // Uw Uitbetaling dividenden van 2.065 ISHAR.III CORE EUR CORP BD UC ETF-D 4.173,16 EUR
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("shares") //
+                                                        .match("^.* van (?<shares>[\\.,\\d]+) .*$") //
+                                                        .assign((t, v) -> t.setShares(asShares(v.get("shares")))),
+                                        // @formatter:off
+                                        // Uw Uitbetaling dividenden van EUR 1.000 KINEPOLIS GROUP NV 25-30 5% 50,00 EUR
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("shares") //
+                                                        .match("^.* van [A-Z]{3} (?<shares>[\\.,\\d]+) .*$") //
+                                                        .assign((t, v) -> {
+                                                            // Percentage quotation, workaround for bonds
+                                                            var shares = asBigDecimal(v.get("shares"));
+                                                            t.setShares(Values.Share.factorize(shares.doubleValue() / 100));
+                                                        }))
 
                         .oneOf( //
                                         // @formatter:off
@@ -377,9 +473,10 @@ public class KBCGroupNVPDFExtractor extends AbstractPDFExtractor
 
                         // @formatter:off
                         // Cash Dividend IE00B1XNHC34ex 2026-05-21 pd 2026-05-29
+                        // Intrest Payment BE0390267368ex 2026-12-03 pd 2026-12-03
                         // @formatter:on
                         .section("exDate") //
-                        .match("^Cash Dividend [A-Z]{2}[A-Z0-9]{9}[0-9]ex (?<exDate>[\\d]{4}\\-[\\d]{2}\\-[\\d]{2}) .*$") //
+                        .match("^(Cash Dividend|Intrest Payment) [A-Z]{2}[A-Z0-9]{9}[0-9]ex (?<exDate>[\\d]{4}\\-[\\d]{2}\\-[\\d]{2}) .*$") //
                         .assign((t, v) -> t.setExDate(asDate(v.get("exDate"))))
 
                         // @formatter:off
@@ -540,6 +637,46 @@ public class KBCGroupNVPDFExtractor extends AbstractPDFExtractor
                         })
 
                         .wrap(TransactionItem::new));
+    }
+
+    /**
+     * Creates a splitting strategy that starts a new block at every "Borderel"
+     * line and keeps only the blocks that contain the given transaction line.
+     * A document can contain buy, sell and dividend statements one after the
+     * other; this way each transaction only parses its own statements.
+     */
+    private static SplittingStrategy createBorderelSplittingStrategy(String transactionLine)
+    {
+        var startPattern = Pattern.compile("^Borderel [\\d]+.*$");
+        var transactionPattern = Pattern.compile(transactionLine);
+
+        return lines -> {
+            var blockStarts = new ArrayList<Integer>();
+
+            for (var ii = 0; ii < lines.length; ii++)
+            {
+                if (startPattern.matcher(lines[ii]).matches())
+                    blockStarts.add(ii);
+            }
+
+            var spans = new ArrayList<LineSpan>();
+            for (var ii = 0; ii < blockStarts.size(); ii++)
+            {
+                int startLine = blockStarts.get(ii);
+                var endLine = ii + 1 < blockStarts.size() ? blockStarts.get(ii + 1) - 1 : lines.length - 1;
+
+                for (var lineNo = startLine; lineNo <= endLine; lineNo++)
+                {
+                    if (transactionPattern.matcher(lines[lineNo]).matches())
+                    {
+                        spans.add(new LineSpan(startLine, endLine));
+                        break;
+                    }
+                }
+            }
+
+            return spans;
+        };
     }
 
     private <T extends Transaction<?>> void addTaxesSectionsTransaction(T transaction, DocumentType type)
