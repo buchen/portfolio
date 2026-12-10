@@ -3,6 +3,7 @@ package name.abuchen.portfolio.ui.views.payments;
 import java.time.LocalDate;
 import java.time.Month;
 import java.time.format.DateTimeFormatter;
+import java.util.function.ToLongFunction;
 
 import org.eclipse.jface.action.IMenuManager;
 import org.eclipse.jface.layout.TableColumnLayout;
@@ -61,6 +62,8 @@ public class PaymentsPerMonthMatrixTab extends PaymentsMatrixTab
             date = date.plusMonths(1);
         }
 
+        createExpectedMonthColumns(records, layout);
+
         if (showAverageColumn)
         {
             createAveragePerMonthColumn(records, layout, showOnlyFirstYear);
@@ -73,21 +76,45 @@ public class PaymentsPerMonthMatrixTab extends PaymentsMatrixTab
         createVehicleColumn(records, layout, false);
     }
 
+    /**
+     * Creates the columns of the months after the current month with expected
+     * payments.
+     */
+    private void createExpectedMonthColumns(TableViewer records, TableColumnLayout layout)
+    {
+        if (!model.showsExpectedDividends())
+            return;
+
+        var expected = model.getExpectedSum();
+        var end = showOnlyFirstYear ? Math.min(12, expected.getNoOfMonths()) : expected.getNoOfMonths();
+        var date = LocalDate.of(model.getStartYear(), Month.JANUARY, 1).plusMonths(model.getNoOfMonths());
+
+        for (var index = model.getNoOfMonths(); index < end; index++)
+        {
+            if (expected.getValueOrZero(index) != 0)
+                createMonthColumn(records, layout, date, index);
+            date = date.plusMonths(1);
+        }
+    }
+
     private void createMonthColumn(TableViewer records, TableColumnLayout layout, LocalDate start, int index)
     {
+        ToLongFunction<PaymentsViewModel.Line> expectedFunction = line -> model.getExpectedValue(line, index,
+                        index + 1);
+
         var column = new TableViewerColumn(records, SWT.RIGHT);
         // register layout data first: on GTK, configuring the column can trigger a layout
         layout.setColumnData(column.getColumn(), new ColumnPixelData(50));
 
-        column.getColumn().setText(formatter.format(start));
+        var label = formatter.format(start);
+        column.getColumn().setText(index < model.getNoOfMonths() ? label : PaymentsViewModel.getExpectedLabel(label));
         column.setLabelProvider(new ColumnLabelProvider()
         {
             @Override
             public String getText(Object element)
             {
                 var line = (PaymentsViewModel.Line) element;
-                return line.getVehicle() != null ? Values.Amount.formatNonZero(line.getValue(index))
-                                : Values.Amount.format(line.getValue(index));
+                return PaymentsMatrixCell.format(line, line.getValueOrZero(index), expectedFunction.applyAsLong(line));
             }
 
             @Override
@@ -105,7 +132,8 @@ public class PaymentsPerMonthMatrixTab extends PaymentsMatrixTab
             }
         });
 
-        createSorter((l1, l2) -> Long.compare(l1.getValue(index), l2.getValue(index))).attachTo(records, column);
+        createSorter((l1, l2) -> Long.compare(l1.getValueOrZero(index) + expectedFunction.applyAsLong(l1),
+                        l2.getValueOrZero(index) + expectedFunction.applyAsLong(l2))).attachTo(records, column);
     }
 
     protected void createAveragePerMonthColumn(TableViewer records, TableColumnLayout layout, boolean showOnlyFirstYear)

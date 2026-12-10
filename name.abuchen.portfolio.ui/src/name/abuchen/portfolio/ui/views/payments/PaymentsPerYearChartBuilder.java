@@ -1,10 +1,10 @@
 package name.abuchen.portfolio.ui.views.payments;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swtchart.Chart;
 import org.eclipse.swtchart.IAxis;
@@ -16,11 +16,10 @@ import org.eclipse.swtchart.LineStyle;
 import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.ui.Messages;
 import name.abuchen.portfolio.ui.util.TabularDataSource;
-import name.abuchen.portfolio.ui.util.TabularDataSource.Column;
 import name.abuchen.portfolio.ui.util.chart.TimelineChartToolTip;
 import name.abuchen.portfolio.ui.util.format.ThousandsNumberFormat;
+import name.abuchen.portfolio.ui.views.payments.PaymentsTooltipTable.Period;
 import name.abuchen.portfolio.ui.views.payments.PaymentsViewModel.Line;
-import name.abuchen.portfolio.util.TextUtil;
 
 public class PaymentsPerYearChartBuilder implements PaymentsChartBuilder
 {
@@ -55,50 +54,18 @@ public class PaymentsPerYearChartBuilder implements PaymentsChartBuilder
         private void buildTabularData(PaymentsViewModel model, int year, TabularDataSource.Builder builder)
         {
             int totalNoOfMonths = model.getNoOfMonths();
+            int index = year * 12;
 
-            List<Line> lines = model.getLines().stream() //
-                            .filter(line -> {
-                                for (int index = year * 12; index < (year + 1) * 12
-                                                && index < totalNoOfMonths; index += 1)
-                                    if (line.getValue(index) != 0L)
-                                        return true;
-                                return false;
-                            })
-                            .sorted((l1, l2) -> TextUtil.compare(l1.getVehicle().getName(), l2.getVehicle().getName()))
-                            .toList();
+            List<Period> periods = new ArrayList<>();
+            if (index < totalNoOfMonths)
+                periods.add(new Period(String.valueOf(model.getStartYear() + year),
+                                PaymentsColors.getColor(model.getStartYear() + year), index,
+                                Math.min(index + 12, totalNoOfMonths)));
 
-            var firstColumnLabel = switch (model.getMode())
-            {
-                case INTEREST -> Messages.ColumnAccount;
-                default -> Messages.ColumnSecurity;
-            };
-            builder.addColumns( //
-                            new Column(firstColumnLabel, SWT.LEFT, 220).withLogo(),
-                            new Column(String.valueOf(model.getStartYear() + year))
-                                            .withBackgroundColor(PaymentsColors.getColor(model.getStartYear() + year))
-                                            .withFormatter(cell -> Values.Amount.format((long) cell)));
+            List<Period> expectedPeriods = PaymentsTooltipTable.expectedPeriods(model, 0, 12).stream()
+                            .filter(p -> p.from() == index).toList();
 
-            lines.forEach(line -> {
-                long value = 0;
-                for (int m = year * 12; m < (year + 1) * 12 && m < totalNoOfMonths; m += 1)
-                    value += line.getValue(m);
-
-                builder.addRow(line.getVehicle(), value);
-            });
-
-            if (model.usesConsolidateRetired())
-            {
-                long value = 0;
-                for (int m = year * 12; m < (year + 1) * 12 && m < totalNoOfMonths; m += 1)
-                    value += model.getSumRetired().getValue(m);
-
-                builder.addRow(Messages.LabelPaymentsConsolidateRetired, value);
-            }
-
-            long value = 0;
-            for (int m = year * 12; m < (year + 1) * 12 && m < totalNoOfMonths; m += 1)
-                value += model.getSum().getValue(m);
-            builder.setFooter(Messages.ColumnSum, value);
+            PaymentsTooltipTable.build(model, builder, periods, expectedPeriods);
         }
     }
 
@@ -162,7 +129,7 @@ public class PaymentsPerYearChartBuilder implements PaymentsChartBuilder
                 int year = model.getStartYear() + i;
                 var barSeries = (IBarSeries<?>) chart.getSeriesSet().createSeries(SeriesType.BAR, String.valueOf(year));
 
-                double[] seriesX = new double[LocalDate.now().getYear() - startYear + 1];
+                double[] seriesX = new double[getLastYear(model) - startYear + 1];
                 seriesX[i] = series[i];
 
                 barSeries.setYSeries(seriesX);
@@ -170,13 +137,63 @@ public class PaymentsPerYearChartBuilder implements PaymentsChartBuilder
                 barSeries.setBarColor(PaymentsColors.getColor(year));
                 barSeries.setBarPadding(25);
                 barSeries.setBarOverlay(true);
+
+                // the expected payments are stacked on top
+                if (model.showsExpectedDividends())
+                    barSeries.enableStack(true);
             }
+
+        createExpectedSeries(chart, model);
+    }
+
+    private void createExpectedSeries(Chart chart, PaymentsViewModel model)
+    {
+        if (!model.showsExpectedDividends())
+            return;
+
+        int startYear = model.getStartYear();
+        Line expected = model.getExpectedSum();
+
+        for (int index = 0; index < expected.getNoOfMonths(); index += 12)
+        {
+            long total = 0;
+            for (int ii = 0; ii < 12; ii++)
+                total += expected.getValueOrZero(index + ii);
+
+            if (total == 0)
+                continue;
+
+            int year = startYear + (index / 12);
+            var barSeries = (IBarSeries<?>) chart.getSeriesSet().createSeries(SeriesType.BAR,
+                            PaymentsViewModel.getExpectedLabel(year));
+
+            double[] seriesX = new double[getLastYear(model) - startYear + 1];
+            seriesX[index / 12] = total / Values.Amount.divider();
+            barSeries.setYSeries(seriesX);
+
+            barSeries.setBarColor(PaymentsColors.getExpectedColor(year));
+            barSeries.setBarPadding(25);
+            barSeries.setBarOverlay(true);
+            barSeries.enableStack(true);
+        }
+    }
+
+    /**
+     * Returns the last year shown: the current year or a later year with
+     * expected payments.
+     */
+    private int getLastYear(PaymentsViewModel model)
+    {
+        int lastYear = LocalDate.now().getYear();
+        if (model.showsExpectedDividends())
+            lastYear = Math.max(lastYear, model.getLastExpectedYear());
+        return lastYear;
     }
 
     private void updateCategorySeries(Chart chart, PaymentsViewModel model)
     {
         int startYear = model.getStartYear();
-        String[] labels = new String[LocalDate.now().getYear() - startYear + 1];
+        String[] labels = new String[getLastYear(model) - startYear + 1];
         for (int ii = 0; ii < labels.length; ii++)
             labels[ii] = String.format("%02d", (startYear + ii) % 100); //$NON-NLS-1$
         chart.getAxisSet().getXAxis(0).setCategorySeries(labels);

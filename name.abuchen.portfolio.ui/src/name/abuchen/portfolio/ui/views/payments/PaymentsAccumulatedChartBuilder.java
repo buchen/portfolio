@@ -12,6 +12,7 @@ import org.eclipse.swtchart.IAxis;
 import org.eclipse.swtchart.ILineSeries;
 import org.eclipse.swtchart.ILineSeries.PlotSymbolType;
 import org.eclipse.swtchart.ISeries.SeriesType;
+import org.eclipse.swtchart.LineStyle;
 
 import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.ui.Messages;
@@ -20,6 +21,7 @@ import name.abuchen.portfolio.ui.util.chart.ChartLineWidth;
 import name.abuchen.portfolio.ui.util.chart.TimelineChartToolTip;
 import name.abuchen.portfolio.ui.util.format.AmountNumberFormat;
 import name.abuchen.portfolio.ui.util.format.ThousandsNumberFormat;
+import name.abuchen.portfolio.ui.views.payments.PaymentsViewModel.Line;
 
 public class PaymentsAccumulatedChartBuilder implements PaymentsChartBuilder
 {
@@ -89,6 +91,63 @@ public class PaymentsAccumulatedChartBuilder implements PaymentsChartBuilder
                 lineSeries.setSymbolType(PlotSymbolType.SQUARE);
             }
 
+        }
+
+        createExpectedSeries(chart, model);
+    }
+
+    /**
+     * Creates one dashed line "&lt;year&gt;*" per year with expected payments:
+     * the accumulated booked plus expected payments up to the last month with
+     * an expected payment.
+     */
+    private void createExpectedSeries(Chart chart, PaymentsViewModel model)
+    {
+        if (!model.showsExpectedDividends())
+            return;
+
+        Line expected = model.getExpectedSum();
+
+        for (int index = 0; index < expected.getNoOfMonths(); index += 12)
+        {
+            int lastMonth = -1;
+            for (int ii = 0; ii < 12; ii++)
+            {
+                if (expected.getValueOrZero(index + ii) != 0)
+                    lastMonth = ii;
+            }
+
+            if (lastMonth < 0)
+                continue;
+
+            int year = model.getStartYear() + (index / 12);
+
+            var lineSeries = (ILineSeries<?>) chart.getSeriesSet().createSeries(SeriesType.LINE,
+                            PaymentsViewModel.getExpectedLabel(year));
+            lineSeries.setDescription(lineSeries.getId());
+
+            double[] series = new double[lastMonth + 1];
+
+            long value = 0;
+            for (int ii = 0; ii < series.length; ii++)
+            {
+                value += model.getSum().getValueOrZero(index + ii) + expected.getValueOrZero(index + ii);
+                series[ii] = value / Values.Amount.divider();
+            }
+            lineSeries.setYSeries(series);
+
+            lineSeries.setLineColor(PaymentsColors.getColor(year));
+            lineSeries.setLineWidth(ChartLineWidth.get());
+            lineSeries.setLineStyle(LineStyle.DASH);
+            lineSeries.setSymbolType(PlotSymbolType.NONE);
+            lineSeries.setAntialias(SWT.ON);
+
+            // a single data point draws no line
+            if (series.length == 1)
+            {
+                lineSeries.setSymbolSize(2);
+                lineSeries.setSymbolType(PlotSymbolType.SQUARE);
+            }
         }
     }
 }

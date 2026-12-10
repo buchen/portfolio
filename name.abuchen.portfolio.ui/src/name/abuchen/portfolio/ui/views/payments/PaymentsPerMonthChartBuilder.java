@@ -1,11 +1,12 @@
 package name.abuchen.portfolio.ui.views.payments;
 
 import java.text.DateFormatSymbols;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 
-import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swtchart.Chart;
 import org.eclipse.swtchart.IAxis;
@@ -18,11 +19,9 @@ import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.ui.Messages;
 import name.abuchen.portfolio.ui.util.TabularDataSource;
 import name.abuchen.portfolio.ui.util.TabularDataSource.Builder;
-import name.abuchen.portfolio.ui.util.TabularDataSource.Column;
 import name.abuchen.portfolio.ui.util.chart.TimelineChartToolTip;
 import name.abuchen.portfolio.ui.util.format.ThousandsNumberFormat;
-import name.abuchen.portfolio.ui.views.payments.PaymentsViewModel.Line;
-import name.abuchen.portfolio.util.TextUtil;
+import name.abuchen.portfolio.ui.views.payments.PaymentsTooltipTable.Period;
 
 public class PaymentsPerMonthChartBuilder implements PaymentsChartBuilder
 {
@@ -58,59 +57,17 @@ public class PaymentsPerMonthChartBuilder implements PaymentsChartBuilder
         private void buildTabularData(PaymentsViewModel model, int month, Builder builder)
         {
             int totalNoOfMonths = model.getNoOfMonths();
-            List<Line> lines = model.getLines().stream() //
-                            .filter(line -> {
-                                for (int index = month; index < totalNoOfMonths; index += 12)
-                                    if (line.getValue(index) != 0L)
-                                        return true;
-                                return false;
-                            })
-                            .sorted((l1, l2) -> TextUtil.compare(l1.getVehicle().getName(), l2.getVehicle().getName()))
-                            .toList();
-
             int noOfYears = (totalNoOfMonths / 12) + (totalNoOfMonths % 12 > month ? 1 : 0);
 
-            var firstColumnLabel = switch (model.getMode())
-            {
-                case INTEREST -> Messages.ColumnAccount;
-                default -> Messages.ColumnSecurity;
-            };
-            builder.addColumns(new Column(firstColumnLabel, SWT.LEFT, 220).withLogo());
+            List<Period> periods = new ArrayList<>();
             for (int year = 0; year < noOfYears; year++)
             {
-                builder.addColumns(new Column(String.valueOf(model.getStartYear() + year))
-                                .withBackgroundColor(PaymentsColors.getColor(model.getStartYear() + year))
-                                .withFormatter(cell -> Values.Amount.format((long) cell)));
+                int index = year * 12 + month;
+                periods.add(new Period(String.valueOf(model.getStartYear() + year),
+                                PaymentsColors.getColor(model.getStartYear() + year), index, index + 1));
             }
 
-            lines.forEach(line -> {
-                Object[] row = new Object[noOfYears + 1];
-                row[0] = line.getVehicle();
-
-                int index = 1;
-                for (int m = month; m < totalNoOfMonths; m += 12)
-                    row[index++] = line.getValue(m);
-
-                builder.addRow(row);
-            });
-
-            if (model.usesConsolidateRetired())
-            {
-                Object[] row = new Object[noOfYears + 1];
-                row[0] = Messages.LabelPaymentsConsolidateRetired;
-
-                int index = 1;
-                for (int m = month; m < totalNoOfMonths; m += 12)
-                    row[index++] = model.getSumRetired().getValue(m);
-                builder.addRow(row);
-            }
-
-            Object[] row = new Object[noOfYears + 1];
-            row[0] = Messages.ColumnSum;
-            int index = 1;
-            for (int m = month; m < totalNoOfMonths; m += 12)
-                row[index++] = model.getSum().getValue(m);
-            builder.setFooter(row);
+            PaymentsTooltipTable.build(model, builder, periods, PaymentsTooltipTable.expectedPeriods(model, month, 1));
         }
     }
 
@@ -167,7 +124,12 @@ public class PaymentsPerMonthChartBuilder implements PaymentsChartBuilder
 
             barSeries.setBarColor(PaymentsColors.getColor(year));
             barSeries.setBarPadding(25);
+
+            // the expected payments of the current year are stacked on top
+            if (model.showsExpectedDividends() && year == LocalDate.now().getYear())
+                barSeries.enableStack(true);
         }
 
+        PaymentsExpectedSeries.createBarSeries(chart, model, 12);
     }
 }

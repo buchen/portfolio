@@ -27,6 +27,8 @@ import name.abuchen.portfolio.model.Transaction;
 import name.abuchen.portfolio.model.Transaction.Unit;
 import name.abuchen.portfolio.model.TransactionPair;
 import name.abuchen.portfolio.money.CurrencyConverter;
+import name.abuchen.portfolio.snapshot.ExpectedDividend;
+import name.abuchen.portfolio.snapshot.FutureDividendsCollector;
 import name.abuchen.portfolio.snapshot.security.SnapshotCache;
 import name.abuchen.portfolio.snapshot.trades.Trade;
 import name.abuchen.portfolio.snapshot.trades.TradeCollector;
@@ -79,6 +81,15 @@ public class PaymentsViewModel
         public boolean includesTradeProfitLoss()
         {
             return this == TRADES || this == ALL;
+        }
+
+        /**
+         * Returns true if expected dividend payments can be shown in addition
+         * to the booked payments.
+         */
+        public boolean supportsExpectedDividends()
+        {
+            return this == DIVIDENDS || this == EARNINGS;
         }
     }
 
@@ -138,6 +149,14 @@ public class PaymentsViewModel
             return sum;
         }
 
+        /**
+         * Returns the value at the given index or 0 if the line is shorter.
+         */
+        public long getValueOrZero(int index)
+        {
+            return index < values.length ? values[index] : 0L;
+        }
+
         public int getNumTransations(int index)
         {
             return numTransactions[index];
@@ -174,12 +193,18 @@ public class PaymentsViewModel
     private Line sumRetired;
     private List<TransactionPair<?>> transactions = new ArrayList<>();
 
+    private List<Line> expectedLines = new ArrayList<>();
+    private Line expectedSum = new Line(null, false, 0);
+    private Map<InvestmentVehicle, Line> vehicle2expected = new HashMap<>();
+    private List<Line> expectedOnlyLines = new ArrayList<>();
+
     private Mode mode = Mode.ALL;
     private boolean useGrossValue = true;
     private boolean useConsolidateRetired = true;
     private CostMethod costMethod = CostMethod.FIFO;
     private boolean hideTotalsAtTheTop = true;
     private boolean hideTotalsAtTheBottom = false;
+    private boolean includeExpectedDividends = false;
 
     public PaymentsViewModel(CurrencyConverter converter, Client client)
     {
@@ -298,6 +323,113 @@ public class PaymentsViewModel
         this.hideTotalsAtTheBottom = hideTotalsAtTheBottom;
     }
 
+    public boolean includesExpectedDividends()
+    {
+        return includeExpectedDividends;
+    }
+
+    /**
+     * Sets whether expected dividend payments are calculated. Call
+     * {@link #recalculate()} to update the model.
+     */
+    public void setIncludeExpectedDividends(boolean includeExpectedDividends)
+    {
+        this.includeExpectedDividends = includeExpectedDividends;
+    }
+
+    /**
+     * Returns true if the model contains expected dividend payments, i.e. they
+     * are included and supported by the current mode.
+     */
+    public boolean showsExpectedDividends()
+    {
+        return includeExpectedDividends && mode.supportsExpectedDividends();
+    }
+
+    /**
+     * Returns the expected, not yet booked dividend payments per security. The
+     * lines use the same month index as {@link #getLines()}, but can be longer
+     * than {@link #getNoOfMonths()} if payments are expected after the current
+     * month. The amounts are gross amounts in the base currency.
+     */
+    public List<Line> getExpectedLines()
+    {
+        return expectedLines;
+    }
+
+    /**
+     * Returns the sum of the expected dividend payments (see
+     * {@link #getExpectedLines()}).
+     */
+    public Line getExpectedSum()
+    {
+        return expectedSum;
+    }
+
+    /**
+     * Returns the expected, not yet booked payments of the given line in the
+     * months [from, to). For the sum line, it returns the sum of all expected
+     * payments, for the line of the consolidated retired securities the sum of
+     * their expected payments.
+     */
+    public long getExpectedValue(Line line, int from, int to)
+    {
+        if (!showsExpectedDividends())
+            return 0L;
+
+        if (line.getVehicle() != null)
+        {
+            Line expected = vehicle2expected.get(line.getVehicle());
+            return expected != null ? sumOf(expected, from, to) : 0L;
+        }
+
+        if (line.getConsolidatedRetired())
+        {
+            return expectedLines.stream() //
+                            .filter(l -> l.getVehicle().isRetired()) //
+                            .mapToLong(l -> sumOf(l, from, to)).sum();
+        }
+
+        return sumOf(expectedSum, from, to);
+    }
+
+    private static long sumOf(Line line, int from, int to)
+    {
+        long value = 0;
+        for (int index = from; index < to; index++)
+            value += line.getValueOrZero(index);
+        return value;
+    }
+
+    /**
+     * Returns the last year with expected dividend payments or the year before
+     * the start year if there are none.
+     */
+    public int getLastExpectedYear()
+    {
+        if (expectedSum.getNoOfMonths() == 0)
+            return startYear - 1;
+        return startYear + (expectedSum.getNoOfMonths() - 1) / 12;
+    }
+
+    /**
+     * Returns the label of the expected payments of the given year, for
+     * example "2026*".
+     */
+    public static String getExpectedLabel(int year)
+    {
+        return getExpectedLabel(String.valueOf(year));
+    }
+
+    /**
+     * Returns the label of a period with expected payments, for example "Dec
+     * 26*".
+     */
+    public static String getExpectedLabel(String label)
+    {
+        return label + "*"; //$NON-NLS-1$
+    }
+
     /**
      * Returns all lines including the sum line
      */
@@ -307,6 +439,7 @@ public class PaymentsViewModel
         if (!hideTotalsAtTheTop)
             answer.add(new Line(sum, true));
         answer.addAll(lines);
+        answer.addAll(expectedOnlyLines);
         if (useConsolidateRetired)
             answer.add(sumRetired);
         if (!hideTotalsAtTheBottom)
@@ -557,6 +690,77 @@ public class PaymentsViewModel
         }
         this.transactions = transactions.stream().sorted(TransactionPair.BY_DATE).toList();
         this.lines = new ArrayList<>(vehicle2line.values());
+
+        calculateExpectedDividends(now);
+    }
+
+    private void calculateExpectedDividends(LocalDate now)
+    {
+        this.expectedLines = new ArrayList<>();
+        this.expectedSum = new Line(null, false, 0);
+        this.vehicle2expected = new HashMap<>();
+        this.expectedOnlyLines = new ArrayList<>();
+
+        if (!showsExpectedDividends())
+            return;
+
+        record Payment(InvestmentVehicle vehicle, int index, long value)
+        {
+        }
+
+        List<Payment> payments = new ArrayList<>();
+        int length = 0;
+
+        for (ExpectedDividend expected : new FutureDividendsCollector(client).collect(now, filteredClient))
+        {
+            LocalDate date = expected.event().getPaymentDate() != null ? expected.event().getPaymentDate()
+                            : expected.event().getDate();
+
+            int index = (date.getYear() - startYear) * 12 + date.getMonthValue() - 1;
+            if (index < 0)
+                continue;
+
+            long value = expected.amount().with(converter.at(date)).getAmount();
+            if (value == 0)
+                continue;
+
+            payments.add(new Payment(expected.security(), index, value));
+            length = Math.max(length, index + 1);
+        }
+
+        if (payments.isEmpty())
+            return;
+
+        final int size = length;
+        Map<InvestmentVehicle, Line> vehicle2line = new HashMap<>();
+        Line total = new Line(null, false, size);
+
+        for (Payment payment : payments)
+        {
+            Line line = vehicle2line.computeIfAbsent(payment.vehicle(), v -> new Line(v, false, size));
+            line.values[payment.index()] += payment.value();
+            line.sum += payment.value();
+            line.numTransactions[payment.index()] += 1;
+
+            total.values[payment.index()] += payment.value();
+            total.sum += payment.value();
+            total.numTransactions[payment.index()] += 1;
+        }
+
+        this.expectedLines = new ArrayList<>(vehicle2line.values());
+        this.expectedSum = total;
+        this.vehicle2expected = vehicle2line;
+
+        // securities with expected but without booked payments get an empty
+        // line so that the tables can show their expected payments
+        Set<InvestmentVehicle> booked = new HashSet<>();
+        lines.forEach(l -> booked.add(l.getVehicle()));
+        for (InvestmentVehicle vehicle : vehicle2line.keySet())
+        {
+            boolean isConsolidated = useConsolidateRetired && vehicle.isRetired();
+            if (!booked.contains(vehicle) && !isConsolidated)
+                expectedOnlyLines.add(new Line(vehicle, false, noOfmonths));
+        }
     }
 
     public void addUpdateListener(UpdateListener listener)

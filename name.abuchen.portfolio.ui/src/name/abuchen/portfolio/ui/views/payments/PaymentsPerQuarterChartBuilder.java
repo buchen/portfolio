@@ -1,9 +1,10 @@
 package name.abuchen.portfolio.ui.views.payments;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swtchart.Chart;
 import org.eclipse.swtchart.IAxis;
@@ -15,11 +16,9 @@ import org.eclipse.swtchart.LineStyle;
 import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.ui.Messages;
 import name.abuchen.portfolio.ui.util.TabularDataSource;
-import name.abuchen.portfolio.ui.util.TabularDataSource.Column;
 import name.abuchen.portfolio.ui.util.chart.TimelineChartToolTip;
 import name.abuchen.portfolio.ui.util.format.ThousandsNumberFormat;
-import name.abuchen.portfolio.ui.views.payments.PaymentsViewModel.Line;
-import name.abuchen.portfolio.util.TextUtil;
+import name.abuchen.portfolio.ui.views.payments.PaymentsTooltipTable.Period;
 
 public class PaymentsPerQuarterChartBuilder implements PaymentsChartBuilder
 {
@@ -55,81 +54,19 @@ public class PaymentsPerQuarterChartBuilder implements PaymentsChartBuilder
         private void buildTabularData(PaymentsViewModel model, int quarter, TabularDataSource.Builder builder)
         {
             int totalNoOfMonths = model.getNoOfMonths();
-
-            List<Line> lines = model.getLines().stream() //
-                            .filter(line -> {
-                                for (int index = 0; index < totalNoOfMonths; index += 1)
-                                {
-                                    if ((line.getValue(index) != 0L) && (((index % 12) / 3) == quarter))
-                                        return true;
-                                }
-                                return false;
-                            })
-                            // sort alphabetically
-                            .sorted((l1, l2) -> TextUtil.compare(l1.getVehicle().getName(), l2.getVehicle().getName()))
-                            .toList();
-
             int noOfYears = (totalNoOfMonths / 12) + (totalNoOfMonths % 12 > quarter * 3 ? 1 : 0);
 
-            var firstColumnLabel = switch (model.getMode())
-            {
-                case INTEREST -> Messages.ColumnAccount;
-                default -> Messages.ColumnSecurity;
-            };
-            builder.addColumns(new Column(firstColumnLabel, SWT.LEFT, 220).withLogo());
+            List<Period> periods = new ArrayList<>();
             for (int year = 0; year < noOfYears; year++)
             {
-                builder.addColumns(new Column(String.valueOf(model.getStartYear() + year))
-                                .withBackgroundColor(PaymentsColors.getColor(model.getStartYear() + year))
-                                .withFormatter(cell -> Values.Amount.format((long) cell)));
+                int index = year * 12 + quarter * 3;
+                periods.add(new Period(String.valueOf(model.getStartYear() + year),
+                                PaymentsColors.getColor(model.getStartYear() + year), index,
+                                Math.min(index + 3, totalNoOfMonths)));
             }
 
-            lines.forEach(line -> {
-                Object[] row = new Object[noOfYears + 1];
-                row[0] = line.getVehicle();
-
-                int index = 1;
-                for (int m = quarter * 3; m < totalNoOfMonths; m += 12)
-                {
-                    int mLimit = m + 3;
-                    long value = 0;
-                    for (int mQuarter = m; mQuarter < mLimit && mQuarter < totalNoOfMonths; mQuarter += 1)
-                        value += line.getValue(mQuarter);
-                    row[index++] = value;
-                }
-                builder.addRow(row);
-            });
-
-            if (model.usesConsolidateRetired())
-            {
-                Object[] row = new Object[noOfYears + 1];
-                row[0] = Messages.LabelPaymentsConsolidateRetired;
-
-                int index = 1;
-                for (int m = quarter * 3; m < totalNoOfMonths; m += 12)
-                {
-                    int mLimit = m + 3;
-                    long value = 0;
-                    for (int mQuarter = m; mQuarter < mLimit && mQuarter < totalNoOfMonths; mQuarter += 1)
-                        value += model.getSumRetired().getValue(mQuarter);
-                    row[index++] = value;
-                }
-                builder.addRow(row);
-            }
-
-            Object[] row = new Object[noOfYears + 1];
-            row[0] = Messages.ColumnSum;
-
-            int index = 1;
-            for (int m = quarter * 3; m < totalNoOfMonths; m += 12)
-            {
-                int mLimit = m + 3;
-                long value = 0;
-                for (int mQuarter = m; mQuarter < mLimit && mQuarter < totalNoOfMonths; mQuarter += 1)
-                    value += model.getSum().getValue(mQuarter);
-                row[index++] = value;
-            }
-            builder.setFooter(row);
+            PaymentsTooltipTable.build(model, builder, periods,
+                            PaymentsTooltipTable.expectedPeriods(model, quarter * 3, 3));
         }
     }
 
@@ -189,8 +126,11 @@ public class PaymentsPerQuarterChartBuilder implements PaymentsChartBuilder
 
             var barSeries = (IBarSeries<?>) chart.getSeriesSet().createSeries(SeriesType.BAR, String.valueOf(year));
 
-            double[] series = new double[Math.min(12, model.getNoOfMonths() - index)];
-            for (int ii = 0; ii < series.length; ii++)
+            // one value per quarter (stacked series must not be longer than
+            // the categories)
+            int months = Math.min(12, model.getNoOfMonths() - index);
+            double[] series = new double[(months + 2) / 3];
+            for (int ii = 0; ii < months; ii++)
             {
                 series[ii / 3] = series[ii / 3] + model.getSum().getValue(index + ii) / Values.Amount.divider();
             }
@@ -198,6 +138,12 @@ public class PaymentsPerQuarterChartBuilder implements PaymentsChartBuilder
 
             barSeries.setBarColor(PaymentsColors.getColor(year));
             barSeries.setBarPadding(25);
+
+            // the expected payments of the current year are stacked on top
+            if (model.showsExpectedDividends() && year == LocalDate.now().getYear())
+                barSeries.enableStack(true);
         }
+
+        PaymentsExpectedSeries.createBarSeries(chart, model, 4);
     }
 }
