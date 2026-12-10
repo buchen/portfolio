@@ -91,7 +91,8 @@ public class DataSeriesSelectionDialog extends Dialog
         public void setSearchPattern(String pattern)
         {
             if (pattern != null)
-                filterPattern = Pattern.compile(".*" + pattern + ".*", Pattern.CASE_INSENSITIVE); //$NON-NLS-1$ //$NON-NLS-2$
+                filterPattern = Pattern.compile(".*" + pattern + ".*", //$NON-NLS-1$ //$NON-NLS-2$
+                                Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
             else
                 filterPattern = null;
         }
