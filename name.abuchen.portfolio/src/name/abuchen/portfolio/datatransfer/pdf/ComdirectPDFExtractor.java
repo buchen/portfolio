@@ -71,6 +71,7 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
     }
 
     private static final String ATTRIBUTE_GROSS_TAXES_TREATMENT = "gross_taxes_treatment";
+    private static final String ATTRIBUTE_INTEREST_TAXES_TREATMENT = "interest_taxes_treatment";
     private static final String ATTRIBUTE_GROSS_TAX_BASE_BEFORE_LOST_OFFSET = "gross_tax_base_before_lost_offset";
 
     public ComdirectPDFExtractor(Client client)
@@ -1011,7 +1012,8 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                         + "|Ausl.ndische Investment\\-Aussch.ttung" //
                         + "|Einl.sung" //
                         + "|Einbuchung Sachaussch.ttung" //
-                        + "|Vorabpauschale)");
+                        + "|Vorabpauschale" //
+                        + "|Zinsen)");
         this.addDocumentTyp(type);
 
         var block = new Block("^Kundennr\\. .*$");
@@ -1390,6 +1392,14 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                         })
 
                         // @formatter:off
+                        // Steuerliche Behandlung: Zinsen vom 31.03.2023
+                        // @formatter:on
+                        .section("interest").optional() //
+                        .match("^Steuerliche Behandlung: (?<interest>Zinsen) .*$") //
+                        .assign((t, v) -> v.getTransactionContext() //
+                                        .put(ATTRIBUTE_INTEREST_TAXES_TREATMENT, Boolean.TRUE))
+
+                        // @formatter:off
                         // 643  R  e  f e  r e  n  z  - N   u mmer:    2 G   I G   7  N   0  V  BSQ00112
                         // 38342 qSrhP                       R   e  f e  r e  n  z  - Nummer:     1   Z  I L  B  M   LW99T00 0
                         // 04299 Bad BCyPEWXdrf Referenz-Nummer: 0tsYra6xyu5195BC
@@ -1410,6 +1420,8 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
 
                             // Store attribute in item data map
                             item.setData(ATTRIBUTE_GROSS_TAXES_TREATMENT, ctx.get(ATTRIBUTE_GROSS_TAXES_TREATMENT));
+                            item.setData(ATTRIBUTE_INTEREST_TAXES_TREATMENT,
+                                            ctx.get(ATTRIBUTE_INTEREST_TAXES_TREATMENT));
 
                             if (t.getCurrencyCode() != null && t.getAmount() == 0)
                                 ctx.markAsFailure(Messages.MsgErrorTransactionTypeNotSupportedOrRequired);
@@ -2039,7 +2051,15 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                                         .equals((((AccountTransaction) i.getSubject()).getType()))) //
                         .toList();
 
-        var purchaseSaleListTaxPairs = matchTransactionPair(purchaseSaleTransactionList, taxesTreatmentList);
+        // Taxes treatments of interest ("Steuerliche Behandlung: Zinsen")
+        // belong to the coupon, never to a purchase or sale of the same bond
+        // on the same day
+        var purchaseSaleTaxesTreatmentList = taxesTreatmentList.stream() //
+                        .filter(i -> !Boolean.TRUE.equals(i.getData(ATTRIBUTE_INTEREST_TAXES_TREATMENT))) //
+                        .toList();
+
+        var purchaseSaleListTaxPairs = matchTransactionPair(purchaseSaleTransactionList,
+                        purchaseSaleTaxesTreatmentList);
         var dividendTaxPairs = matchTransactionPair(dividendTransactionList, taxesTreatmentList);
 
         applyMissingCurrencyConversionBetweenTaxesAndPurchaseSale(purchaseSaleListTaxPairs);
@@ -2144,6 +2164,14 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                 ExtractorUtils.fixGrossValue().accept(dividendTransaction);
             }
         }
+
+        // An interest taxes treatment without its interest credit is not
+        // imported on its own: the interest credit ("Zinsgutschrift") is
+        // required as well
+        taxesTreatmentList.stream() //
+                        .filter(i -> Boolean.TRUE.equals(i.getData(ATTRIBUTE_INTEREST_TAXES_TREATMENT))) //
+                        .filter(items::contains) //
+                        .forEach(i -> i.setFailureMessage(Messages.MsgErrorTransactionAlternativeDocumentRequired));
     }
 
     /**
