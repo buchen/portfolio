@@ -11,6 +11,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -25,12 +26,15 @@ import java.text.NumberFormat;
 import java.text.ParseException;
 import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.chrono.IsoChronology;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Date;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -457,6 +461,11 @@ public final class CSVImporter
             this.decimalSeparator = decimalSeparator;
         }
 
+        public char getDecimalSeparator()
+        {
+            return decimalSeparator;
+        }
+
         @Override
         public StringBuffer format(Object obj, StringBuffer toAppendTo, FieldPosition pos)
         {
@@ -825,6 +834,12 @@ public final class CSVImporter
     private int skipLines = 0;
     private boolean isFirstLineHeader = true;
 
+    /**
+     * Message of the last read or parse error. The message is shown as the
+     * only row, but must not be extracted as data.
+     */
+    private String readError;
+
     private Column[] columns;
     private List<String[]> values;
 
@@ -942,54 +957,85 @@ public final class CSVImporter
         try
         {
             CSVParser parser = CSVParser.parse(reader, strategy);
-            Iterator<CSVRecord> records = parser.iterator();
-            for (int ii = 0; ii < skipLines && records.hasNext(); ii++)
-                records.next();
-            List<String[]> input = new ArrayList<>();
-            String[] header = null;
-            CSVRecord line = records.hasNext() ? records.next() : null;
-            // no more data available after skipping lines
-            if (line == null)
-            {
-                this.values = Collections.emptyList();
-                if (remap)
-                    this.columns = new Column[0];
-                return;
-            }
-            if (isFirstLineHeader)
-            {
-                header = toStringArray(line);
-            }
-            else
-            {
-                header = new String[line.size()];
-                for (int ii = 0; ii < header.length; ii++)
-                    header[ii] = MessageFormat.format(Messages.CSVImportGenericColumnLabel, ii + 1);
-                input.add(toStringArray(line));
-            }
-            while (records.hasNext())
-                input.add(toStringArray(records.next()));
-            this.values = input;
-            if (this.columns == null || remap)
-            {
-                this.columns = new CSVImporter.Column[header.length];
-                for (int ii = 0; ii < header.length; ii++)
-                    this.columns[ii] = new Column(ii, header[ii]);
-
-                mapToImportDefinition();
-            }
+            processRecords(parser.stream().map(this::toStringArray).iterator(), remap);
         }
         catch (IllegalStateException | UncheckedIOException e)
         {
             PortfolioLog.error(e);
-
-            if (remap)
-                this.columns = new Column[] { new Column(0, Messages.LabelError) };
-
-            List<String[]> reply = new ArrayList<>();
-            reply.add(new String[] { e.getMessage() });
-            this.values = reply;
+            showError(e.getMessage(), remap);
         }
+    }
+
+    private void processRecords(Iterator<String[]> records, boolean remap)
+    {
+        this.readError = null;
+
+        for (int ii = 0; ii < skipLines && records.hasNext(); ii++)
+            records.next();
+        List<String[]> input = new ArrayList<>();
+        String[] header = null;
+        String[] line = records.hasNext() ? records.next() : null;
+        // no more data available after skipping lines
+        if (line == null)
+        {
+            this.values = Collections.emptyList();
+            if (remap)
+                this.columns = new Column[0];
+            return;
+        }
+        if (isFirstLineHeader)
+        {
+            header = line;
+        }
+        else
+        {
+            header = new String[line.length];
+            for (int ii = 0; ii < header.length; ii++)
+                header[ii] = MessageFormat.format(Messages.CSVImportGenericColumnLabel, ii + 1);
+            input.add(line);
+        }
+        while (records.hasNext())
+            input.add(records.next());
+        this.values = input;
+        if (this.columns == null || remap)
+        {
+            // cells of a workbook can reach beyond the last non-empty header
+            if (isExcelFile())
+                header = widenHeader(header, input);
+
+            this.columns = new CSVImporter.Column[header.length];
+            for (int ii = 0; ii < header.length; ii++)
+                this.columns[ii] = new Column(ii, header[ii]);
+
+            mapToImportDefinition();
+        }
+    }
+
+    private static String[] widenHeader(String[] header, List<String[]> rows)
+    {
+        int width = header.length;
+        for (String[] row : rows)
+            width = Math.max(width, row.length);
+
+        if (width == header.length)
+            return header;
+
+        String[] answer = Arrays.copyOf(header, width);
+        for (int ii = header.length; ii < width; ii++)
+            answer[ii] = MessageFormat.format(Messages.CSVImportGenericColumnLabel, ii + 1);
+        return answer;
+    }
+
+    private void showError(String message, boolean remap)
+    {
+        this.readError = message;
+
+        if (remap || this.columns == null)
+            this.columns = new Column[] { new Column(0, Messages.LabelError) };
+
+        List<String[]> reply = new ArrayList<>();
+        reply.add(new String[] { message });
+        this.values = reply;
     }
 
     private String[] toStringArray(CSVRecord line)
@@ -1000,8 +1046,23 @@ public final class CSVImporter
         return answer;
     }
 
+    /**
+     * Returns true if the input file is an Excel workbook (.xlsx). Delimiter
+     * and encoding do not apply to workbooks.
+     */
+    public boolean isExcelFile()
+    {
+        return XLSXReader.isXLSXFile(inputFile);
+    }
+
     public void processFile(boolean remap) throws IOException
     {
+        if (isExcelFile())
+        {
+            processExcelFile(remap);
+            return;
+        }
+
         try (FileInputStream stream = new FileInputStream(inputFile))
         {
             processStream(stream, remap);
@@ -1027,6 +1088,69 @@ public final class CSVImporter
                 PortfolioLog.error(ignore);
                 throw e;
             }
+        }
+    }
+
+    private void processExcelFile(boolean remap)
+    {
+        List<String[]> rows;
+        try
+        {
+            // with mapped columns, number and date cells are written in the
+            // format of their column, text cells are parsed like CSV values
+            XLSXReader reader = new XLSXReader();
+            rows = remap || columns == null ? reader.read(inputFile)
+                            : reader.read(inputFile, new ColumnCellFormatter(columns));
+        }
+        catch (IOException e)
+        {
+            // also if the workbook cannot be read again after a format change:
+            // the rows of the previous read must not be imported with the new
+            // format
+            PortfolioLog.error(e);
+            showError(e.getMessage(), remap);
+            return;
+        }
+
+        processRecords(rows.iterator(), remap);
+    }
+
+    /**
+     * Writes number and date cells of a workbook in the format of the column
+     * they are mapped to, so that a configured format (for example a comma as
+     * decimal separator) reads them correctly.
+     */
+    private static class ColumnCellFormatter implements XLSXReader.CellFormatter
+    {
+        private final XLSXReader.CellFormatter fallback = new XLSXReader.DefaultCellFormatter(
+                        XLSXReader.defaultDecimalSeparator());
+        private final Map<Integer, Format> formats = new HashMap<>();
+
+        private ColumnCellFormatter(Column[] columns)
+        {
+            for (Column column : columns)
+            {
+                if (column.getFormat() != null
+                                && (column.getField() instanceof AmountField || column.getField() instanceof DateField))
+                    formats.put(column.getColumnIndex(), column.getFormat().getFormat());
+            }
+        }
+
+        @Override
+        public String format(int column, BigDecimal number)
+        {
+            if (formats.get(column) instanceof AmountFormat amountFormat)
+                return XLSXReader.toPlainString(number, amountFormat.getDecimalSeparator());
+            return fallback.format(column, number);
+        }
+
+        @Override
+        public String format(int column, LocalDateTime dateTime, XLSXReader.NumberKind kind)
+        {
+            Format format = formats.get(column);
+            if (format != null && !(format instanceof AmountFormat) && kind != XLSXReader.NumberKind.TIME)
+                return format.format(Date.from(dateTime.atZone(ZoneId.systemDefault()).toInstant()));
+            return fallback.format(column, dateTime, kind);
         }
     }
 
@@ -1060,6 +1184,12 @@ public final class CSVImporter
 
     public List<Item> createItems(List<Exception> errors)
     {
+        if (readError != null)
+        {
+            errors.add(new IOException(readError));
+            return new ArrayList<>();
+        }
+
         Map<String, Column> field2column = new HashMap<>();
         for (Column column : getColumns())
             if (column.getField() != null)
@@ -1081,6 +1211,10 @@ public final class CSVImporter
         int index = column.getColumnIndex();
         for (String[] rawValues : values)
         {
+            // rows can be shorter than the header
+            if (index >= rawValues.length)
+                continue;
+
             String value = rawValues[index];
             // check if value is set and is not empty (ignore whitespace)
             if ((value != null) && (!value.trim().isEmpty()))

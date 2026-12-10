@@ -167,9 +167,7 @@ public class QuotesContextMenu
             public void run()
             {
                 FileDialog fileDialog = new FileDialog(Display.getDefault().getActiveShell(), SWT.OPEN);
-                fileDialog.setFilterNames(
-                                new String[] { Messages.CSVImportLabelFileCSV, Messages.CSVImportLabelFileAll });
-                fileDialog.setFilterExtensions(new String[] { "*.csv;*.CSV", "*.*" }); //$NON-NLS-1$ //$NON-NLS-2$
+                CSVImportWizard.setFileDialogFilter(fileDialog);
                 String fileName = fileDialog.open();
 
                 if (fileName == null)

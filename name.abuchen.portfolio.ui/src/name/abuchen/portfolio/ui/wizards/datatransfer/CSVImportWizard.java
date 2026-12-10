@@ -14,6 +14,7 @@ import org.eclipse.e4.ui.services.IStylingEngine;
 import org.eclipse.jface.preference.IPreferenceStore;
 import org.eclipse.jface.wizard.Wizard;
 import org.eclipse.swt.graphics.Image;
+import org.eclipse.swt.widgets.FileDialog;
 
 import name.abuchen.portfolio.datatransfer.Extractor;
 import name.abuchen.portfolio.datatransfer.Extractor.Item;
@@ -62,6 +63,18 @@ public class CSVImportWizard extends Wizard
     }
 
     /* package */static final String REVIEW_PAGE_ID = "reviewitems"; //$NON-NLS-1$
+
+    /**
+     * Sets the filter for files the CSV import can read: CSV files and Excel
+     * workbooks (.xlsx).
+     */
+    @SuppressWarnings("nls")
+    public static void setFileDialogFilter(FileDialog fileDialog)
+    {
+        fileDialog.setFilterNames(new String[] { Messages.CSVImportLabelFileCSVAndExcel,
+                        Messages.CSVImportLabelFileCSV, Messages.CSVImportLabelFileAll });
+        fileDialog.setFilterExtensions(new String[] { "*.csv;*.CSV;*.xlsx;*.XLSX", "*.csv;*.CSV", "*.*" });
+    }
 
     private Client client;
     private IPreferenceStore preferences;

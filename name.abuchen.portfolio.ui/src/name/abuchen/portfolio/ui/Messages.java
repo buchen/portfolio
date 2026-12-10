@@ -400,6 +400,7 @@ public class Messages extends NLS
     public static String CSVImportLabelEncoding;
     public static String CSVImportLabelFileAll;
     public static String CSVImportLabelFileCSV;
+    public static String CSVImportLabelFileCSVAndExcel;
     public static String CSVImportLabelFirstLineIsHeader;
     public static String CSVImportLabelFormat;
     public static String CSVImportLabelMappedToField;
