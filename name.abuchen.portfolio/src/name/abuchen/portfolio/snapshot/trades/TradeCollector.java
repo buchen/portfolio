@@ -128,6 +128,7 @@ public class TradeCollector
         List<TransactionPair<?>> transactions = security.getTransactions(client);
 
         Collections.sort(transactions, BY_DATE_AND_TYPE);
+        SameDayTransferOrder.apply(transactions, TransactionPair::getTransaction, TransactionPair::getOwner);
 
         List<Trade> trades = new ArrayList<>();
         Map<Portfolio, List<TransactionPair<PortfolioTransaction>>> openTransactions = new HashMap<>();
