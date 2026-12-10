@@ -1490,7 +1490,8 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
     private void addFinancialReport()
     {
         final var type = new DocumentType("Finanzreport", (context, lines) -> {
-            var pCurrency = Pattern.compile("^Kontow.hrung (?<currency>[A-Z]{3})$");
+            var pCurrency = Pattern
+                            .compile("^(Kontow.hrung|(Ihre aktuellen Salden IBAN Saldo in)) (?<currency>[A-Z]{3})$");
             var pForeignCurrencyAccount = Pattern.compile("^W.hrungsanlagekonto \\((?<foreignCurrency>[A-Z]{3})\\) .*$");
             var pAccountingBillDate = Pattern.compile("^(?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) Kontoabschluss .*$");
             var pStartForeignCurrency = Pattern.compile("^W.hrungsanlagekonto \\([A-Z]{3}\\)$");
@@ -1564,7 +1565,7 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                         + "|Guthaben.bertr" //
                         + "|Devisen" //
                         + "|Wechselgeld\\-).*" //
-                        + "\\-[\\.,\\d]+$");
+                        + "\\- ?[\\.,\\d]+$");
         type.addBlock(removalBlock);
         removalBlock.setMaxSize(3);
         removalBlock.set(new Transaction<AccountTransaction>()
@@ -1584,7 +1585,7 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                                         + "|Devisen" //
                                         + "|Wechselgeld\\-)" //
                                         + "(?<note2>.*) " //
-                                        + "\\-(?<amount>[\\.,\\d]+)$")
+                                        + "\\- ?(?<amount>[\\.,\\d]+)$")
                         .match("^(?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}).*$") //
                         .assign((t, v) -> {
                             Map<String, String> context = type.getCurrentContext();
@@ -1636,7 +1637,7 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                         + "|Korrektur Barauszahlung" //
                         + "|.*Lastschr" //
                         + "|.*Sparplan).* " //
-                        + "\\+[\\.\\d]+,[\\d]{2}$");
+                        + "\\+ ?[\\.\\d ]+,[\\d]{2}$");
         type.addBlock(depositBlock);
         depositBlock.setMaxSize(3);
         depositBlock.set(new Transaction<AccountTransaction>()
@@ -1655,12 +1656,12 @@ public class ComdirectPDFExtractor extends AbstractPDFExtractor
                                         + "|.*Lastschr" //
                                         + "|.*Sparplan)" //
                                         + "(?<note2>.*) " //
-                                        + "\\+(?<amount>[\\.,\\d]+)$") //
+                                        + "\\+ ?(?<amount>[ \\.,\\d]+)$") //
                         .match("(^|^A)(?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}).*$") //
                         .assign((t, v) -> {
                             Map<String, String> context = type.getCurrentContext();
                             t.setDateTime(asDate(v.get("date")));
-                            t.setAmount(asAmount(v.get("amount")));
+                            t.setAmount(asAmount(v.get("amount").replace(" ", "")));
                             t.setCurrencyCode(context.get("currency"));
 
                             // When we recognize a foreign currency account,
