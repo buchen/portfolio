@@ -642,7 +642,8 @@
         {
             "field": "value",
             "format": "0.000,00",
-            "label": "amount"
+            "label": "amount",
+            "grossAmountBeforeCosts": true
         },
         {
             "field": "fees",

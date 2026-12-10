@@ -1,0 +1,6 @@
+date;time;status;reference;description;assetType;type;isin;shares;price;amount;fee;tax;currency
+2026-01-02;16:18:06;Executed;REDACTED;"Oracle";Security;Buy;US68389X1054;5;166,20;-831,00;0,00;0,00;EUR
+2026-07-20;12:05:50;Executed;REDACTED;"Sentinelone";Security;Buy;US81730H1095;8;17,15;-137,20;0,99;0,00;EUR
+2026-11-05;16:03:03;Executed;REDACTED;"ImmunityBio";Security;Sell;US45256X1037;50;7,522;376,10;0,00;11,64;EUR
+2026-11-05;15:46:09;Executed;REDACTED;"Oracle";Security;Sell;US68389X1054;7;106,00;742,00;0,00;-40,15;EUR
+2026-10-23;02:00:00;Executed;REDACTED;"Oracle";Cash;Distribution;US68389X1054;;;2,32;0,00;0,80;EUR

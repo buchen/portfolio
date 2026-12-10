@@ -70,6 +70,7 @@ public final class CSVImporter
         private final String label;
         private Field field;
         private FieldFormat format;
+        private boolean grossAmountBeforeCosts;
 
         /* package */ Column(int columnIndex, String label)
         {
@@ -91,6 +92,7 @@ public final class CSVImporter
         {
             this.field = field;
             this.format = null;
+            this.grossAmountBeforeCosts = false;
         }
 
         public Field getField()
@@ -106,6 +108,16 @@ public final class CSVImporter
         public FieldFormat getFormat()
         {
             return format;
+        }
+
+        boolean isGrossAmountBeforeCosts()
+        {
+            return grossAmountBeforeCosts;
+        }
+
+        void setGrossAmountBeforeCosts(boolean grossAmountBeforeCosts)
+        {
+            this.grossAmountBeforeCosts = grossAmountBeforeCosts;
         }
     }
 

@@ -25,6 +25,7 @@ import name.abuchen.portfolio.model.PortfolioTransaction;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.model.Transaction.Unit;
 import name.abuchen.portfolio.money.Money;
+import name.abuchen.portfolio.money.Values;
 
 /* package */ class CSVAccountTransactionExtractor extends BaseCSVExtractor
 {
@@ -84,7 +85,21 @@ import name.abuchen.portfolio.money.Money;
         var taxes = getAmount(FieldCode.TAXES, rawValues, field2column);
         var fees = getAmount(FieldCode.FEES, rawValues, field2column);
 
-        Optional<Unit> grossAmount = extractGrossAmount(rawValues, field2column, amount);
+        var grossAmountBeforeCosts = (type == Type.BUY || type == Type.SELL)
+                        && field2column.get(FieldCode.VALUE).isGrossAmountBeforeCosts();
+        var amountBeforeCosts = amount.getAmount();
+        if (grossAmountBeforeCosts)
+        {
+            validateCashDirection(type, amount);
+            long costs = (taxes == null ? 0 : taxes) + (fees == null ? 0 : fees);
+            amount = Money.of(amount.getCurrencyCode(), amountBeforeCosts - costs);
+            validateCashDirection(type, amount);
+        }
+
+        var amountForGrossValue = grossAmountBeforeCosts
+                        ? Money.of(amount.getCurrencyCode(), Math.abs(amountBeforeCosts))
+                        : amount;
+        Optional<Unit> grossAmount = extractGrossAmount(rawValues, field2column, amountForGrossValue);
 
         var account = getAccount(getClient(), rawValues, field2column);
         var account2nd = getAccount(getClient(), rawValues, field2column, true);
@@ -137,11 +152,11 @@ import name.abuchen.portfolio.money.Money;
 
                 if (taxes != null && taxes.longValue() != 0)
                     buySellEntry.getPortfolioTransaction().addUnit(new Unit(Unit.Type.TAX, Money
-                                    .of(buySellEntry.getPortfolioTransaction().getCurrencyCode(), Math.abs(taxes))));
+                                    .of(amount.getCurrencyCode(), grossAmountBeforeCosts ? taxes : Math.abs(taxes))));
 
                 if (fees != null && fees.longValue() != 0)
                     buySellEntry.getPortfolioTransaction().addUnit(new Unit(Unit.Type.FEE, Money
-                                    .of(buySellEntry.getPortfolioTransaction().getCurrencyCode(), Math.abs(fees))));
+                                    .of(amount.getCurrencyCode(), grossAmountBeforeCosts ? fees : Math.abs(fees))));
 
                 if (!grossAmount.isPresent())
                     createGrossValueIfNecessary(rawValues, field2column, buySellEntry.getPortfolioTransaction());
@@ -149,6 +164,7 @@ import name.abuchen.portfolio.money.Money;
                 ExtractorUtils.fixGrossValueBuySell().accept(buySellEntry);
 
                 if (buySellEntry.getPortfolioTransaction().getAmount() == 0L
+                                && (!grossAmountBeforeCosts || amountBeforeCosts == 0L)
                                 && buySellEntry.getPortfolioTransaction().getType() == PortfolioTransaction.Type.SELL)
                 {
                     // convert to outbound delivery if amount is 0
@@ -223,6 +239,12 @@ import name.abuchen.portfolio.money.Money;
         item.setPortfolioPrimary(portfolio);
 
         items.add(item);
+    }
+
+    private void validateCashDirection(Type type, Money amount) throws ParseException
+    {
+        if (type.isDebit() ? amount.getAmount() > 0 : amount.getAmount() < 0)
+            throw new ParseException(MessageFormat.format(Messages.MsgUnexpectedValue, Values.Money.format(amount)), 0);
     }
 
     private PortfolioTransaction convertToOutboundDelivery(PortfolioTransaction tx)
