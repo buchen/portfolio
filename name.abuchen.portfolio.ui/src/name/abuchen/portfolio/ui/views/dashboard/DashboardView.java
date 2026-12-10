@@ -249,31 +249,33 @@ public class DashboardView extends AbstractHistoricView
     }
 
     /**
+     * Tasks to calculate together with the result cache the results belong to.
+     */
+    private record TaskBatch(Map<WidgetDelegate<Object>, Supplier<Object>> tasks, Map<Widget, Object> cache)
+    {
+    }
+
+    /**
      * Runnable that calls supplier functions of widgets to calculate the widget
      * data and then updates the widgets in the main thread.
      */
     private final class CalculateWidgetDataRunnable implements Runnable
     {
-        private final Map<Widget, Object> cache;
-
-        private CalculateWidgetDataRunnable(Map<Widget, Object> cache)
-        {
-            this.cache = cache;
-        }
-
         @Override
         public void run()
         {
-            List<Map<WidgetDelegate<Object>, Supplier<Object>>> queueTasks = new ArrayList<>();
+            List<TaskBatch> batches = new ArrayList<>();
 
-            workQueue.drainTo(queueTasks);
-            if (queueTasks.isEmpty())
+            workQueue.drainTo(batches);
+            if (batches.isEmpty())
                 return;
 
-            Map<WidgetDelegate<Object>, Supplier<Object>> tasks = queueTasks.get(queueTasks.size() - 1);
+            // only calculate the latest batch and write the results into its
+            // cache (which is replaced when the results are discarded)
+            TaskBatch batch = batches.get(batches.size() - 1);
 
             Map<WidgetDelegate<Object>, Object> data = new HashMap<>();
-            for (Map.Entry<WidgetDelegate<Object>, Supplier<Object>> task : tasks.entrySet())
+            for (Map.Entry<WidgetDelegate<Object>, Supplier<Object>> task : batch.tasks().entrySet())
             {
                 try
                 {
@@ -289,28 +291,45 @@ public class DashboardView extends AbstractHistoricView
             if (Thread.currentThread().isInterrupted())
                 return;
 
-            sync.asyncExec(() -> {
-                data.entrySet().stream() //
-                                .filter(entry -> !entry.getKey().getTitleControl().isDisposed()) //
-                                .forEach(entry -> {
-                                    try
-                                    {
-                                        entry.getKey().update(entry.getValue());
+            sync.asyncExec(() -> applyResults(data, batch.cache()));
+        }
 
-                                        if (entry.getValue() == null)
-                                            cache.put(entry.getKey().getWidget(), DashboardData.EMPTY_RESULT);
-                                        else
-                                            cache.put(entry.getKey().getWidget(), entry.getValue());
-                                    }
-                                    catch (RuntimeException e)
-                                    {
-                                        // log runtime exception when updating a
-                                        // widget, but continue wit the next one
-                                        PortfolioPlugin.log(e);
-                                    }
-                                });
-                updateScrolledCompositeMinSize();
-            });
+        private void applyResults(Map<WidgetDelegate<Object>, Object> data, Map<Widget, Object> cache)
+        {
+            if (isBuildingWidgets)
+            {
+                // the controls are not built yet - apply the results once the
+                // dashboard is complete (see #selectDashboard)
+                Runnable previous = pendingResults;
+                pendingResults = () -> {
+                    if (previous != null)
+                        previous.run();
+                    applyResults(data, cache);
+                };
+                return;
+            }
+
+            data.entrySet().stream() //
+                            .filter(entry -> entry.getKey().getTitleControl() != null
+                                            && !entry.getKey().getTitleControl().isDisposed()) //
+                            .forEach(entry -> {
+                                try
+                                {
+                                    entry.getKey().update(entry.getValue());
+
+                                    if (entry.getValue() == null)
+                                        cache.put(entry.getKey().getWidget(), DashboardData.EMPTY_RESULT);
+                                    else
+                                        cache.put(entry.getKey().getWidget(), entry.getValue());
+                                }
+                                catch (RuntimeException e)
+                                {
+                                    // log runtime exception when updating a
+                                    // widget, but continue wit the next one
+                                    PortfolioPlugin.log(e);
+                                }
+                            });
+            updateScrolledCompositeMinSize();
         }
     }
 
@@ -335,7 +354,16 @@ public class DashboardView extends AbstractHistoricView
     private DashboardData dashboardData;
 
     private ExecutorService executor;
-    private BlockingQueue<Map<WidgetDelegate<Object>, Supplier<Object>>> workQueue;
+    private BlockingQueue<TaskBatch> workQueue;
+
+    /**
+     * True while the widget controls of a dashboard are built. Results
+     * calculated in the background are applied only afterwards because the
+     * event loop can run while controls are created (for example when an
+     * embedded browser is initialized).
+     */
+    private boolean isBuildingWidgets;
+    private Runnable pendingResults;
 
     @PostConstruct
     protected void postContruct()
@@ -541,15 +569,53 @@ public class DashboardView extends AbstractHistoricView
         scrolledComposite.setMinSize(size);
     }
 
-    private void buildColumns()
+    private void buildColumns(Map<Widget, WidgetDelegate<Object>> delegates)
     {
         for (Dashboard.Column column : dashboard.getColumns())
-            buildColumn(container, column);
+            buildColumn(container, column, delegates);
 
         this.dashboardData.getStylingEngine().style(container);
     }
 
+    /**
+     * Creates the delegates of all known widget types without creating any
+     * controls.
+     */
+    private Map<Widget, WidgetDelegate<Object>> createDelegates(List<Dashboard.Column> columns)
+    {
+        Map<Widget, WidgetDelegate<Object>> delegates = new HashMap<>();
+
+        for (Dashboard.Column column : columns)
+        {
+            for (Dashboard.Widget widget : column.getWidgets())
+            {
+                try
+                {
+                    WidgetFactory factory = WidgetFactory.valueOf(widget.getType());
+                    if (factory == null)
+                        continue;
+
+                    @SuppressWarnings("unchecked")
+                    WidgetDelegate<Object> delegate = (WidgetDelegate<Object>) createDelegate(factory, widget);
+                    delegates.put(widget, delegate);
+                }
+                catch (IllegalArgumentException e)
+                {
+                    // do nothing -> just skip the unknown widget type
+                }
+            }
+        }
+
+        return delegates;
+    }
+
     private Composite buildColumn(Composite composite, Dashboard.Column column)
+    {
+        return buildColumn(composite, column, createDelegates(List.of(column)));
+    }
+
+    private Composite buildColumn(Composite composite, Dashboard.Column column,
+                    Map<Widget, WidgetDelegate<Object>> delegates)
     {
         Composite columnControl = new Composite(composite, SWT.NONE);
         columnControl.setData(column);
@@ -569,17 +635,17 @@ public class DashboardView extends AbstractHistoricView
 
         for (Dashboard.Widget widget : column.getWidgets())
         {
+            WidgetDelegate<Object> delegate = delegates.get(widget);
+            if (delegate == null)
+                continue;
+
             try
             {
-                WidgetFactory factory = WidgetFactory.valueOf(widget.getType());
-                if (factory == null)
-                    continue;
-
-                buildDelegateAndMoveAboveFiller(columnControl, factory, widget);
+                buildControlAndMoveAboveElement(columnControl, delegate, filler);
             }
             catch (IllegalArgumentException e)
             {
-                // do nothing -> just skip the unknown widget type
+                // do nothing -> just skip the widget
             }
         }
 
@@ -657,11 +723,23 @@ public class DashboardView extends AbstractHistoricView
     private Pair<WidgetDelegate<?>, Composite> buildDelegateAndMoveAboveElement(Composite columnControl,
                     WidgetFactory widgetType, Dashboard.Widget widget, Composite elementToMoveAbove)
     {
+        WidgetDelegate<?> delegate = createDelegate(widgetType, widget);
+        Composite element = buildControlAndMoveAboveElement(columnControl, delegate, elementToMoveAbove);
+        return new Pair<>(delegate, element);
+    }
+
+    private WidgetDelegate<?> createDelegate(WidgetFactory widgetType, Dashboard.Widget widget)
+    {
         WidgetDelegate<?> delegate = widgetType.constructDelegate(widget, dashboardData);
         inject(delegate);
+        return delegate;
+    }
 
+    private Composite buildControlAndMoveAboveElement(Composite columnControl, WidgetDelegate<?> delegate,
+                    Composite elementToMoveAbove)
+    {
         Composite element = delegate.createControl(columnControl, resources);
-        element.setData(widget);
+        element.setData(delegate.getWidget());
         element.setData(DELEGATE_KEY, delegate);
 
         if (elementToMoveAbove != null)
@@ -683,7 +761,7 @@ public class DashboardView extends AbstractHistoricView
         }
 
         GridDataFactory.fillDefaults().grab(true, false).applyTo(element);
-        return new Pair<>(delegate, element);
+        return element;
     }
 
     private String buildToolTip(WidgetDelegate<?> delegate)
@@ -790,20 +868,25 @@ public class DashboardView extends AbstractHistoricView
 
         updateScrolledCompositeMinSize();
 
-        if (!tasks.isEmpty())
-        {
-            // using an ExecutorService with a BlockingQueue because
-            // a) using the Job API will randomly execute the jobs and hence not
-            // always show the latest data
-            // b) Jobs will compete with the background jobs to updates quotes
-            // and hence it can take a long time to actually see first data in
-            // the UI
-            // c) one job can drain the queue and skip calculations that would
-            // immediately be out dated.
+        calculateInBackground(tasks, currentCache);
+    }
 
-            workQueue.add(tasks);
-            executor.submit(new CalculateWidgetDataRunnable(currentCache));
-        }
+    private void calculateInBackground(Map<WidgetDelegate<Object>, Supplier<Object>> tasks, Map<Widget, Object> cache)
+    {
+        if (tasks.isEmpty())
+            return;
+
+        // using an ExecutorService with a BlockingQueue because
+        // a) using the Job API will randomly execute the jobs and hence not
+        // always show the latest data
+        // b) Jobs will compete with the background jobs to updates quotes
+        // and hence it can take a long time to actually see first data in
+        // the UI
+        // c) one job can drain the queue and skip calculations that would
+        // immediately be out dated.
+
+        workQueue.add(new TaskBatch(tasks, cache));
+        executor.submit(new CalculateWidgetDataRunnable());
     }
 
     private void selectDashboard(Dashboard board)
@@ -817,12 +900,60 @@ public class DashboardView extends AbstractHistoricView
         for (Control column : container.getChildren())
             column.dispose();
 
-        buildColumns();
+        // Create the delegates first and start calculating the missing results
+        // right away. The calculation does not need the controls, hence it runs
+        // in the background while the controls are built.
+        Map<Widget, WidgetDelegate<Object>> delegates = createDelegates(board.getColumns());
+
+        Map<Widget, Object> currentCache = this.dashboardData.getResultCache();
+        Map<WidgetDelegate<Object>, Object> cachedResults = new HashMap<>();
+        Map<WidgetDelegate<Object>, Supplier<Object>> tasks = new HashMap<>();
+        for (WidgetDelegate<Object> delegate : delegates.values())
+        {
+            Object data = currentCache.get(delegate.getWidget());
+            if (data != null)
+                cachedResults.put(delegate, data);
+            else
+                tasks.put(delegate, delegate.getUpdateTask());
+        }
+
+        calculateInBackground(tasks, currentCache);
+
+        isBuildingWidgets = true;
+        try
+        {
+            buildColumns(delegates);
+        }
+        finally
+        {
+            isBuildingWidgets = false;
+        }
 
         container.layout(true);
+
+        // clearing the results replaces the result cache map
+        if (this.dashboardData.getResultCache() != currentCache)
+        {
+            // The results were discarded while the controls were built (e.g.
+            // the model or the reporting period changed while a browser
+            // control processed events). The cached and pending results may be
+            // outdated and widgets built afterwards were not recalculated.
+            pendingResults = null;
+            updateWidgets();
+            return;
+        }
+
+        cachedResults.forEach(
+                        (delegate, data) -> delegate.update(DashboardData.EMPTY_RESULT.equals(data) ? null : data));
+
         updateScrolledCompositeMinSize();
 
-        updateWidgets();
+        if (pendingResults != null)
+        {
+            Runnable results = pendingResults;
+            pendingResults = null;
+            results.run();
+        }
     }
 
     private void createNewDashboard()
