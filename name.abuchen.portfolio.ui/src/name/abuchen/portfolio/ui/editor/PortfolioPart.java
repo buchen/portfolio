@@ -398,6 +398,12 @@ public class PortfolioPart implements ClientInputListener
         if (isLatestBackupOffered)
             return;
 
+        // a missing file (for example on a network drive that is not connected
+        // yet) or a file created with a newer version is not damaged. Saving a
+        // backup under the original name would overwrite newer data
+        if (!clientInput.getFile().isFile() || isCreatedWithNewerVersion(message))
+            return;
+
         // a rejected password is usually a typo. Only if it is rejected again,
         // a damaged beginning of the file is a possible cause
         boolean isPasswordRejected = name.abuchen.portfolio.Messages.MsgIncorrectPassword.equals(message);
@@ -428,6 +434,16 @@ public class PortfolioPart implements ClientInputListener
             if (handlerService.canExecute(command))
                 handlerService.executeHandler(command);
         }
+    }
+
+    private static boolean isCreatedWithNewerVersion(String message)
+    {
+        // compare with the text before the version number. Format the pattern
+        // to resolve quotes that some translations contain
+        var marker = "\u0000"; //$NON-NLS-1$
+        var formatted = MessageFormat.format(name.abuchen.portfolio.Messages.MsgUnsupportedVersionClientFiled, marker);
+        var prefix = formatted.substring(0, Math.max(0, formatted.indexOf(marker)));
+        return message != null && !prefix.isBlank() && message.startsWith(prefix);
     }
 
     @Override
