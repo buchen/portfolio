@@ -93,6 +93,11 @@ import name.abuchen.portfolio.money.Money;
         // determine type (if not explicitly given by import)
         var type = inferType(rawValues, field2column, amount);
 
+        // PP does not allow a sale with a zero amount, book an outbound
+        // delivery instead (e.g. a worthless security)
+        if (type == Type.SELL && amount.isZero())
+            type = Type.DELIVERY_OUTBOUND;
+
         // determine remaining fields
         var date = getDate(FieldCode.DATE, FieldCode.TIME, rawValues, field2column);
         if (date == null)
@@ -122,6 +127,11 @@ import name.abuchen.portfolio.money.Money;
             default ->
                 throw new IllegalArgumentException(type.toString());
         };
+
+        // PP does not allow purchases, inbound deliveries or transfers with a
+        // zero amount: the performance would be infinite
+        if (amount.isZero() && type != Type.DELIVERY_OUTBOUND)
+            item.setFailureMessage(Messages.MsgErrorTransactionTypeNotSupportedOrRequired);
 
         item.setAccountPrimary(account);
         item.setPortfolioPrimary(portfolio);

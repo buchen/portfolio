@@ -1,6 +1,17 @@
 package name.abuchen.portfolio.datatransfer.csv;
 
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasAmount;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasDate;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasSecurity;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasShares;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasTicker;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.inboundDelivery;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.outboundDelivery;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.purchase;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.securityTransfer;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.withFailureMessage;
 import static name.abuchen.portfolio.datatransfer.csv.CSVExtractorTestUtil.buildField2Column;
+import static org.hamcrest.CoreMatchers.hasItem;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.nullValue;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -14,6 +25,7 @@ import java.util.List;
 
 import org.junit.Test;
 
+import name.abuchen.portfolio.Messages;
 import name.abuchen.portfolio.datatransfer.Extractor.BuySellEntryItem;
 import name.abuchen.portfolio.datatransfer.Extractor.Item;
 import name.abuchen.portfolio.datatransfer.Extractor.PortfolioTransferItem;
@@ -421,4 +433,131 @@ public class CSVPortfolioTransactionExtractorTest
         assertThat(entry.getPortfolioTransaction().getShares(), is(Values.Share.factorize(1.978)));
     }
 
+    @Test
+    public void testBuyWithZeroAmountIsNotSupported()
+    {
+        var client = new Client();
+        var security = new Security();
+        security.setTickerSymbol("SAP.DE");
+        client.addSecurity(security);
+
+        var extractor = new CSVPortfolioTransactionExtractor(client);
+
+        var errors = new ArrayList<Exception>();
+        var results = extractor.extract(0,
+                        Arrays.<String[]>asList(new String[] { "2013-01-02", "", "DE0007164600", "SAP", "", "SAP SE",
+                                        "0", "EUR", "", "", "", "", "", "1.9", "BUY", "Notiz" }),
+                        buildField2Column(extractor), errors);
+
+        assertThat(errors, empty());
+        assertThat(results.size(), is(1));
+        new AssertImportActions().check(results, CurrencyUnit.EUR);
+
+        assertThat(results, hasItem(withFailureMessage( //
+                        Messages.MsgErrorTransactionTypeNotSupportedOrRequired, //
+                        purchase(hasDate("2013-01-02"), hasShares(1.9), hasSecurity(hasTicker("SAP.DE")), //
+                                        hasAmount("EUR", 0.00)))));
+    }
+
+    @Test
+    public void testInboundDeliveryWithZeroAmountIsNotSupported()
+    {
+        var client = new Client();
+        var security = new Security();
+        security.setTickerSymbol("SAP.DE");
+        client.addSecurity(security);
+
+        var extractor = new CSVPortfolioTransactionExtractor(client);
+
+        var errors = new ArrayList<Exception>();
+        var results = extractor.extract(0,
+                        Arrays.<String[]>asList(new String[] { "2013-01-02", "", "DE0007164600", "SAP", "", "SAP SE",
+                                        "0", "EUR", "", "", "", "", "", "1.9", "DELIVERY_INBOUND", "Notiz" }),
+                        buildField2Column(extractor), errors);
+
+        assertThat(errors, empty());
+        assertThat(results.size(), is(1));
+        new AssertImportActions().check(results, CurrencyUnit.EUR);
+
+        assertThat(results, hasItem(withFailureMessage( //
+                        Messages.MsgErrorTransactionTypeNotSupportedOrRequired, //
+                        inboundDelivery(hasDate("2013-01-02"), hasShares(1.9), hasSecurity(hasTicker("SAP.DE")), //
+                                        hasAmount("EUR", 0.00)))));
+    }
+
+    @Test
+    public void testTransferWithZeroAmountIsNotSupported()
+    {
+        var client = new Client();
+        var security = new Security();
+        security.setTickerSymbol("SAP.DE");
+        client.addSecurity(security);
+
+        var extractor = new CSVPortfolioTransactionExtractor(client);
+
+        var errors = new ArrayList<Exception>();
+        var results = extractor.extract(0,
+                        Arrays.<String[]>asList(new String[] { "2013-01-02", "", "DE0007164600", "SAP", "", "SAP SE",
+                                        "0", "EUR", "", "", "", "", "", "1.9", "TRANSFER_IN", "Notiz" }),
+                        buildField2Column(extractor), errors);
+
+        assertThat(errors, empty());
+        assertThat(results.size(), is(1));
+        new AssertImportActions().check(results, CurrencyUnit.EUR);
+
+        assertThat(results, hasItem(withFailureMessage( //
+                        Messages.MsgErrorTransactionTypeNotSupportedOrRequired, //
+                        securityTransfer(hasDate("2013-01-02"), hasShares(1.9), hasSecurity(hasTicker("SAP.DE")), //
+                                        hasAmount("EUR", 0.00)))));
+    }
+
+    @Test
+    public void testSaleWithZeroAmountIsBookedAsOutboundDelivery()
+    {
+        var client = new Client();
+        var security = new Security();
+        security.setTickerSymbol("SAP.DE");
+        client.addSecurity(security);
+
+        var extractor = new CSVPortfolioTransactionExtractor(client);
+
+        var errors = new ArrayList<Exception>();
+        var results = extractor.extract(0,
+                        Arrays.<String[]>asList(new String[] { "2013-01-02", "", "DE0007164600", "SAP", "", "SAP SE",
+                                        "0", "EUR", "", "", "", "", "", "1.9", "SELL", "Notiz" }),
+                        buildField2Column(extractor), errors);
+
+        assertThat(errors, empty());
+        assertThat(results.size(), is(1));
+        new AssertImportActions().check(results, CurrencyUnit.EUR);
+
+        assertThat(results, hasItem(outboundDelivery(hasDate("2013-01-02"), hasShares(1.9),
+                        hasSecurity(hasTicker("SAP.DE")), hasAmount("EUR", 0.00))));
+        assertThat(results.get(0).isFailure(), is(false));
+    }
+
+    @Test
+    public void testOutboundDeliveryWithZeroAmountIsAllowed()
+    {
+        var client = new Client();
+        var security = new Security();
+        security.setTickerSymbol("SAP.DE");
+        client.addSecurity(security);
+
+        var extractor = new CSVPortfolioTransactionExtractor(client);
+
+        var errors = new ArrayList<Exception>();
+        var results = extractor.extract(0,
+                        Arrays.<String[]>asList(new String[] { "2013-01-02", "", "DE0007164600", "SAP", "", "SAP SE",
+                                        "0", "EUR", "", "", "", "", "", "1.9", "DELIVERY_OUTBOUND", "Notiz" }),
+                        buildField2Column(extractor), errors);
+
+        assertThat(errors, empty());
+        assertThat(results.size(), is(1));
+        new AssertImportActions().check(results, CurrencyUnit.EUR);
+
+        assertThat(results, hasItem(outboundDelivery(hasDate("2013-01-02"), hasShares(1.9),
+                        hasSecurity(hasTicker("SAP.DE")), hasAmount("EUR", 0.00))));
+        assertThat(results.get(0).isFailure(), is(false));
+    }
 }
