@@ -7,6 +7,8 @@ import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.Portfolio;
 import name.abuchen.portfolio.model.PortfolioTransaction;
 import name.abuchen.portfolio.model.Security;
+import name.abuchen.portfolio.model.TransactionPair;
+import name.abuchen.portfolio.snapshot.trades.SameDayTransferOrder;
 import name.abuchen.portfolio.snapshot.trades.TradeCollector;
 
 /**
@@ -34,6 +36,7 @@ public class ClientTransactionFilter implements ClientFilter
         var txs = security.getTransactions(client);
 
         Collections.sort(txs, new TradeCollector.ByDateAndType());
+        SameDayTransferOrder.apply(txs, TransactionPair::getTransaction, TransactionPair::getOwner);
 
         // find the transactions in the list
         var index = -1;

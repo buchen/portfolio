@@ -20,6 +20,7 @@ import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.CostMethod;
 import name.abuchen.portfolio.model.Portfolio;
 import name.abuchen.portfolio.model.PortfolioTransaction;
+import name.abuchen.portfolio.model.PortfolioTransferEntry;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.model.TaxesAndFees;
 import name.abuchen.portfolio.model.Transaction.Unit;
@@ -224,5 +225,42 @@ public class CostCalculationTest
 
         assertThat(cost.getFees(), is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(5))));
         assertThat(cost.getTaxes(), is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(15))));
+    }
+
+    @Test
+    public void testFifoSaleBeforeTransferOnSameDayWithoutTime()
+    {
+        Client client = new Client();
+
+        Security security = new SecurityBuilder() //
+                        .addTo(client);
+
+        Portfolio portfolioA = new PortfolioBuilder(new Account()) //
+                        .buy(security, "2018-04-01", Values.Share.factorize(10), Values.Amount.factorize(1000)) //
+                        .buy(security, "2018-09-01", Values.Share.factorize(10), Values.Amount.factorize(1500)) //
+                        .buy(security, "2019-02-01", Values.Share.factorize(10), Values.Amount.factorize(2000)) //
+                        .sell(security, "2019-05-15", Values.Share.factorize(0.5), Values.Amount.factorize(100)) //
+                        .addTo(client);
+
+        Portfolio portfolioB = new PortfolioBuilder(new Account()) //
+                        .addTo(client);
+
+        var transfer = new PortfolioTransferEntry(portfolioA, portfolioB);
+        transfer.setSecurity(security);
+        transfer.setDate(LocalDateTime.parse("2019-05-15T00:00"));
+        transfer.setShares(Values.Share.factorize(29.5));
+        transfer.setAmount(Values.Amount.factorize(2950));
+        transfer.setCurrencyCode(security.getCurrencyCode());
+        transfer.insert();
+
+        var interval = Interval.of(LocalDate.parse("2018-01-01"), LocalDate.parse("2019-12-31"));
+        var snapshot = LazySecurityPerformanceSnapshot.create(client, new TestCurrencyConverter(), interval);
+        var record = snapshot.getRecord(security).orElseThrow();
+
+        // the sale consumes 0.5 shares of the oldest lot (50 EUR)
+        assertThat(record.getCost(CostMethod.FIFO, TaxesAndFees.INCLUDED),
+                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(4450))));
+        assertThat(record.getRealizedCapitalGains(CostMethod.FIFO).getCapitalGains(),
+                        is(Money.of(CurrencyUnit.EUR, Values.Amount.factorize(50))));
     }
 }
