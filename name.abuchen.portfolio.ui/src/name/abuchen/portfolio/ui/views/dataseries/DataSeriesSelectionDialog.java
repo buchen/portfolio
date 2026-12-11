@@ -29,6 +29,7 @@ import org.eclipse.swt.widgets.Text;
 import org.eclipse.swt.widgets.Tree;
 
 import name.abuchen.portfolio.model.Client;
+import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.ui.Images;
 import name.abuchen.portfolio.ui.Messages;
 import name.abuchen.portfolio.ui.util.viewers.CopyPasteSupport;
@@ -90,7 +91,8 @@ public class DataSeriesSelectionDialog extends Dialog
         public void setSearchPattern(String pattern)
         {
             if (pattern != null)
-                filterPattern = Pattern.compile(".*" + pattern + ".*", Pattern.CASE_INSENSITIVE); //$NON-NLS-1$ //$NON-NLS-2$
+                filterPattern = Pattern.compile(".*" + pattern + ".*", //$NON-NLS-1$ //$NON-NLS-2$
+                                Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
             else
                 filterPattern = null;
         }
@@ -107,7 +109,34 @@ public class DataSeriesSelectionDialog extends Dialog
             if (!node.children.isEmpty())
                 return true;
 
-            return filterPattern.matcher(node.label).matches();
+            if (filterPattern.matcher(node.label).matches())
+                return true;
+
+            Security security = getSecurity(node.dataSeries);
+            if (security == null)
+                return false;
+
+            String[] properties = new String[] { security.getName(), security.getIsin(), security.getTickerSymbol(),
+                            security.getWkn(), security.getNote() };
+
+            for (String property : properties)
+            {
+                if (property != null && filterPattern.matcher(property).matches())
+                    return true;
+            }
+
+            return false;
+        }
+
+        private Security getSecurity(DataSeries dataSeries)
+        {
+            if (dataSeries == null)
+                return null;
+
+            if (dataSeries.getInstance() instanceof DerivedDataSeries derived)
+                dataSeries = derived.getBaseDataSeries();
+
+            return dataSeries.getInstance() instanceof Security security ? security : null;
         }
     }
 
