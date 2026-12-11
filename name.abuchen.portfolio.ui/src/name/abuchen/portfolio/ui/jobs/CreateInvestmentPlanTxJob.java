@@ -65,6 +65,10 @@ public final class CreateInvestmentPlanTxJob extends AbstractClientJob
 
             if (!tx.isEmpty())
             {
+                // the generated transactions are added without notifying
+                // the client
+                getClient().markDirty();
+
                 Display.getDefault().asyncExec(() -> {
 
                     String message;
