@@ -593,7 +593,18 @@ public class CSVImportDefinitionPage extends AbstractWizardPage
         try
         {
             importer.processFile(remap);
+        }
+        catch (IOException | UncheckedIOException e)
+        {
+            PortfolioPlugin.log(e);
+            ErrorDialog.openError(getShell(), Messages.LabelError, e.getMessage(),
+                            new Status(Status.ERROR, PortfolioPlugin.PLUGIN_ID, e.getMessage(), e));
+        }
 
+        // also after a failed read: the rows are replaced by the error, the
+        // table and the completion state must follow
+        try
+        {
             tableViewer.getTable().setRedraw(false);
 
             for (TableColumn column : tableViewer.getTable().getColumns())
@@ -625,13 +636,6 @@ public class CSVImportDefinitionPage extends AbstractWizardPage
                 tableViewer.getTable().getColumns()[0].pack();
 
             doUpdateErrorMessages();
-        }
-        catch (IOException | UncheckedIOException e)
-        {
-            PortfolioPlugin.log(e);
-            ErrorDialog.openError(getShell(), Messages.LabelError, e.getMessage(),
-                            new Status(Status.ERROR, PortfolioPlugin.PLUGIN_ID, e.getMessage(), e));
-
         }
         finally
         {
@@ -667,6 +671,15 @@ public class CSVImportDefinitionPage extends AbstractWizardPage
 
     private void doUpdateErrorMessages()
     {
+        // a failed read keeps the mapping of a configuration, but there is
+        // nothing to import until the file is read successfully
+        if (importer.getReadError() != null)
+        {
+            setMessage(importer.getReadError(), IMessageProvider.ERROR);
+            setPageComplete(false);
+            return;
+        }
+
         Set<Field> fieldsToMap = new HashSet<>(importer.getExtractor().getFields());
         for (Column column : importer.getColumns())
             fieldsToMap.remove(column.getField());

@@ -55,6 +55,70 @@ public class CSVImporterTest
     }
 
     @Test
+    public void testFailedReadIsNotImported() throws IOException
+    {
+        File file = folder.newFile("failed.csv");
+        Files.write(file.toPath(), (header() + "\n2024-01-01;10.00\n").getBytes(StandardCharsets.UTF_8));
+
+        var importer = new CSVImporter(new Client(), file);
+        importer.setDelimiter(';'); // the default follows the locale
+        importer.processFile(true);
+        assertThat(importer.getReadError() == null, is(true));
+
+        // the reread fails (unterminated quote) while the mapping is kept
+        Files.write(file.toPath(), (header() + "\n\"2024-01-01;10.00\n").getBytes(StandardCharsets.UTF_8));
+        importer.processFile(false);
+
+        assertThat(importer.getReadError() != null, is(true));
+        List<Exception> errors = new ArrayList<>();
+        assertThat(importer.createItems(errors).isEmpty(), is(true));
+        assertThat(errors.size(), is(1));
+
+        // a file that cannot be opened anymore invalidates the rows as well
+        File missing = folder.newFile("missing.csv");
+        Files.write(missing.toPath(), (header() + "\n2024-01-01;10.00\n").getBytes(StandardCharsets.UTF_8));
+        var other = new CSVImporter(new Client(), missing);
+        other.setDelimiter(';');
+        other.processFile(true);
+        Files.delete(missing.toPath());
+        try
+        {
+            other.processFile(false);
+            fail("expected an IOException");
+        }
+        catch (IOException expected)
+        {
+            assertThat(other.getReadError() != null, is(true));
+        }
+
+        // a successful reread clears the error
+        Files.write(file.toPath(), (header() + "\n2024-01-01;10.00\n").getBytes(StandardCharsets.UTF_8));
+        importer.processFile(false);
+        assertThat(importer.getReadError() == null, is(true));
+    }
+
+    @Test
+    public void testTooManyColumnsAreRejected() throws IOException
+    {
+        StringBuilder row = new StringBuilder("2024-01-01;10.00");
+        for (int ii = 0; ii < CSVImporter.MAX_COLUMNS; ii++)
+            row.append(";x");
+
+        File file = folder.newFile("many-columns.csv");
+        Files.write(file.toPath(), (header() + "\n" + row + "\n").getBytes(StandardCharsets.UTF_8));
+
+        var importer = new CSVImporter(new Client(), file);
+        importer.setDelimiter(';'); // the default follows the locale
+        importer.processFile(true);
+
+        // the preview shows one table column per file column; a prepared row
+        // with millions of delimiters would freeze the wizard
+        assertThat(importer.getColumns().length, is(1));
+        assertThat(importer.getColumns()[0].getLabel(), is(Messages.LabelError));
+        assertThat(importer.getRawValues().size(), is(1));
+    }
+
+    @Test
     public void testDateFallbackKeepsTheOrderOfDayAndMonth() throws ParseException
     {
         CSVImporter.FieldFormat format = null;

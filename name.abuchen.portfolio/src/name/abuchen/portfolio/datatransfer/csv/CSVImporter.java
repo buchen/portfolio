@@ -963,6 +963,20 @@ public final class CSVImporter
     private int skipLines = 0;
     private boolean isFirstLineHeader = true;
 
+    /**
+     * A file with more columns than this is rejected. The preview shows one
+     * table column per file column; a prepared row with millions of
+     * delimiters would otherwise freeze the wizard.
+     */
+    static final int MAX_COLUMNS = 1000;
+
+    private static final long MAX_FILE_SIZE = 20L * 1024 * 1024;
+    private static final String MAX_FILE_SIZE_TEXT = "20 MB"; //$NON-NLS-1$
+
+    // message of the last failed read; the rows then only show the message
+    // and must not be imported
+    private String readError;
+
     private Column[] columns;
     private List<String[]> values;
 
@@ -1097,10 +1111,19 @@ public final class CSVImporter
             if (line == null)
             {
                 this.values = Collections.emptyList();
+                this.readError = null;
                 if (remap)
                     this.columns = new Column[0];
                 return;
             }
+            // check the width before the header or the generic labels of a
+            // file without header are built
+            if (line.size() > MAX_COLUMNS)
+            {
+                failStream(MessageFormat.format(Messages.CSVImportTooManyColumns, MAX_COLUMNS), remap);
+                return;
+            }
+
             if (isFirstLineHeader)
             {
                 header = toStringArray(line);
@@ -1112,9 +1135,21 @@ public final class CSVImporter
                     header[ii] = MessageFormat.format(Messages.CSVImportGenericColumnLabel, ii + 1);
                 input.add(toStringArray(line));
             }
+
             while (records.hasNext())
-                input.add(toStringArray(records.next()));
+            {
+                CSVRecord record = records.next();
+
+                if (record.size() > MAX_COLUMNS)
+                {
+                    failStream(MessageFormat.format(Messages.CSVImportTooManyColumns, MAX_COLUMNS), remap);
+                    return;
+                }
+
+                input.add(toStringArray(record));
+            }
             this.values = input;
+            this.readError = null;
             if (this.columns == null || remap)
             {
                 this.columns = new CSVImporter.Column[header.length];
@@ -1127,14 +1162,28 @@ public final class CSVImporter
         catch (IllegalStateException | UncheckedIOException e)
         {
             PortfolioLog.error(e);
-
-            if (remap)
-                this.columns = new Column[] { new Column(0, Messages.LabelError) };
-
-            List<String[]> reply = new ArrayList<>();
-            reply.add(new String[] { e.getMessage() });
-            this.values = reply;
+            failStream(e.getMessage(), remap);
         }
+    }
+
+    private void failStream(String message, boolean remap)
+    {
+        if (remap)
+            this.columns = new Column[] { new Column(0, Messages.LabelError) };
+
+        List<String[]> reply = new ArrayList<>();
+        reply.add(new String[] { message });
+        this.values = reply;
+        this.readError = message;
+    }
+
+    /**
+     * Returns the message of the last failed read, or null if the file was
+     * read successfully.
+     */
+    public String getReadError()
+    {
+        return readError;
     }
 
     private String[] toStringArray(CSVRecord line)
@@ -1147,6 +1196,14 @@ public final class CSVImporter
 
     public void processFile(boolean remap) throws IOException
     {
+        // replace the rows of a previous read: the wizard must not continue
+        // with the old preview
+        if (inputFile.length() > MAX_FILE_SIZE)
+        {
+            failStream(MessageFormat.format(Messages.CSVImportFileTooLarge, MAX_FILE_SIZE_TEXT), remap);
+            return;
+        }
+
         try (FileInputStream stream = new FileInputStream(inputFile))
         {
             processStream(stream, remap);
@@ -1155,24 +1212,55 @@ public final class CSVImporter
         {
             PortfolioLog.error(e);
 
+            // if the file cannot be read at all, the rows of a previous read
+            // are replaced by the error (failStream before each rethrow)
+
+            // fallback for file names with umlaute on Linux: the file name
+            // was decoded with a wrong system encoding; re-encode it so
+            // that the path can be resolved (Java 21 rejects the old
+            // "file://" URI workaround for non-ASCII names)
+            byte[] ptext = inputFile.toString().getBytes(StandardCharsets.UTF_8);
+            String str = new String(ptext, StandardCharsets.ISO_8859_1);
+
+            Path path;
             try
             {
-                // fallback for file names with umlaute on Linux: the file name
-                // was decoded with a wrong system encoding; re-encode it (Java
-                // 21 rejects the old "file://" URI workaround for non-ASCII
-                // names)
-                byte[] ptext = inputFile.toString().getBytes(StandardCharsets.UTF_8);
-                String str = new String(ptext, StandardCharsets.ISO_8859_1);
-                Path path = Paths.get(str);
-
-                try (InputStream stream = Files.newInputStream(path))
-                {
-                    processStream(stream, remap);
-                }
+                path = Paths.get(str);
             }
-            catch (IllegalArgumentException | IOException ignore)
+            catch (IllegalArgumentException badPath)
+            {
+                PortfolioLog.error(badPath);
+                failStream(e.getMessage() != null ? e.getMessage() : e.toString(), remap);
+                throw e;
+            }
+
+            // the size limit also applies to the fallback path
+            long size;
+            try
+            {
+                size = Files.size(path);
+            }
+            catch (IOException | IllegalArgumentException ignore)
             {
                 PortfolioLog.error(ignore);
+                failStream(e.getMessage() != null ? e.getMessage() : e.toString(), remap);
+                throw e;
+            }
+
+            if (size > MAX_FILE_SIZE)
+            {
+                failStream(MessageFormat.format(Messages.CSVImportFileTooLarge, MAX_FILE_SIZE_TEXT), remap);
+                return;
+            }
+
+            try (InputStream stream = Files.newInputStream(path))
+            {
+                processStream(stream, remap);
+            }
+            catch (IOException readError)
+            {
+                PortfolioLog.error(readError);
+                failStream(e.getMessage() != null ? e.getMessage() : e.toString(), remap);
                 throw e;
             }
         }
@@ -1208,6 +1296,13 @@ public final class CSVImporter
 
     public List<Item> createItems(List<Exception> errors)
     {
+        // the rows of a failed read only contain the message
+        if (readError != null)
+        {
+            errors.add(new IOException(readError));
+            return new ArrayList<>();
+        }
+
         Map<String, Column> field2column = new HashMap<>();
         for (Column column : getColumns())
             if (column.getField() != null)
