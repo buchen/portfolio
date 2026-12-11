@@ -825,6 +825,7 @@ public class Messages extends NLS
     public static String LabelNumberOfCandidates;
     public static String LabelOneOfX;
     public static String LabelOnlyLinkToPortfolioReport;
+    public static String LabelOpenLatestBackup;
     public static String LabelOpenTrade;
     public static String LabelOptionPreserveNamesAndDescriptions;
     public static String LabelOptionPruneAbsentClassifications;
@@ -1185,6 +1186,8 @@ public class Messages extends NLS
     public static String MsgNoProfileFound;
     public static String MsgNoUpdatesAvailable;
     public static String MsgOpenFile;
+    public static String MsgOpenLatestBackup;
+    public static String MsgOpenLatestBackupPasswordRejected;
     public static String MsgPasswordMinCharacters;
     public static String MsgPasswordNotIdentical;
     public static String MsgPortfolioFromMissing;

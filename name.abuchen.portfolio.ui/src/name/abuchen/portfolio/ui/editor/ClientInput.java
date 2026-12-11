@@ -10,6 +10,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -64,6 +65,10 @@ public class ClientInput
 {
 
     public static final String DEFAULT_RELATIVE_BACKUP_FOLDER = "backups"; //$NON-NLS-1$
+
+    private static final String SUFFIX_BACKUP = "backup"; //$NON-NLS-1$
+    private static final String SUFFIX_BACKUP_AFTER_OPEN = "backup-after-open"; //$NON-NLS-1$
+    private static final String SUFFIX_AUTOSAVE = "autosave"; //$NON-NLS-1$
 
     private String label;
     private File clientFile;
@@ -256,7 +261,7 @@ public class ClientInput
             try
             {
                 if (preferences.getBoolean(UIConstants.Preferences.CREATE_BACKUP_BEFORE_SAVING, true))
-                    createBackup(clientFile, "backup"); //$NON-NLS-1$
+                    createBackup(clientFile, SUFFIX_BACKUP);
 
                 ClientFactory.save(client, clientFile);
                 storePreferences(false);
@@ -424,7 +429,7 @@ public class ClientInput
             // file
             // see @scheduleAutoSaveJob
 
-            String backupName = constructFilename(clientFile, "autosave"); //$NON-NLS-1$
+            String backupName = constructFilename(clientFile, SUFFIX_AUTOSAVE);
             File autosaveFile = clientFile.toPath().resolveSibling(backupName).toFile();
 
             try
@@ -447,7 +452,7 @@ public class ClientInput
     public void createBackupAfterOpen()
     {
         if (clientFile != null && preferences.getBoolean(UIConstants.Preferences.CREATE_BACKUP_BEFORE_SAVING, true))
-            createBackup(clientFile, "backup-after-open"); //$NON-NLS-1$
+            createBackup(clientFile, SUFFIX_BACKUP_AFTER_OPEN);
     }
 
     private void createBackup(File file, String suffix)
@@ -458,7 +463,7 @@ public class ClientInput
             // file directly from within PP
             String backupName = constructFilename(file, suffix);
             Path sourceFile = file.toPath();
-            Path backupFile = getBackupFilePath(sourceFile, backupName);
+            Path backupFile = getBackupFilePath(sourceFile, backupName, true);
 
             Files.copy(sourceFile, backupFile, StandardCopyOption.REPLACE_EXISTING);
         }
@@ -470,7 +475,37 @@ public class ClientInput
         }
     }
 
-    private Path getBackupFilePath(Path sourceFile, String backupName)
+    /**
+     * Returns the most recent backup of the data file - created before saving,
+     * after opening, or by the auto save - if there is one. Backups are
+     * searched in the configured backup location and next to the data file,
+     * where they are written if the configured location is not available.
+     */
+    public java.util.Optional<File> findLatestBackup()
+    {
+        if (clientFile == null)
+            return java.util.Optional.empty();
+
+        Path sourceFile = clientFile.toPath();
+        List<Path> candidates = new ArrayList<>();
+
+        for (String suffix : List.of(SUFFIX_BACKUP, SUFFIX_BACKUP_AFTER_OPEN))
+        {
+            String backupName = constructFilename(clientFile, suffix);
+            candidates.add(getBackupFilePath(sourceFile, backupName, false));
+            candidates.add(sourceFile.resolveSibling(backupName));
+        }
+
+        candidates.add(sourceFile.resolveSibling(constructFilename(clientFile, SUFFIX_AUTOSAVE)));
+
+        return candidates.stream() //
+                        .distinct() //
+                        .filter(Files::isRegularFile) //
+                        .map(Path::toFile) //
+                        .max(Comparator.comparingLong(File::lastModified));
+    }
+
+    private Path getBackupFilePath(Path sourceFile, String backupName, boolean createFolder)
     {
         BackupMode mode = BackupMode.getDefault();
 
@@ -506,7 +541,7 @@ public class ClientInput
                 if (Files.isDirectory(folder))
                     return folder.resolve(backupName);
             }
-            else
+            else if (createFolder)
             {
                 try
                 {

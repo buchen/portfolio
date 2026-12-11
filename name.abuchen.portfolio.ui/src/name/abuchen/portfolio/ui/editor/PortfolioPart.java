@@ -3,6 +3,10 @@ package name.abuchen.portfolio.ui.editor;
 import java.io.File;
 import java.io.IOException;
 import java.text.MessageFormat;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -16,6 +20,8 @@ import jakarta.inject.Named;
 
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.preferences.IEclipsePreferences;
+import org.eclipse.e4.core.commands.ECommandService;
+import org.eclipse.e4.core.commands.EHandlerService;
 import org.eclipse.e4.core.contexts.ContextFunction;
 import org.eclipse.e4.core.contexts.ContextInjectionFactory;
 import org.eclipse.e4.core.contexts.EclipseContextFactory;
@@ -30,6 +36,7 @@ import org.eclipse.e4.ui.services.IServiceConstants;
 import org.eclipse.e4.ui.services.IStylingEngine;
 import org.eclipse.jface.action.IMenuManager;
 import org.eclipse.jface.action.MenuManager;
+import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.jface.layout.GridDataFactory;
 import org.eclipse.jface.layout.GridLayoutFactory;
 import org.eclipse.jface.preference.IPreferenceStore;
@@ -43,6 +50,7 @@ import org.eclipse.swt.layout.FormData;
 import org.eclipse.swt.layout.FormLayout;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
+import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.ProgressBar;
 import org.eclipse.swt.widgets.Shell;
@@ -52,6 +60,7 @@ import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.ClientFactory;
 import name.abuchen.portfolio.model.SaveFlag;
 import name.abuchen.portfolio.money.ExchangeRateProviderFactory;
+import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.snapshot.ReportingPeriod;
 import name.abuchen.portfolio.ui.Images;
 import name.abuchen.portfolio.ui.Messages;
@@ -78,6 +87,9 @@ public class PortfolioPart implements ClientInputListener
 
     private Control focus;
 
+    private boolean isLatestBackupOffered = false;
+    private int rejectedPasswordCount = 0;
+
     @Inject
     MPart part;
 
@@ -95,6 +107,12 @@ public class PortfolioPart implements ClientInputListener
 
     @Inject
     private IStylingEngine stylingEngine;
+
+    @Inject
+    private ECommandService commandService;
+
+    @Inject
+    private EHandlerService handlerService;
 
     @PostConstruct
     public void createComposite(Composite parent)
@@ -368,6 +386,68 @@ public class PortfolioPart implements ClientInputListener
     {
         rebuildContainer(parent -> createContainerWithMessage(parent, message, false,
                         ClientFactory.isEncrypted(clientInput.getFile())));
+
+        offerLatestBackup(message);
+    }
+
+    /**
+     * Asks once whether to open the latest backup if the file cannot be
+     * opened, for example because an interrupted save has damaged it. The
+     * backup is opened in a new tab - nothing is overwritten.
+     */
+    private void offerLatestBackup(String message)
+    {
+        if (isLatestBackupOffered)
+            return;
+
+        // a missing file (for example on a network drive that is not connected
+        // yet) or a file created with a newer version is not damaged. Saving a
+        // backup under the original name would overwrite newer data
+        if (!clientInput.getFile().isFile() || isCreatedWithNewerVersion(message))
+            return;
+
+        // a rejected password is usually a typo. Only if it is rejected again,
+        // a damaged beginning of the file is a possible cause
+        boolean isPasswordRejected = name.abuchen.portfolio.Messages.MsgIncorrectPassword.equals(message);
+        if (isPasswordRejected && ++rejectedPasswordCount < 2)
+            return;
+
+        var backup = clientInput.findLatestBackup();
+        if (backup.isEmpty())
+            return;
+
+        isLatestBackupOffered = true;
+
+        var fileName = clientInput.getFile().getName();
+        var date = Values.DateTime.format(LocalDateTime
+                        .ofInstant(Instant.ofEpochMilli(backup.get().lastModified()), ZoneId.systemDefault()));
+
+        var path = backup.get().getAbsolutePath();
+
+        var question = isPasswordRejected
+                        ? MessageFormat.format(Messages.MsgOpenLatestBackupPasswordRejected, fileName, date, path)
+                        : MessageFormat.format(Messages.MsgOpenLatestBackup, fileName, message, date, path);
+
+        var shell = container != null && !container.isDisposed() ? container.getShell()
+                        : Display.getDefault().getActiveShell();
+
+        if (MessageDialog.openQuestion(shell, Messages.LabelOpenLatestBackup, question))
+        {
+            var command = commandService.createCommand(UIConstants.Command.OPEN_RECENT_FILE,
+                            Map.<String, Object>of(UIConstants.Parameter.FILE, path));
+            if (handlerService.canExecute(command))
+                handlerService.executeHandler(command);
+        }
+    }
+
+    private static boolean isCreatedWithNewerVersion(String message)
+    {
+        // compare with the text before the version number. Format the pattern
+        // to resolve quotes that some translations contain
+        var marker = "\u0000"; //$NON-NLS-1$
+        var formatted = MessageFormat.format(name.abuchen.portfolio.Messages.MsgUnsupportedVersionClientFiled, marker);
+        var prefix = formatted.substring(0, Math.max(0, formatted.indexOf(marker)));
+        return message != null && !prefix.isBlank() && message.startsWith(prefix);
     }
 
     @Override
