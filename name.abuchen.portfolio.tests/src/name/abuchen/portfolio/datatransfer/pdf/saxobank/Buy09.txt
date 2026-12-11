@@ -1,0 +1,123 @@
+PDFBox Version: 3.0.8
+Portfolio Performance Version: 0.90.0
+System: macosx | aarch64 | 21.0.5+11-LTS | Azul Systems, Inc.
+-----------------------------------------
+Kfrw Bmlzqutnx - 71842306
+Trade Details Report
+Reporting period: 23-Nov-2026 - 23-Nov-2026
+Generated at: 01-Dec-2026 07:25:23 19:25:23 (GMT Standard Time)
+Kfrw Bmlzqutnx
+Qwerdsko 37b 58
+58-374 Vbnmtrep
+Poland
+Saxo Bank / Philip Heymans Alle 15 / 2900 Hellerup / Denmark Kfrw Bmlzqutnx Reporting period
+/ Phone No.: +45 39 77 40 00 / Fax No.: +45 39 77 42 00 / Email: info@saxobank.com Currency: EUR 23-Nov-2026 - 23-Nov-2026
+Page 1 of 6 Account(s): EUR 481603INET Generated at: 01-Dec-2026
+Trade details, EUR
+Reporting period
+23-Nov-2026 to 23-Nov-2026
+ETC
+Instrument iShares Physical Gold ETC Execution Time 23-Nov-2026 13:02:20
+ISIN IE00B4ND3602 Value Date 25-Nov-2026
+Symbol PPFB:xetr Order ID 5464607740
+Exchange Description XETRA - REGULIERTER MARKT (XETA) Trade ID 6952951877
+Primary Exchange Deutsche Börse (Indices & ETFs) Traded Value -1,987.88 EUR
+Venue Exchange Price 64.125 EUR
+Order Type Market Order Quantity 31.00
+B/S Buy Spread Costs 0.00 EUR
+Open/Close OPEN Total Trading Costs -3.00 EUR
+Saxo is counterparty No
+Booking amount Amount Conversion cost Booked Amount
+Trade Date Value Date Conversion Rate
+ID EUR EUR EUR
+Commission 62041485716 23-Nov-2026 25-Nov-2026 -3.00 1.000000 0.00 -3.00
+Share Amount 62045592768 23-Nov-2026 25-Nov-2026 -1,987.88 1.000000 0.00 -1,987.88
+Net Amount - - - - - 0.00 -1,990.88
+Saxo Bank / Philip Heymans Alle 15 / 2900 Hellerup / Denmark Kfrw Bmlzqutnx Reporting period
+/ Phone No.: +45 39 77 40 00 / Fax No.: +45 39 77 42 00 / Email: info@saxobank.com Currency: EUR 23-Nov-2026 - 23-Nov-2026
+Page 2 of 6 Account(s): EUR 481603INET Generated at: 01-Dec-2026
+Estimated cost at order placement
+Estimated costs and returns on investment for different holding periods at time of the order placement.
+Stock: iShares Physical Gold ETC (PPFB:xetr)
+3M 1Y 3Y
+Estimated costs for an investment of 31 iShares Physical Gold ETC (PPFB:xetr)
+Costs (EUR) % Costs (EUR) % Costs (EUR) %
+Investment service costs
+Ongoing Costs 0 0 0 0 0 0
+Transaction costs
+Spread cost * 0.47 0.024 0.47 0.024 0.47 0.024
+Commission (Open) 3 0.1545 3 0.1545 3 0.1545
+Commission (Close) 3 0.1545 3 0.1545 3 0.1545
+Incidental costs 0 0 0 0 0 0
+Ancilliary Costs 0 0 0 0 0 0
+One-off costs 0 0 0 0 0 0
+Total investment service costs 6.47 0.333 6.47 0.333 6.47 0.333
+Financial instrument costs
+Ongoing Costs
+Ongoing Costs * 0.57 0.029 2.33 0.12 6.99 0.36
+Transaction costs 0 0 0 0 0 0
+Incidental costs 0 0 0 0 0 0
+One-off costs 0 0 0 0 0 0
+Total financial instrument costs 0.57 0.029 2.33 0.12 6.99 0.36
+Third-party payments 0 0 0 0 0 0
+Total 7.04 0.362 8.8 0.453 13.46 0.693
+Return on investment
+Estimated cost effects on returns for an investment of 31 iShares Physical Gold ETC (PPFB:xetr) for a hypothetical return of 8% p.a.
+Without costs (EUR) 38.28 1.973 155.24 8 503.96 25.971
+Saxo Bank / Philip Heymans Alle 15 / 2900 Hellerup / Denmark Kfrw Bmlzqutnx Reporting period
+/ Phone No.: +45 39 77 40 00 / Fax No.: +45 39 77 42 00 / Email: info@saxobank.com Currency: EUR 23-Nov-2026 - 23-Nov-2026
+Page 3 of 6 Account(s): EUR 481603INET Generated at: 01-Dec-2026
+Estimated cost at order placement
+Estimated costs and returns on investment for different holding periods at time of the order placement.
+Stock: iShares Physical Gold ETC (PPFB:xetr)
+Including costs (EUR) 31.24 1.61 146.44 7.547 490.5 25.278
+Assumptions
+- Includes both open and close costs
+- Open and close price are the same (P/L=0)
+- Based on last close price 62.595
+- * Implicit cost embedded into the price of the instrument not charged on your account
+- The estimated return or 8% is used for cost illustration purposes only and must not be understood as expected returns in this instrument
+- Cost categories not shown are 0. A full cost breakdown including these 0 category costs are available on request
+Saxo Bank / Philip Heymans Alle 15 / 2900 Hellerup / Denmark Kfrw Bmlzqutnx Reporting period
+/ Phone No.: +45 39 77 40 00 / Fax No.: +45 39 77 42 00 / Email: info@saxobank.com Currency: EUR 23-Nov-2026 - 23-Nov-2026
+Page 4 of 6 Account(s): EUR 481603INET Generated at: 01-Dec-2026
+Cost explanation
+Investment service costs
+Ongoing costs
+Ongoing service costs are incurred over a period and are not related to a specific transaction. Ongoing costs are charged by the investment provider for their services to the client.
+Transaction costs
+Transaction costs are costs related to buy/sell transactions performed by the investment provider or on behalf of the client.
+Examples: commission, stamp duties, transactions taxes and foreign exchange costs.
+Incidental costs
+Incidental costs are costs that are not covered through in the ongoing costs or driven by transaction costs but rather charged as one-off events.
+Examples: performance fees
+Ancillary costs
+Ancillary costs are costs related to ancillary services that are not included in the cost types mentioned above.
+Examples: research costs
+One-off costs
+One-off costs are costs paid to the investment firm at the beginning or at the end of the provided investment service(s).
+Examples: one-time advisory fees, transfer fees, deposit fees.
+Financial instrument costs
+Ongoing costs
+Ongoing instrument costs are related to the management of a financial product that are deducted from the value of the instrument during the investment.These include direct financing costs which will affect the cash
+balance of the instruments portfolio.
+Examples: management fees, service costs, swap fees, securities lending costs and taxes, financing costs.
+Saxo Bank / Philip Heymans Alle 15 / 2900 Hellerup / Denmark Kfrw Bmlzqutnx Reporting period
+/ Phone No.: +45 39 77 40 00 / Fax No.: +45 39 77 42 00 / Email: info@saxobank.com Currency: EUR 23-Nov-2026 - 23-Nov-2026
+Page 5 of 6 Account(s): EUR 481603INET Generated at: 01-Dec-2026
+Cost explanation
+Transaction costs
+Transaction costs are costs as the result of the acquisition and disposal of investments.
+Examples: broker commissions, entry- and exit-charges charged by a fund, mark-ups embedded in the transaction price, stamp duty, transactions taxes and foreign exchange costs.
+Incidental costs
+Some financial instruments may involve additional incidental costs that are incidental to the investment in the financial instrument.
+Examples: performance fees
+One-off costs
+One-off costs are all costs and charges included in the price of the financial instrument at the beginning or at the end of the investment in the financial instrument.
+Third-party payment costs
+Third-party payments are payments from an issuer or company associated with the financial product to the distributor or intermediary servicing the client. Third-party payments are implicit through other costs, such as the
+‘ongoing costs’ of products and not charged directly to the client.
+Examples: retrocession for Mutual Funds, revenue sharing for intermediaries.
+Saxo Bank / Philip Heymans Alle 15 / 2900 Hellerup / Denmark Kfrw Bmlzqutnx Reporting period
+/ Phone No.: +45 39 77 40 00 / Fax No.: +45 39 77 42 00 / Email: info@saxobank.com Currency: EUR 23-Nov-2026 - 23-Nov-2026
+Page 6 of 6 Account(s): EUR 481603INET Generated at: 01-Dec-2026
