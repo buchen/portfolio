@@ -134,6 +134,11 @@ public class TaxonomyPieChartSWT implements IPieChart
         addNodes(id2color, rootNode, taxRoot, taxRoot.getChildren(), taxRoot.getActual(),
                         getModel().isSecuritiesInPieChartExcluded());
 
+        // Update once for all nodes, before the colors: it overwrites them.
+        // Without nodes, the update breaks painting: zero-width axis range.
+        if (!id2color.isEmpty())
+            circularSeries.getNodeDataModel().update();
+
         id2color.entrySet().forEach(e -> circularSeries.setColor(e.getKey(), e.getValue()));
 
         chart.updateAngleBounds();
@@ -160,7 +165,8 @@ public class TaxonomyPieChartSWT implements IPieChart
 
                 String id = parentNode.getId() + child.getId();
 
-                Node childNode = node.addChild(id, child.getActual().getAmount() / Values.Amount.divider());
+                // Unlike addChild, no model update per node
+                Node childNode = new Node(id, child.getActual().getAmount() / Values.Amount.divider(), node);
                 childNode.setData(child);
 
                 Color color = Colors.getColor(ColorConversion.hex2RGB(

@@ -25,6 +25,7 @@ public class Account implements TransactionOwner<AccountTransaction>, Investment
     public Account()
     {
         this.uuid = UUID.randomUUID().toString();
+        this.updatedAt = Instant.now();
     }
 
     public Account(String name)

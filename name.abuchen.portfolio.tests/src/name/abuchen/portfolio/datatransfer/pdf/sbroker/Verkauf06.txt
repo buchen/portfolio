@@ -1,0 +1,42 @@
+PDFBox Version: 3.0.8
+Portfolio Performance Version: 0.90.0
+System: macosx | aarch64 | 21.0.5+11-LTS | Azul Systems, Inc.
+-----------------------------------------
+BELEGDRUCK=J
+ORIGINAL=1
+Wertpapierabrechnung FAXVERSAND=N
+EMAILVERSAND=N
+DEPOTNUMMER=896/5444/047
+Spitze Verkauf DEPOTUNTERBEZEICHNUNG=
+Kommissionsgeschäft VERSANDARTENSCHLUESSEL=0000
+ADRESSZEILE1=Upgw
+ADRESSZEILE2=gpyOJD MnWQUT
+F        ADRESSZEILE3=Bt iBWtoePPqUC 3
+Depot-Nr. Abrechnungs-Nr.
+HH ADRESSZEILE4=08262 YHVnoM
+R ZQEp
+9K SsonpW XAcQvNWThlCo 431/2015/627 92174669 ADRESSZEILE5=
+ADRESSZEILE6=
+1704 ypIqmxJC 7
+BELEGNUMMER=8572
+SEITENNUMMER=1
+Depotinhaber STEUERERSTATTUNG=N
+YffAAt fhpxEA
+Wiesbaden, 12.09.2016
+Wir haben für Sie verkauft
+Gattungsbezeichnung Fälligkeit näch. Zinstermin ISIN
+Uniper SE Inhaber-Teilrechte 04.10.2016 DE000UNSE0T2
+Nominal Kurs
+STK 0,700 EUR 10,5500
+Handelstag 12.09.2016 Kurswert EUR 7,39 
+Handelszeit 15:42
+Handelsplatz außerbörslich
+Verwahrart Girosammelverwahrung
+Wert Konto-Nr. Betrag zu Ihren Gunsten
+14.09.2016 64/1475/121 EUR 7,39
+Wir werden in Ihrem Depot wie angegeben buchen.
+Mit freundlichen Grüßen
+S Broker AG & Co. KG
+Dieser Beleg wird maschinell erstellt und daher nicht unterschrieben.
+           
+3.18/ABREABHNHANDSPVK/GAAASAFG/008572/130916/004950

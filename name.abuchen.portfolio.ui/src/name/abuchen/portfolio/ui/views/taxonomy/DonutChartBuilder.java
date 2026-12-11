@@ -47,7 +47,8 @@ public class DonutChartBuilder
             // assigned to multiple classifications
             String id = pair.getLeft().getId() + pair.getRight().getId();
 
-            Node childNode = rootNode.addChild(id, getMoney(pair.getRight()).getAmount() / Values.Amount.divider());
+            // Unlike addChild, no model update per node
+            Node childNode = new Node(id, getMoney(pair.getRight()).getAmount() / Values.Amount.divider(), rootNode);
             childNode.setData(pair.getRight());
 
             Color color = Colors.getColor(ColorConversion.hex2RGB(pair.getLeft().getColor()));
@@ -58,6 +59,11 @@ public class DonutChartBuilder
         {
             circularSeries.setSeries(new String[] { Messages.LabelErrorNoHoldings }, new double[] { 100 });
             circularSeries.setColor(Messages.LabelErrorNoHoldings, Colors.LIGHT_GRAY);
+        }
+        else
+        {
+            // Update once for all nodes, before the colors: it overwrites them
+            circularSeries.getNodeDataModel().update();
         }
 
         id2color.forEach(circularSeries::setColor);

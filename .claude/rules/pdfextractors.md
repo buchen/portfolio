@@ -8,8 +8,8 @@ PDF importers extract transactions from bank and broker PDF statements.
 
 > **Required:** Whenever these rules are active, the test cases of the modified importer must be reviewed after every change — both for completeness and correct assertions.
 
-- Each bank/broker has its own extractor class inside `name.abuchen.portfolio/src/name/abuchen/datatransfer/pdf/`
-- Tests are located at `name.abuchen.portfolio.tests/src/name/abuchen/datatransfer/pdf/` within a folder for each bank, containing all connected test-exports.
+- Each bank/broker has its own extractor class inside `name.abuchen.portfolio/src/name/abuchen/portfolio/datatransfer/pdf/`
+- Tests are located at `name.abuchen.portfolio.tests/src/name/abuchen/portfolio/datatransfer/pdf/` within a folder for each bank, containing all connected test-exports.
 
 # Implementation
 
@@ -21,6 +21,15 @@ PDF importers extract transactions from bank and broker PDF statements.
   - When extracting information from pdf-documents, create multiple `section`-Blocks. 
   - Consistency in coding style between all extractors is more important than nice code.
   - Paste the matching document lines verbatim above each section-block, wrapped in `@formatter:off` / `@formatter:on` — see below.
+- Only implement document types, transaction types and patterns that occur in a real sample document. Do not add alternatives for documents you have not seen.
+
+## Parsing
+
+- Pass taxes and fees as positive amounts. Documents may show them with a minus sign, or change the sign between versions: read the value without the sign.
+- An explicit `0,00` for a tax or fee is parsed like any other value and must not make the import fail.
+- Parts that are not in every document (taxes, fees, notes, time) are read in `optional()` or `optionalOneOf(...)` sections, so that a missing part does not make the whole document fail.
+- Take the time of a transaction from the document if it states one.
+- Import the ex-date of a dividend if the document states it. A record date or a holding date (e.g. `Depotbestand per ...`) is not the ex-date: leave the ex-date empty and say so in a comment in the extractor.
 
 ## `@formatter:off` / `@formatter:on`
 
@@ -72,7 +81,7 @@ Beside general good practices for regular expressions, keep in mind:
 | :--- | :--- | :--- |
 | Date | 01.01.1970 | `[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}` |
 | Date | 1.1.1970 | `[\\d]{1,2}\\.[\\d]{1,2}\\.[\\d]{4}` |
-| Time | 12:01 | `[\\d]{2}\\:[\\d]{2}` |
+| Time | 12:01 | `[\\d]{2}:[\\d]{2}` |
 | ISIN | IE00BKM4GZ66 | `[A-Z]{2}[A-Z0-9]{9}[0-9]` |
 | WKN | A111X9 | `[A-Z0-9]{6}` |
 | Valoren | 1098758 | `[A-Z0-9]{5,9}` |
@@ -145,6 +154,16 @@ v.put("currency", asCurrencyCode("USD"));         // works but prefer named cons
 })
 ```
 
+**Transaction context** — a value that belongs to a single transaction (a flag, a time read in an earlier section) goes into `v.getTransactionContext()`, which exists only while that transaction is parsed. The document context holds values that are valid for the whole document, such as the currency or the year of a statement; a per-transaction value stored there leaks into the following transactions:
+```java
+.assign((t, v) -> v.getTransactionContext().putBoolean("noTax", true))
+
+.assign((t, v) -> {
+    if (!v.getTransactionContext().getBoolean("noTax"))
+        processTaxEntries(t, v, type);
+})
+```
+
 **Runtime transaction type switch** — when a single PDF document format contains both deposits and removals (or buys and sells) distinguished only by a sign character, it is allowed to combine them into one block. Set `subject()` to the default type and switch in `assign()` based on the extracted sign:
 ```java
 var depositRemovalBlock = new Block("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (Einzahlung|Auszahlung) (\\-)?[\\.,\\d]+ .*$");
@@ -195,6 +214,27 @@ Block variable names may use an underscore suffix to distinguish format variants
     return new BuySellEntryItem(t);
 })
 ```
+
+A dividend whose net amount drops to `0.00` because of taxes or fees is a regular dividend: import it with gross value, taxes and fees, and do not skip it with the guard. Otherwise the withheld taxes are missing in the tax and dividend reports.
+
+**Cancellations** — importing cancelled orders (Storno) is not supported. Detect the cancellation in a section and mark the transaction as failure; do not return a `SkippedItem` and do not use `MsgErrorTransactionTypeNotSupportedOrRequired`:
+```java
+.section("type").optional() //
+.match("^(?<type>STORNO)$") //
+.assign((t, v) -> v.markAsFailure(Messages.MsgErrorTransactionOrderCancellationUnsupported))
+```
+
+A reversed withholding tax (e.g. `Cancel Withholding Tax` in a statement) is a tax refund, not a cancelled order: import it as `TAX_REFUND` (or `TAXES` if the amount is negative).
+
+**Zero amounts and bookings from other documents**
+- Purchases and inbound deliveries with a zero amount (e.g. bonus or free shares) are never imported, because the performance would become infinite. Skip them with the guard shown above or mark them as failure (see the `wrap((t, ctx) -> ...)` of the purchases in `BaaderBankPDFExtractor`), both with `MsgErrorTransactionTypeNotSupportedOrRequired`, and do not estimate a value from historical prices. An outbound delivery with a zero amount (worthless securities written off) is allowed.
+- Corporate actions that change the holding without a cash flow are not imported: book them as a delivery with amount `0.00` and mark them as failure. Splits and reverse splits get `MsgErrorTransactionSplitUnsupported`, mergers and exchanges get `MsgErrorTransactionTypeNotSupportedOrRequired` (see `BaaderBankPDFExtractor`). A cash payment for fractional shares (cash in lieu) that belongs to such a merger is marked the same way; never import it as a sale or a regular deposit.
+- A line that is booked from somewhere else gets a specific message: `MsgErrorTransactionAlternativeDocumentRequired` if the bank provides another document for it, `MsgErrorTransactionIncludedInOtherTransaction` if it is already part of another transaction of the document (e.g. the withholding tax of a dividend). Use `MsgErrorTransactionTypeNotSupportedOrRequired` only for transactions that are not needed at all.
+- Taxes or fees that are already deducted from a booked amount (e.g. the taxes listed below an interest settlement) are units of that transaction; do not book them again as separate removals or taxes.
+
+**Bonds** — follow `ConsorsbankPDFExtractor`:
+- Convert the nominal of a bond quoted in percent into shares with `asBondNominal(..)` from `AbstractPDFExtractor`; do not divide a `double` by 100.
+- Accrued interest (Stückzinsen) is part of the gross value. Also add it to the note, e.g. `Stückzins 296 Tage 4,72 EUR`.
 
 
 # Testing
@@ -259,6 +299,27 @@ assertThat(results, hasItem(security( //
 ```
 Tests that do not involve crypto securities (e.g. deposits/removals only) may create a plain `new BSDEXPDFExtractor(new Client())` locally within the test method instead.
 
+**Security in EUR** — new `...WithSecurityInEUR` variants of a test (security currency differs from the transaction currency) add the currency check to the transaction assertion. Many existing variants lack it; add it only to tests you change anyway:
+```java
+                hasTaxes("CHF", 0.11 / (71.48 / 67.82)), hasFees("CHF", 0.00), //
+                check(tx -> {
+                    var c = new CheckCurrenciesAction();
+                    var s = c.process((PortfolioTransaction) tx, new Portfolio());
+                    assertThat(s, is(Status.OK_STATUS));
+                }))));
+```
+
+For dividends and other account transactions, use the `AccountTransaction` overload with an account in the transaction currency:
+```java
+                check(tx -> {
+                    var c = new CheckCurrenciesAction();
+                    var account = new Account();
+                    account.setCurrencyCode("CHF");
+                    var s = c.process((AccountTransaction) tx, account);
+                    assertThat(s, is(Status.OK_STATUS));
+                }))));
+```
+
 `withFailureMessage(...)` assertions follow this structure — the `//` after the opening parenthesis is required:
 
 ```java
@@ -311,7 +372,19 @@ assertThat(results, hasItem(interest( //
   - Midnight: write the date only, `hasDate("2025-04-30")`, not `"2025-04-30T00:00"`
   - Otherwise include the time the document gives. Leave out the seconds if they are `:00`: `hasDate("2025-06-05T12:56")`, not `"2025-06-05T12:56:00"`. Keep real seconds: `hasDate("2024-12-05T11:21:27")`
   - Do not shorten existing assertions that use `T00:00` or `:00` seconds unless you change that line anyway
-- The `ExtractorMatchers`-class contains test assertion helpers
+- The `ExtractorMatchers`-class contains the assertion helpers (`purchase(...)`, `dividend(...)`, `hasDate(...)`, ...); the count helpers (`countSecurities`, `countBuySell`, ...) are in `ExtractorTestUtilities`
 - The fees and taxes could consist of multiple values, do not merge or consolidate them for better understanding
 - Always use `0.00` (double literal) for zero amounts, never the integer `0`
 - Every `dividend(...)` assertion must include `hasExDate(...)`. The correct value comes from the JUnit test failure message: look for `dividend with exDate = <value>` in the mismatch output. Use that date, written in the shortest form (see `hasDate` above). If the extractor does not extract an ex-date, the actual value will be `null`.
+- Name test documents in German or English only (`Kauf01.txt`, `Dividende01.txt`, `Buy01.txt`). A document in another language gets the English name, an underscore and the lowercase ISO 639-1 language code before the number: `Buy_fr01.txt`, `SavingsPlan_es01.txt`, `Dividend_pt01.txt`. The test method follows the file name (`testBuy_fr01`). The rule applies to new documents only: existing documents keep their names (e.g. `Achat01.txt`, `Kauf06_English.txt`), also when the extractor is changed. Rename them only when the user explicitly asks for it. File names use ASCII only: write `ä`, `ö`, `ü`, `ß` as `ae`, `oe`, `ue`, `ss` (`Barausschuettung01.txt`, not `Barausschüttung01.txt`).
+- Test documents are real documents. Documents from the forum or from users are taken over as they are: only personal data is anonymized, the layout stays unchanged. Add only documents that cover something new, save them with LF line endings, and write a test for each of them.
+- Tests never make up their input: do not modify a document's text at runtime (e.g. with `PDFInputFile.createTestCase`), do not build transactions by hand, and do not invent documents. A case without a real document is neither implemented nor tested until such a document turns up.
+- Write `hasShares(...)` as a decimal literal (`hasShares(36.00)`, `hasShares(10.672)`). Only `dividend(...)` carries shares among account transactions: `fee`, `feeRefund`, `interest`, `interestCharge`, `taxes` and `taxRefund` have no `hasShares`, and the extractor does not set shares on them, because the UI can neither show nor edit them.
+- In transaction assertions, `hasSource(...)` and `hasNote(...)` each go on a line of their own, as in the examples above.
+- No unused imports in the test class.
+
+# Before opening a PR
+
+- Recalculate every test document: gross value ± taxes ± fees = amount; for account statements that show a closing balance, add up all lines to it.
+- When changing an existing extractor, run the new or changed tests against the extractor without your change: they must fail exactly where the behaviour changed, and nowhere else.
+- No trailing whitespace in Java code; keep new code lines within 120 characters (long regular expressions are fine).

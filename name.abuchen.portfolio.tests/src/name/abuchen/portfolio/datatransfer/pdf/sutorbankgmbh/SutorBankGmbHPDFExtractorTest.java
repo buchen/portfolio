@@ -448,6 +448,360 @@ public class SutorBankGmbHPDFExtractorTest
     }
 
     @Test
+    public void testSammelabrechnung02()
+    {
+        var extractor = new SutorBankGmbHPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Sammelabrechnung02.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(2L));
+        assertThat(countBuySell(results), is(2L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(4));
+        new AssertImportActions().check(results, "EUR");
+
+        // check 1st security
+        assertThat(results, hasItem(security( //
+                        hasIsin("DE000FE3Y020"), hasWkn(null), hasTicker(null), //
+                        hasName("OE Turbo Call auf Cloudflare Inc."), //
+                        hasCurrencyCode("EUR"))));
+
+        // check 2nd security
+        assertThat(results, hasItem(security( //
+                        hasIsin("DE0007030009"), hasWkn(null), hasTicker(null), //
+                        hasName("Rheinmetall AG"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check 1st buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-11-09T11:19:32"), hasShares(64.00), //
+                        hasSource("Sammelabrechnung02.txt"), //
+                        hasNote("Handelsreferenz: 6af19e34775dbf47d9bf601c"), //
+                        hasAmount("EUR", 510.16), hasGrossValue("EUR", 508.16), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 5.44 - 3.44))));
+
+        // check 2nd buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-11-09T14:24:33"), hasShares(2.00), //
+                        hasSource("Sammelabrechnung02.txt"), //
+                        hasNote("Handelsreferenz: 6af1c991a926334bb282f233"), //
+                        hasAmount("EUR", 1647.60), hasGrossValue("EUR", 1646.60), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 2.90 - 1.90))));
+    }
+
+    @Test
+    public void testSammelabrechnung03()
+    {
+        var extractor = new SutorBankGmbHPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Sammelabrechnung03.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(5L));
+        assertThat(countBuySell(results), is(5L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(10));
+        new AssertImportActions().check(results, "EUR");
+
+        // check 1st security
+        assertThat(results, hasItem(security( //
+                        hasIsin("DE000MR3FNR4"), hasWkn(null), hasTicker(null), //
+                        hasName("OE Turbo Call auf adesso SE"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check 2nd security
+        assertThat(results, hasItem(security( //
+                        hasIsin("DE000UM1L1X3"), hasWkn(null), hasTicker(null), //
+                        hasName("OE Turbo Call auf Rheinmetall AG"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check 3rd security
+        assertThat(results, hasItem(security( //
+                        hasIsin("US81762P1021"), hasWkn(null), hasTicker(null), //
+                        hasName("ServiceNow Inc."), //
+                        hasCurrencyCode("EUR"))));
+
+        // check 4th security
+        assertThat(results, hasItem(security( //
+                        hasIsin("DE000VY4Q9U7"), hasWkn(null), hasTicker(null), //
+                        hasName("Turbo Call auf SPDR S&P Biotech ETF"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check 5th security
+        assertThat(results, hasItem(security( //
+                        hasIsin("US02079K3059"), hasWkn(null), hasTicker(null), //
+                        hasName("Alphabet Inc. Class A"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check 1st buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-11-17T16:25:58"), hasShares(180.00), //
+                        hasSource("Sammelabrechnung03.txt"), //
+                        hasNote("Handelsreferenz: 6afc7206e7fa6ad8084bf8e4"), //
+                        hasAmount("EUR", 514.80), hasGrossValue("EUR", 514.80), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+
+        // check 2nd buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-11-17T16:29:32"), hasShares(16.00), //
+                        hasSource("Sammelabrechnung03.txt"), //
+                        hasNote("Handelsreferenz: 6afc72dcfd14b856d59ee4f3"), //
+                        hasAmount("EUR", 502.88), hasGrossValue("EUR", 502.88), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+
+        // check 3rd buy sell transaction
+        assertThat(results, hasItem(sale( //
+                        hasDate("2026-11-17T16:41:21"), hasShares(7.00), //
+                        hasSource("Sammelabrechnung03.txt"), //
+                        hasNote("Handelsreferenz: 6ae894ca798ad26624f7f356"), //
+                        hasAmount("EUR", 586.64), hasGrossValue("EUR", 589.54), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 2.90))));
+
+        // check 4th buy sell transaction
+        assertThat(results, hasItem(sale( //
+                        hasDate("2026-11-17T16:47:43"), hasShares(123.00), //
+                        hasSource("Sammelabrechnung03.txt"), //
+                        hasNote("Handelsreferenz: 6acd07443dfe82764d870bbe"), //
+                        hasAmount("EUR", 382.53), hasGrossValue("EUR", 382.53), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+
+        // check 5th buy sell transaction
+        assertThat(results, hasItem(sale( //
+                        hasDate("2026-11-17T16:47:59"), hasShares(3.00), //
+                        hasSource("Sammelabrechnung03.txt"), //
+                        hasNote("Handelsreferenz: 6ae8b424798ad26624f951e1"), //
+                        hasAmount("EUR", 760.25), hasGrossValue("EUR", 761.25), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 2.90 - 1.90))));
+    }
+
+    @Test
+    public void testSammelabrechnung04()
+    {
+        var extractor = new SutorBankGmbHPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Sammelabrechnung04.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(14L));
+        assertThat(countBuySell(results), is(14L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(28));
+        new AssertImportActions().check(results, "EUR");
+
+        // check 1st security
+        assertThat(results, hasItem(security( //
+                        hasIsin("LU0974299876"), hasWkn(null), hasTicker(null), //
+                        hasName("Globant S.A."), //
+                        hasCurrencyCode("EUR"))));
+
+        // check 2nd security
+        assertThat(results, hasItem(security( //
+                        hasIsin("IE00BM67HT60"), hasWkn(null), hasTicker(null), //
+                        hasName("Xtrackers MSCI World Information Technology ETF (Acc)"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check 3rd security
+        assertThat(results, hasItem(security( //
+                        hasIsin("IE00BFMXXD54"), hasWkn(null), hasTicker(null), //
+                        hasName("Vanguard S&P 500 ETF (Acc)"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check 4th security
+        assertThat(results, hasItem(security( //
+                        hasIsin("CA4969024047"), hasWkn(null), hasTicker(null), //
+                        hasName("Kinross Gold Corp."), //
+                        hasCurrencyCode("EUR"))));
+
+        // check 5th security
+        assertThat(results, hasItem(security( //
+                        hasIsin("JP3436100006"), hasWkn(null), hasTicker(null), //
+                        hasName("SoftBank Group Corp."), //
+                        hasCurrencyCode("EUR"))));
+
+        // check 6th security
+        assertThat(results, hasItem(security( //
+                        hasIsin("JP3734800000"), hasWkn(null), hasTicker(null), //
+                        hasName("Nidec Corp."), //
+                        hasCurrencyCode("EUR"))));
+
+        // check 7th security
+        assertThat(results, hasItem(security( //
+                        hasIsin("US5949724083"), hasWkn(null), hasTicker(null), //
+                        hasName("Strategy Inc. Class A"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check 8th security
+        assertThat(results, hasItem(security( //
+                        hasIsin("KYG6683N1034"), hasWkn(null), hasTicker(null), //
+                        hasName("Nu Holdings Ltd."), //
+                        hasCurrencyCode("EUR"))));
+
+        // check 9th security
+        assertThat(results, hasItem(security( //
+                        hasIsin("PR30040P1032"), hasWkn(null), hasTicker(null), //
+                        hasName("Evertec Inc."), //
+                        hasCurrencyCode("EUR"))));
+
+        // check 10th security
+        assertThat(results, hasItem(security( //
+                        hasIsin("JP3732000009"), hasWkn(null), hasTicker(null), //
+                        hasName("Softbank Corp."), //
+                        hasCurrencyCode("EUR"))));
+
+        // check 11th security
+        assertThat(results, hasItem(security( //
+                        hasIsin("LU0322252924"), hasWkn(null), hasTicker(null), //
+                        hasName("Xtrackers FTSE Vietnam Swap ETF (Acc)"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check 12th security
+        assertThat(results, hasItem(security( //
+                        hasIsin("NL0012969182"), hasWkn(null), hasTicker(null), //
+                        hasName("Adyen N.V."), //
+                        hasCurrencyCode("EUR"))));
+
+        // check 13th security
+        assertThat(results, hasItem(security( //
+                        hasIsin("US29275Y1029"), hasWkn(null), hasTicker(null), //
+                        hasName("EnerSys"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check 14th security
+        assertThat(results, hasItem(security( //
+                        hasIsin("DE000A0D9PT0"), hasWkn(null), hasTicker(null), //
+                        hasName("MTU Aero Engines AG"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check 1st buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-11-30T21:32:23"), hasShares(18.00), //
+                        hasSource("Sammelabrechnung04.txt"), //
+                        hasNote("Handelsreferenz: 6b0ddd57b7a30b745ef4483c"), //
+                        hasAmount("EUR", 846.46), hasGrossValue("EUR", 845.46), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 2.90 - 1.90))));
+
+        // check 2nd buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-12-01T16:20:08"), hasShares(0.851), //
+                        hasSource("Sammelabrechnung04.txt"), //
+                        hasNote("Handelsreferenz: 6b0ed710b0d613c3e2838d4c"), //
+                        hasAmount("EUR", 99.99), hasGrossValue("EUR", 99.99), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+
+        // check 3rd buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-12-01T16:23:32"), hasShares(0.7613), //
+                        hasSource("Sammelabrechnung04.txt"), //
+                        hasNote("Handelsreferenz: 6b0ed70559a4d99820c09817"), //
+                        hasAmount("EUR", 99.99), hasGrossValue("EUR", 99.99), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+
+        // check 4th buy sell transaction
+        assertThat(results, hasItem(sale( //
+                        hasDate("2026-11-30T20:13:16"), hasShares(23.00), //
+                        hasSource("Sammelabrechnung04.txt"), //
+                        hasNote("Handelsreferenz: 6b0dcaccb7a30b745ef3bb85"), //
+                        hasAmount("EUR", 412.43), hasGrossValue("EUR", 413.43), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 1.00))));
+
+        // check 5th buy sell transaction
+        assertThat(results, hasItem(sale( //
+                        hasDate("2026-11-30T20:53:22"), hasShares(27.00), //
+                        hasSource("Sammelabrechnung04.txt"), //
+                        hasNote("Handelsreferenz: 6b0dd431b7a30b745ef3f835"), //
+                        hasAmount("EUR", 479.65), hasGrossValue("EUR", 480.65), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 1.00))));
+
+        // check 6th buy sell transaction
+        assertThat(results, hasItem(sale( //
+                        hasDate("2026-11-30T21:12:15"), hasShares(70.00), //
+                        hasSource("Sammelabrechnung04.txt"), //
+                        hasNote("Handelsreferenz: 6b0dd89edd0173ecd6e3a043"), //
+                        hasAmount("EUR", 649.23), hasGrossValue("EUR", 650.23), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 2.90 - 1.90))));
+
+        // check 7th buy sell transaction
+        assertThat(results, hasItem(sale( //
+                        hasDate("2026-11-30T21:17:07"), hasShares(6.00), //
+                        hasSource("Sammelabrechnung04.txt"), //
+                        hasNote("Handelsreferenz: 6b0dd9c367753b80bb56a103"), //
+                        hasAmount("EUR", 429.10), hasGrossValue("EUR", 432.00), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 2.90))));
+
+        // check 8th buy sell transaction
+        assertThat(results, hasItem(sale( //
+                        hasDate("2026-11-30T21:25:18"), hasShares(42.00), //
+                        hasSource("Sammelabrechnung04.txt"), //
+                        hasNote("Handelsreferenz: 6b0ddbaeb7a30b745ef43d13"), //
+                        hasAmount("EUR", 497.33), hasGrossValue("EUR", 498.33), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 1.00))));
+
+        // check 9th buy sell transaction
+        assertThat(results, hasItem(sale( //
+                        hasDate("2026-11-30T21:26:58"), hasShares(20.00), //
+                        hasSource("Sammelabrechnung04.txt"), //
+                        hasNote("Handelsreferenz: 6b0ddc125aa33c80b063157e"), //
+                        hasAmount("EUR", 581.10), hasGrossValue("EUR", 584.00), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 2.90))));
+
+        // check 10th buy sell transaction
+        assertThat(results, hasItem(sale( //
+                        hasDate("2026-11-30T21:49:50"), hasShares(1000.00), //
+                        hasSource("Sammelabrechnung04.txt"), //
+                        hasNote("Handelsreferenz: 6b0de16e67753b80bb56ccd6"), //
+                        hasAmount("EUR", 1327.00), hasGrossValue("EUR", 1328.00), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 2.90 - 1.90))));
+
+        // check 11th buy sell transaction
+        assertThat(results, hasItem(sale( //
+                        hasDate("2026-12-01T09:42:37"), hasShares(80.00), //
+                        hasSource("Sammelabrechnung04.txt"), //
+                        hasNote("Handelsreferenz: 6b0e887df8f3419dd4fb49c8"), //
+                        hasAmount("EUR", 2733.79), hasGrossValue("EUR", 2734.80), //
+                        hasTaxes("EUR", 0.01), hasFees("EUR", 2.90 - 1.90))));
+
+        // check 12th buy sell transaction
+        assertThat(results, hasItem(sale( //
+                        hasDate("2026-12-01T10:10:11"), hasShares(1.00), //
+                        hasSource("Sammelabrechnung04.txt"), //
+                        hasNote("Handelsreferenz: 6b0e8ef373b8abee5f7fe24d"), //
+                        hasAmount("EUR", 854.80), hasGrossValue("EUR", 855.80), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 2.90 - 1.90))));
+
+        // check 13th buy sell transaction
+        assertThat(results, hasItem(sale( //
+                        hasDate("2026-12-01T11:28:01"), hasShares(4.00), //
+                        hasSource("Sammelabrechnung04.txt"), //
+                        hasNote("Handelsreferenz: 6b0ea1311d55b5ec93fd68d7"), //
+                        hasAmount("EUR", 483.00), hasGrossValue("EUR", 484.00), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 1.00))));
+
+        // check 14th buy sell transaction
+        assertThat(results, hasItem(sale( //
+                        hasDate("2026-12-01T11:38:35"), hasShares(4.00), //
+                        hasSource("Sammelabrechnung04.txt"), //
+                        hasNote("Handelsreferenz: 6b0ea3ab73b8abee5f806da4"), //
+                        hasAmount("EUR", 1365.00), hasGrossValue("EUR", 1366.00), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 2.90 - 1.90))));
+    }
+
+    @Test
     public void testDividende01()
     {
         var extractor = new SutorBankGmbHPDFExtractor(new Client());
@@ -2498,7 +2852,7 @@ public class SutorBankGmbHPDFExtractorTest
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
 
         // assert transaction
-        assertThat(results, hasItem(removal(hasDate("2023-11-07"), hasAmount("EUR", 0.11), //
+        assertThat(results, hasItem(deposit(hasDate("2023-11-07"), hasAmount("EUR", 0.11), //
                         hasSource("Depotauszug07.txt"), hasNote("Umbuchung Verrechnung Nachlasskapitale"))));
 
         // assert transaction
@@ -2510,7 +2864,7 @@ public class SutorBankGmbHPDFExtractorTest
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
 
         // assert transaction
-        assertThat(results, hasItem(removal(hasDate("2023-12-19"), hasAmount("EUR", 500.00), //
+        assertThat(results, hasItem(deposit(hasDate("2023-12-19"), hasAmount("EUR", 500.00), //
                         hasSource("Depotauszug07.txt"), hasNote("DTA von rLXKpwaxL rLXKpwaxL, rLXKpwaxL rLXKpwaxL"))));
     }
 

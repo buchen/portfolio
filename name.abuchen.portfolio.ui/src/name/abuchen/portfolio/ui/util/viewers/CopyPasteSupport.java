@@ -68,12 +68,17 @@ public class CopyPasteSupport
                 result.append("\n"); //$NON-NLS-1$
 
             TableItem rowItem = rowItems[row];
+            boolean isFirstColumn = true;
             for (int column = 0; column < columnCount; column++)
             {
-                if (column > 0)
-                    result.append(SWT.TAB);
-
                 int orderedColumn = columnOrder[column];
+
+                if (FillerColumn.isFiller(table.getColumn(orderedColumn)))
+                    continue;
+
+                if (!isFirstColumn)
+                    result.append(SWT.TAB);
+                isFirstColumn = false;
 
                 if (labelProvider[orderedColumn] != null)
                 {
@@ -133,12 +138,17 @@ public class CopyPasteSupport
                 result.append("\n"); //$NON-NLS-1$
 
             TreeItem rowItem = rowItems[row];
+            boolean isFirstColumn = true;
             for (int column = 0; column < columnCount; column++)
             {
-                if (column > 0)
-                    result.append(SWT.TAB);
-
                 int orderedColumn = columnOrder[column];
+
+                if (FillerColumn.isFiller(tree.getColumn(orderedColumn)))
+                    continue;
+
+                if (!isFirstColumn)
+                    result.append(SWT.TAB);
+                isFirstColumn = false;
 
                 if (labelProvider[orderedColumn] != null)
                 {

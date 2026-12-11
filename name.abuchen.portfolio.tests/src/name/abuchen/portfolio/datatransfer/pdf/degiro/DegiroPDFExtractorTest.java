@@ -43,6 +43,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.collection.IsEmptyCollection.empty;
 import static org.junit.Assert.assertNull;
 
+import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -4598,6 +4599,31 @@ public class DegiroPDFExtractorTest
     }
 
     @Test
+    public void testAccountStatement_french03()
+    {
+        // trades and fees are in the transaction report; TTF is unsupported
+        var extractor = new DegiroPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "AccountStatement_french03.txt"), errors);
+
+        assertThat(countSecurities(results), is(0L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(0));
+        assertThat(errors.size(), is(1));
+
+        var firstError = errors.get(0);
+        assertThat(firstError instanceof UnsupportedOperationException, is(true));
+        assertThat(firstError.getMessage(), is(MessageFormat.format(Messages.PDFdbMsgCannotDetermineFileType, "DEGIRO",
+                        "AccountStatement_french03.txt")));
+    }
+
+    @Test
     public void testTransaktionsuebersicht01()
     {
         DegiroPDFExtractor extractor = new DegiroPDFExtractor(new Client());
@@ -8387,6 +8413,41 @@ public class DegiroPDFExtractorTest
     }
 
     @Test
+    public void testTransacciones05()
+    {
+        var extractor = new DegiroPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Transacciones05.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(1L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("IE00B4L5Y983"), hasWkn(null), hasTicker(null), //
+                        hasName("ISHARES CORE MSCI WORLD UCITS ETF USD (ACC)"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-10-05T13:35"), hasShares(5.00), //
+                        hasSource("Transacciones05.txt"), //
+                        hasNote(null), //
+                        hasAmount("EUR", 654.95), hasGrossValue("EUR", 653.95), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 1.00), //
+                        hasSecurity(hasIsin("IE00B4L5Y983")))));
+    }
+
+    @Test
     public void testTransactions_english01()
     {
         DegiroPDFExtractor extractor = new DegiroPDFExtractor(new Client());
@@ -9480,6 +9541,60 @@ public class DegiroPDFExtractorTest
                         hasAmount("EUR", 1001.00), hasGrossValue("EUR", 1000.00), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 1.00), //
                         hasSecurity(hasIsin("IE00B4L5Y983")))));
+    }
+
+    @Test
+    public void testTransactions_english04()
+    {
+        // @formatter:off
+        // The execution venue (Place) is missing, only the reference exchange
+        // is printed. The AutoFX fee is included in the total amount.
+        // @formatter:on
+        var extractor = new DegiroPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Transactions_english04.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(2L));
+        assertThat(countBuySell(results), is(2L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(4));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("PA1436583006"), hasWkn(null), hasTicker(null), //
+                        hasName("CARNIVAL CORP"), //
+                        hasCurrencyCode("USD"))));
+
+        assertThat(results, hasItem(security( //
+                        hasIsin("US0970231058"), hasWkn(null), hasTicker(null), //
+                        hasName("BOEING CO"), //
+                        hasCurrencyCode("USD"))));
+
+        // check buy sell transaction
+        assertThat(results, hasItem(sale( //
+                        hasDate("2020-09-25T20:22"), hasShares(30.00), //
+                        hasSource("Transactions_english04.txt"), //
+                        hasNote(null), //
+                        hasAmount("EUR", 381.34), hasGrossValue("EUR", 382.32), //
+                        hasForexGrossValue("USD", 444.60), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.38 + 0.60), //
+                        hasSecurity(hasIsin("PA1436583006")))));
+
+        assertThat(results, hasItem(sale( //
+                        hasDate("2020-09-25T20:22"), hasShares(2.00), //
+                        hasSource("Transactions_english04.txt"), //
+                        hasNote(null), //
+                        hasAmount("EUR", 259.73), hasGrossValue("EUR", 260.50), //
+                        hasForexGrossValue("USD", 302.94), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.26 + 0.51), //
+                        hasSecurity(hasIsin("US0970231058")))));
     }
 
     @Test

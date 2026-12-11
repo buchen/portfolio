@@ -191,9 +191,11 @@ public class ClientPerformanceSnapshot
         this.useFifo = useFifo;
         this.client = client;
         this.converter = converter;
-        this.period = period;
-        this.snapshotStart = ClientSnapshot.create(client, converter, period.getStart());
-        this.snapshotEnd = ClientSnapshot.create(client, converter, period.getEnd());
+
+        // a future end date would stretch the IRR period (#463)
+        this.period = period.capEnd(LocalDate.now());
+        this.snapshotStart = ClientSnapshot.create(client, converter, this.period.getStart());
+        this.snapshotEnd = ClientSnapshot.create(client, converter, this.period.getEnd());
 
         calculate();
     }

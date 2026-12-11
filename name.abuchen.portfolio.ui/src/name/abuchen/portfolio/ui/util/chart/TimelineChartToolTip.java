@@ -12,7 +12,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 import org.eclipse.core.runtime.Platform;
@@ -23,7 +22,8 @@ import org.eclipse.jface.resource.JFaceResources;
 import org.eclipse.jface.resource.LocalResourceManager;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.graphics.Color;
-import org.eclipse.swt.layout.GridData;
+import org.eclipse.swt.layout.GridLayout;
+import org.eclipse.swt.layout.RowData;
 import org.eclipse.swt.layout.RowLayout;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Event;
@@ -51,6 +51,15 @@ public class TimelineChartToolTip extends AbstractChartToolTip
 
     private boolean categoryEnabled = false;
     private boolean reverseLabels = false;
+
+    private Composite container;
+    private Label dateValueLabel;
+    private final List<Row> rows = new ArrayList<>();
+    private final List<Label> extraInfoLabels = new ArrayList<>();
+
+    private record Row(String seriesId, Color color, Label value, Format format)
+    {
+    }
 
     /**
      * If given, the tool tip is shown only for dates that are present in the
@@ -120,9 +129,13 @@ public class TimelineChartToolTip extends AbstractChartToolTip
         this.showToolTipOnlyForDatesInThisDataSeries = seriesId;
     }
 
-    private List<BiConsumer<Composite, Object>> extraInfoProvider = new ArrayList<>();
+    private List<Function<Object, List<String>>> extraInfoProvider = new ArrayList<>();
 
-    public void addExtraInfo(BiConsumer<Composite, Object> extraInfoProvider)
+    /**
+     * Adds a provider of the text lines shown below the values, for example
+     * the transactions around the focused date.
+     */
+    public void addExtraInfo(Function<Object, List<String>> extraInfoProvider)
     {
         this.extraInfoProvider.add(extraInfoProvider);
     }
@@ -191,7 +204,12 @@ public class TimelineChartToolTip extends AbstractChartToolTip
     @Override
     protected void createComposite(Composite parent)
     {
-        final Composite container = new Composite(parent, SWT.NONE);
+        rows.clear();
+        extraInfoLabels.clear();
+
+        container = new Composite(parent, SWT.NONE);
+        // a child created while visible paints black until CSS styles it
+        container.setBackgroundMode(SWT.INHERIT_FORCE);
         RowLayout layout = new RowLayout(SWT.VERTICAL);
         layout.center = true;
         container.setLayout(layout);
@@ -204,6 +222,7 @@ public class TimelineChartToolTip extends AbstractChartToolTip
 
         Label right = new Label(data, SWT.NONE);
         right.setText(formatXAxisData(getFocusedObject()));
+        dateValueLabel = right;
 
         List<Pair<ISeries<?>, Double>> values = computeValues(getChart().getSeriesSet().getSeries());
 
@@ -217,8 +236,7 @@ public class TimelineChartToolTip extends AbstractChartToolTip
         {
             ISeries<?> series = value.getKey();
 
-            Color color = series instanceof ILineSeries<?> lineSeries ? lineSeries.getLineColor()
-                            : ((IBarSeries<?>) series).getBarColor();
+            var color = colorOf(series);
 
             ColoredLabel cl = new ColoredLabel(data, SWT.NONE);
             cl.setBackdropColor(color);
@@ -234,23 +252,96 @@ public class TimelineChartToolTip extends AbstractChartToolTip
             Format valueFormat = overrideValueFormat.getOrDefault(series.getId(), defaultValueFormat);
             right.setText(valueFormat.format(value.getRight()));
             GridDataFactory.fillDefaults().align(SWT.END, SWT.FILL).applyTo(right);
+
+            rows.add(new Row(series.getId(), color, right, valueFormat));
         }
 
-        Object focus = getFocusedObject();
-        extraInfoProvider.forEach(provider -> provider.accept(container, focus));
+        updateExtraInfo(container, getFocusedObject());
 
         Label hint = new Label(data, SWT.WRAP);
         hint.setText(MessageFormat.format(Messages.TooltipHintPressAlt,
                         Platform.OS_MACOSX.equals(Platform.getOS()) ? "Option" : "Alt")); //$NON-NLS-1$ //$NON-NLS-2$
-        // first set a small width and then update later
-        GridData hintData = GridDataFactory.fillDefaults().span(2, 1).hint(10, SWT.DEFAULT).span(2, 1).create();
-        hint.setLayoutData(hintData);
 
-        hint.getParent().pack();
-        hintData.widthHint = hint.getBounds().width;
-        hint.getParent().pack();
+        // the data, not the hint, determine the width of the tool tip
+        var hintData = GridDataFactory.fillDefaults().span(2, 1).hint(10, SWT.DEFAULT).create();
+        hint.setLayoutData(hintData);
+        hintData.widthHint = data.computeSize(SWT.DEFAULT, SWT.DEFAULT, false).x
+                        - 2 * ((GridLayout) data.getLayout()).marginWidth;
+
         hint.setFont(this.resourceManager
                         .create(FontDescriptor.createFrom(data.getFont()).increaseHeight(-3).withStyle(SWT.ITALIC)));
+    }
+
+    @Override
+    protected boolean updateContent()
+    {
+        if (container == null || container.isDisposed() //
+                        || dateValueLabel == null || dateValueLabel.isDisposed())
+            return false;
+
+        List<Pair<ISeries<?>, Double>> values = computeValues(getChart().getSeriesSet().getSeries());
+
+        if (reverseLabels)
+            Collections.reverse(values);
+
+        if (isAltPressed())
+            Collections.sort(values, (l, r) -> r.getValue().compareTo(l.getValue()));
+
+        if (values.size() != rows.size())
+            return false;
+
+        for (int ii = 0; ii < values.size(); ii++)
+        {
+            ISeries<?> series = values.get(ii).getKey();
+
+            if (!series.getId().equals(rows.get(ii).seriesId()) || !colorOf(series).equals(rows.get(ii).color()))
+                return false;
+        }
+
+        dateValueLabel.setText(formatXAxisData(getFocusedObject()));
+
+        for (int ii = 0; ii < values.size(); ii++)
+            rows.get(ii).value().setText(rows.get(ii).format().format(values.get(ii).getValue()));
+
+        updateExtraInfo(container, getFocusedObject());
+
+        return true;
+    }
+
+    private void updateExtraInfo(Composite container, Object focus)
+    {
+        var lines = new ArrayList<String>();
+        extraInfoProvider.forEach(provider -> lines.addAll(provider.apply(focus)));
+
+        // reuse labels: new ones stay unpainted until the next paint cycle
+        while (extraInfoLabels.size() < lines.size())
+            extraInfoLabels.add(new Label(container, SWT.NONE));
+
+        for (int ii = 0; ii < extraInfoLabels.size(); ii++)
+        {
+            var label = extraInfoLabels.get(ii);
+            var show = ii < lines.size();
+
+            if (show)
+                label.setText(lines.get(ii));
+
+            // RowLayout keeps the space of an invisible child unless excluded
+            var layoutData = (RowData) label.getLayoutData();
+            if (layoutData == null)
+            {
+                layoutData = new RowData();
+                label.setLayoutData(layoutData);
+            }
+            layoutData.exclude = !show;
+
+            label.setVisible(show);
+        }
+    }
+
+    private Color colorOf(ISeries<?> series)
+    {
+        return series instanceof ILineSeries<?> lineSeries ? lineSeries.getLineColor()
+                        : ((IBarSeries<?>) series).getBarColor();
     }
 
     private List<Pair<ISeries<?>, Double>> computeValues(ISeries<?>[] allSeries)
