@@ -158,6 +158,10 @@ import name.abuchen.portfolio.money.Money;
                 else
                 {
                     item = new BuySellEntryItem(buySellEntry);
+
+                    // PP does not allow purchases with a zero amount
+                    if (buySellEntry.getPortfolioTransaction().getAmount() == 0L)
+                        item.setFailureMessage(Messages.MsgErrorTransactionTypeNotSupportedOrRequired);
                 }
 
                 break;

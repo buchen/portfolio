@@ -21,6 +21,7 @@ import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.purchase;
 import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.sale;
 import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.security;
 import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.taxes;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.withFailureMessage;
 import static name.abuchen.portfolio.datatransfer.csv.CSVExtractorTestUtil.buildField2Column;
 import static org.hamcrest.CoreMatchers.hasItem;
 import static org.hamcrest.CoreMatchers.is;
@@ -846,5 +847,30 @@ public class CSVAccountTransactionExtractorTest
 
         var status = new CheckForexGrossValueAction().process(dividendTransaction, new Account());
         assertThat(status.getMessage(), status.getCode(), is(Status.Code.OK));
+    }
+
+    @Test
+    public void testBuyWithZeroAmountIsNotSupported()
+    {
+        var client = new Client();
+        var security = new Security();
+        security.setIsin("DE0007164600");
+        client.addSecurity(security);
+
+        var extractor = new CSVAccountTransactionExtractor(client);
+
+        var errors = new ArrayList<Exception>();
+        var results = extractor.extract(0, Arrays.<String[]>asList(new String[] { "2013-01-01", "10:00",
+                        "DE0007164600", "", "", "0", "EUR", "BUY", "", "10", "Notiz" }), buildField2Column(extractor),
+                        errors);
+
+        assertThat(errors, empty());
+        assertThat(results.size(), is(1));
+        new AssertImportActions().check(results, CurrencyUnit.EUR);
+
+        assertThat(results, hasItem(withFailureMessage( //
+                        Messages.MsgErrorTransactionTypeNotSupportedOrRequired, //
+                        purchase(hasDate("2013-01-01T10:00"), hasShares(10), hasSecurity(hasIsin("DE0007164600")), //
+                                        hasAmount("EUR", 0.00)))));
     }
 }
