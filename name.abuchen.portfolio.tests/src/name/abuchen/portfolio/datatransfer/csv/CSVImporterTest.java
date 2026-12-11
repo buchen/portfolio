@@ -54,6 +54,81 @@ public class CSVImporterTest
     }
 
     @Test
+    public void testDateFallbackKeepsTheOrderOfDayAndMonth() throws ParseException
+    {
+        CSVImporter.FieldFormat format = null;
+        for (var f : new CSVImporter.DateField(FieldCode.DATE, "Date").getAvailableFieldFormats())
+            if ("MM/dd/yyyy".equals(f.getCode()))
+                format = f;
+
+        assertThat(asDate(CSVImporter.DateField.parse("01/02/2024", format)), is("2024-01-02"));
+
+        // not a valid MM/dd/yyyy date: an error, not a silent switch to
+        // dd/MM/yyyy for this one line
+        assertParseFails("13/01/2024", format);
+    }
+
+    @Test
+    public void testMixedDateFormsInOneColumn() throws ParseException
+    {
+        var field = new CSVImporter.DateField(FieldCode.DATE, "Date");
+        var format = field.guessFormat(null, "24.12.2024");
+
+        // the format of the column is a proposal; other forms in the column
+        // are read with the format that fits
+        assertThat(asDate(CSVImporter.DateField.parse("24.12.2024", format)), is("2024-12-24"));
+        assertThat(asDate(CSVImporter.DateField.parse("24.12.24", format)), is("2024-12-24"));
+        assertThat(asDate(CSVImporter.DateField.parse("2024-12-24", format)), is("2024-12-24"));
+        assertThat(asDate(CSVImporter.DateField.parse("1.1.24", format)), is("2024-01-01"));
+
+        // invalid dates and trailing text are errors, not silent rollovers
+        assertParseFails("31.02.2024", format);
+        assertParseFails("01.01.2024abc", format);
+
+        // a three digit year is not read as the year 24 or (Julian) 1000
+        assertParseFails("01.01.024", format);
+        assertParseFails("31.12.999", format);
+
+        // the compact form needs all eight digits
+        assertParseFails("2024111", format);
+        assertThat(asDate(CSVImporter.DateField.parse("20240101", format)), is("2024-01-01"));
+    }
+
+    @Test
+    public void testDateSamplesAreTrimmed() throws IOException, ParseException
+    {
+        File file = folder.newFile("trimmed-date.csv");
+        Files.write(file.toPath(), (header() + "\n\"13/02/2024 \";1\n03/04/2024;2\n").getBytes(StandardCharsets.UTF_8));
+
+        var importer = new CSVImporter(new Client(), file);
+        importer.setDelimiter(';'); // the default follows the locale
+        importer.processFile(true);
+
+        // the trailing space must not discard the first sample: the day comes
+        // first, so the second date is the 3rd of April
+        assertThat(importer.getFirstNonEmptyValue(importer.getColumns()[0]), is("13/02/2024"));
+        var format = importer.getColumns()[0].getFormat();
+        assertThat(asDate(CSVImporter.DateField.parse("03/04/2024", format)), is("2024-04-03"));
+    }
+
+    @Test
+    public void testInvalidFirstDateDoesNotSelectAnotherPattern() throws IOException, ParseException
+    {
+        File file = folder.newFile("first-date.csv");
+        Files.write(file.toPath(), (header() + "\n31.02.2024;1\n24.12.2024;2\n").getBytes(StandardCharsets.UTF_8));
+
+        var importer = new CSVImporter(new Client(), file);
+        importer.setDelimiter(';'); // the default follows the locale
+        importer.processFile(true);
+
+        // the format is guessed from the first valid date; the invalid first
+        // date stays an error, the valid dates of the column are imported
+        var format = importer.getColumns()[0].getFormat();
+        assertParseFails("31.02.2024", format);
+        assertThat(asDate(CSVImporter.DateField.parse("24.12.2024", format)), is("2024-12-24"));
+    }
+
+    @Test
     public void testConfigurationWithoutTypeFormatReadsEnumIdentifiers() throws IOException, ParseException
     {
         File file = folder.newFile("type.csv");
@@ -152,5 +227,18 @@ public class CSVImporterTest
     private static String asDate(Date date)
     {
         return new SimpleDateFormat("yyyy-MM-dd").format(date);
+    }
+
+    private static void assertParseFails(String value, CSVImporter.FieldFormat format)
+    {
+        try
+        {
+            CSVImporter.DateField.parse(value, format);
+            fail("expected a parse error for " + value);
+        }
+        catch (ParseException e)
+        {
+            // expected
+        }
     }
 }

@@ -14,6 +14,7 @@ import java.io.Writer;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.text.MessageFormat;
+import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -777,7 +778,23 @@ public class CSVImportDefinitionPage extends AbstractWizardPage
             if (column.getFormat() != null)
             {
                 String text = getColumnText(element, columnIndex);
-                if (text != null && !text.isEmpty())
+                // the import trims the values as well
+                if (text != null)
+                    text = TextUtil.trim(text);
+                if (text != null && !text.isEmpty() && column.getField() instanceof DateField)
+                {
+                    // same full match and fallback rules as the import
+                    try
+                    {
+                        DateField.parse(text, column.getFormat());
+                        return GREEN;
+                    }
+                    catch (ParseException e)
+                    {
+                        return column.getField().isOptional() ? Colors.theme().warningBackground() : ERROR;
+                    }
+                }
+                else if (text != null && !text.isEmpty())
                 {
                     var position = new AnnotatedParsePosition(0);
                     column.getFormat().getFormat().parseObject(text, position);

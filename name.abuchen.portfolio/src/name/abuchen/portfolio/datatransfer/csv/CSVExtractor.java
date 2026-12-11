@@ -23,6 +23,7 @@ import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.Portfolio;
 import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.util.Isin;
+import name.abuchen.portfolio.util.TextUtil;
 
 public abstract class CSVExtractor implements Extractor
 {
@@ -158,17 +159,26 @@ public abstract class CSVExtractor implements Extractor
         if (dateValue == null)
             return null;
 
+        // the date is parsed completely; not every extractor trims the row
+        // (historical quotes), padding is no part of the date
+        dateValue = TextUtil.trim(dateValue);
+
+        var column = field2column.get(dateColumn);
+        var format = column == null ? null : column.getFormat();
+
         LocalDateTime result;
         try
         {
-            var date = (Date) field2column.get(dateColumn).getFormat().getFormat().parseObject(dateValue);
+            Date date = CSVImporter.DateField.parse(dateValue, format);
             result = LocalDateTime.ofInstant(date.toInstant(), ZoneId.systemDefault());
         }
         catch (ParseException e)
         {
             // Improve error message by adding context
-            throw new ParseException(MessageFormat.format(Messages.MsgErrorParseErrorWithGivenPattern, dateValue,
-                            field2column.get(dateColumn).getFormat().toPattern()), e.getErrorOffset());
+            throw new ParseException(
+                            MessageFormat.format(Messages.MsgErrorParseErrorWithGivenPattern, dateValue,
+                                            format == null ? "" : String.valueOf(format.toPattern())), //$NON-NLS-1$
+                            e.getErrorOffset());
         }
 
         if (timeColumn == null)
