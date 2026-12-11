@@ -87,6 +87,7 @@ public class Messages extends NLS
     public static String CSVImportGenericColumnLabel;
     public static String CSVImportMissingField;
     public static String CSVImportMissingSecurity;
+    public static String CSVImportUnknownCurrency;
     public static String CSVLineXwithMsgY;
     public static String CSVSecurityUpdateConflict;
     public static String FixAssignCurrencyCode;

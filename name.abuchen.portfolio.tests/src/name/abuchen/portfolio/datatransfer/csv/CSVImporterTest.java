@@ -23,6 +23,7 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import name.abuchen.portfolio.Messages;
+import name.abuchen.portfolio.datatransfer.Extractor.Item;
 import name.abuchen.portfolio.model.AccountTransaction;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.money.Values;
@@ -151,6 +152,70 @@ public class CSVImporterTest
         assertThat(errors.toString(), errors.isEmpty(), is(true));
         assertThat(items.size(), is(1));
         assertThat(((AccountTransaction) items.get(0).getSubject()).getType(), is(AccountTransaction.Type.FEES_REFUND));
+    }
+
+    @Test
+    public void testUnknownCurrencyIsRejected() throws ParseException
+    {
+        var client = new Client();
+        var extractor = new CSVAccountTransactionExtractor(client);
+        var field2column = CSVExtractorTestUtil.buildField2Column(extractor,
+                        new String[] { "date", "value", "currency" });
+
+        // a code in lower case is resolved
+        assertThat(
+                        extractor.getCurrencyCode(FieldCode.CURRENCY,
+                                        new String[] { "2024-01-01", "10.00", "usd" }, field2column),
+                        is("USD"));
+
+        try
+        {
+            extractor.getCurrencyCode(FieldCode.CURRENCY, new String[] { "2024-01-01", "10.00", "usdollar" },
+                            field2column);
+            fail("expected a parse error");
+        }
+        catch (ParseException e)
+        {
+            assertThat(e.getMessage(), containsString("usdollar"));
+        }
+
+        // symbols are ambiguous ("\u00a3" is also the symbol of FKP)
+        for (String symbol : new String[] { "\u00a3", "$", "kr" })
+        {
+            try
+            {
+                extractor.getCurrencyCode(FieldCode.CURRENCY, new String[] { "2024-01-01", "10.00", symbol },
+                                field2column);
+                fail("expected a parse error for " + symbol);
+            }
+            catch (ParseException e)
+            {
+                assertThat(e.getMessage(), containsString(symbol));
+            }
+        }
+    }
+
+    @Test
+    public void testPortfolioUsesOneCurrencyForSecurityAndValue()
+    {
+        var client = new Client();
+        var extractor = new CSVPortfolioExtractor(client);
+        var field2column = CSVExtractorTestUtil.buildField2Column(extractor,
+                        new String[] { "isin", "value", "currency", "shares" });
+
+        // a currency code in lower case is used for the new security and the
+        // valuation alike; otherwise the currency check rejects the purchase
+        List<Exception> errors = new ArrayList<>();
+        List<Item> items = extractor.extract(0,
+                        List.<String[]>of(new String[] { "US0378331005", "100.00", "usd", "1" }), field2column,
+                        errors);
+
+        assertThat(errors.toString(), errors.isEmpty(), is(true));
+        var entry = (name.abuchen.portfolio.model.BuySellEntry) items.stream()
+                        .filter(i -> i.getSubject() instanceof name.abuchen.portfolio.model.BuySellEntry).findFirst()
+                        .orElseThrow().getSubject();
+        assertThat(entry.getPortfolioTransaction().getSecurity().getCurrencyCode(), is("USD"));
+        assertThat(entry.getPortfolioTransaction().getCurrencyCode(), is("USD"));
     }
 
     @Test

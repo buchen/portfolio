@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -149,13 +150,25 @@ import name.abuchen.portfolio.money.Money;
     }
 
     protected String getCurrencyCode(String name, String[] rawValues, Map<String, Column> field2column)
+                    throws ParseException
     {
         String value = getText(name, rawValues, field2column);
         if (value == null)
             return client.getBaseCurrency();
 
-        CurrencyUnit unit = CurrencyUnit.getInstance(value.trim());
-        return unit == null ? client.getBaseCurrency() : unit.getCurrencyCode();
+        String trimmed = value.trim();
+
+        CurrencyUnit unit = CurrencyUnit.getInstance(trimmed);
+        if (unit == null)
+            unit = CurrencyUnit.getInstance(trimmed.toUpperCase(Locale.ROOT));
+
+        // an unknown currency must not book silently into the base currency.
+        // Symbols are not resolved: they are ambiguous ("$", "kr", "£" is
+        // also used for FKP)
+        if (unit == null)
+            throw new ParseException(MessageFormat.format(Messages.CSVImportUnknownCurrency, trimmed), 0);
+
+        return unit.getCurrencyCode();
     }
 
     protected Money getMoney(String[] rawValues, Map<String, Column> field2column) throws ParseException
