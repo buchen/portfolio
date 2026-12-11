@@ -164,10 +164,39 @@ public class CSVImportDefinitionPage extends AbstractWizardPage
         return importer;
     }
 
+    // an initial configuration with an unknown import type; reported when the
+    // page is created
+    private CSVConfig rejectedInitialConfiguration;
+
     public void setInitialConfiguration(CSVConfig config)
     {
-        currentConfigLabel = Objects.requireNonNull(config).getLabel();
+        Objects.requireNonNull(config);
+
+        // called while the pages are added, before the controls exist: the
+        // message is shown once the page is created
+        if (!hasKnownTarget(config))
+        {
+            rejectedInitialConfiguration = config;
+            return;
+        }
+
+        currentConfigLabel = config.getLabel();
         config.writeTo(importer);
+    }
+
+    /**
+     * A configuration with an unknown target would keep the extractor that is
+     * currently set and import into the wrong extractor.
+     */
+    private boolean hasKnownTarget(CSVConfig config)
+    {
+        return importer.getExtractorByCode(config.getTarget()).isPresent();
+    }
+
+    private void showUnknownTarget(CSVConfig config)
+    {
+        MessageDialog.openError(getControl().getShell(), Messages.LabelError,
+                        MessageFormat.format(Messages.CSVImportUnknownTarget, config.getTarget()));
     }
 
     @Override
@@ -187,6 +216,16 @@ public class CSVImportDefinitionPage extends AbstractWizardPage
     {
         Composite container = new Composite(parent, SWT.NULL);
         setControl(container);
+
+        if (rejectedInitialConfiguration != null)
+        {
+            CSVConfig rejected = rejectedInitialConfiguration;
+            rejectedInitialConfiguration = null;
+            container.getDisplay().asyncExec(() -> {
+                if (!container.isDisposed())
+                    showUnknownTarget(rejected);
+            });
+        }
         container.setLayout(new FormLayout());
 
         Label lblExtractor = new Label(container, SWT.RIGHT);
@@ -435,6 +474,12 @@ public class CSVImportDefinitionPage extends AbstractWizardPage
 
     private void onConfigSelected(CSVConfig config)
     {
+        if (!hasKnownTarget(config))
+        {
+            showUnknownTarget(config);
+            return;
+        }
+
         currentConfigLabel = config.getLabel();
         config.writeTo(importer);
         doProcessFile();
@@ -516,14 +561,24 @@ public class CSVImportDefinitionPage extends AbstractWizardPage
             CSVConfig config = new CSVConfig();
             config.fromJSON(jsonObject);
 
+            // do not store a configuration that cannot be used
+            if (!hasKnownTarget(config))
+            {
+                showUnknownTarget(config);
+                return;
+            }
+
             configManager.addUserSpecificConfiguration(config);
 
             onConfigSelected(config);
         }
-        catch (IOException | org.json.simple.parser.ParseException e)
+        catch (IOException | org.json.simple.parser.ParseException | RuntimeException e)
         {
+            // a hand-edited or foreign JSON fails with all kinds of runtime
+            // exceptions; show a message instead of breaking the wizard
             PortfolioPlugin.log(e);
-            MessageDialog.openError(getControl().getShell(), Messages.ExportWizardErrorExporting, e.getMessage());
+            MessageDialog.openError(getControl().getShell(), Messages.LabelError,
+                            e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
         }
     }
 

@@ -4,6 +4,7 @@ import static name.abuchen.portfolio.util.TextUtil.trim;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -11,7 +12,6 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.UncheckedIOException;
-import java.net.URI;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -764,6 +764,8 @@ public final class CSVImporter
     {
         private static final long serialVersionUID = 1L;
 
+        private static final Pattern ISIN_PATTERN = Pattern.compile("\\b(" + Isin.PATTERN + ")\\b"); //$NON-NLS-1$ //$NON-NLS-2$
+
         private Set<String> existingISINs;
 
         public ISINFormat(List<Security> securityList)
@@ -787,13 +789,12 @@ public final class CSVImporter
         {
             Objects.requireNonNull(pos);
 
-            String isin = source.trim().toUpperCase();
+            String isin = source.trim().toUpperCase(Locale.ROOT);
 
             // check for a partial match (ISIN maybe only part of the field:
             // "Zins/Dividende ISIN DE0007164600 SAP SE O."
 
-            Pattern pattern = Pattern.compile("\\b(" + Isin.PATTERN + ")\\b"); //$NON-NLS-1$ //$NON-NLS-2$
-            Matcher matcher = pattern.matcher(isin);
+            Matcher matcher = ISIN_PATTERN.matcher(isin);
             if (matcher.find())
                 isin = matcher.group(1);
 
@@ -934,7 +935,14 @@ public final class CSVImporter
 
     private void processStream(InputStream stream, boolean remap) throws IOException
     {
-        Reader reader = new InputStreamReader(stream, encoding);
+        Reader reader = new BufferedReader(new InputStreamReader(stream, encoding));
+
+        // a byte order mark in front of a quoted header ("Date") hides the
+        // first column from the automatic mapping; drop it, push back every
+        // other first character
+        reader.mark(1);
+        if (reader.read() != 0xFEFF)
+            reader.reset();
 
         CSVFormat strategy = CSVFormat.DEFAULT.builder().setDelimiter(delimiter).setQuote('"')
                         .setRecordSeparator("\r\n").get(); //$NON-NLS-1$
@@ -1012,10 +1020,13 @@ public final class CSVImporter
 
             try
             {
-                // fallback for file names with umlaute on Linux
+                // fallback for file names with umlaute on Linux: the file name
+                // was decoded with a wrong system encoding; re-encode it (Java
+                // 21 rejects the old "file://" URI workaround for non-ASCII
+                // names)
                 byte[] ptext = inputFile.toString().getBytes(StandardCharsets.UTF_8);
                 String str = new String(ptext, StandardCharsets.ISO_8859_1);
-                Path path = Paths.get(URI.create("file://" + str)); //$NON-NLS-1$
+                Path path = Paths.get(str);
 
                 try (InputStream stream = Files.newInputStream(path))
                 {
@@ -1081,6 +1092,10 @@ public final class CSVImporter
         int index = column.getColumnIndex();
         for (String[] rawValues : values)
         {
+            // rows may be shorter than the header (or empty)
+            if (index >= rawValues.length)
+                continue;
+
             String value = rawValues[index];
             // check if value is set and is not empty (ignore whitespace)
             if ((value != null) && (!value.trim().isEmpty()))

@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -73,7 +74,7 @@ public abstract class CSVExtractor implements Extractor
         if (value == null)
             return null;
 
-        value = value.trim().toUpperCase();
+        value = value.trim().toUpperCase(Locale.ROOT);
 
         var pattern = Pattern.compile("\\b(" + Isin.PATTERN + ")\\b"); //$NON-NLS-1$ //$NON-NLS-2$
         var matcher = pattern.matcher(value);

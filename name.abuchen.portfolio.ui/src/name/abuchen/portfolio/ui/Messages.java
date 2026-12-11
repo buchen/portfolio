@@ -409,6 +409,7 @@ public class Messages extends NLS
     public static String CSVImportSeparatorComma;
     public static String CSVImportSeparatorSemicolon;
     public static String CSVImportSeparatorTab;
+    public static String CSVImportUnknownTarget;
     public static String CSVImportWizardDescription;
     public static String CSVImportWizardTitle;
     public static String DescriptionDashboardUse;
