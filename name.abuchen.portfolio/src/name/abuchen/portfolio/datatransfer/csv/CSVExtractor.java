@@ -103,18 +103,52 @@ public abstract class CSVExtractor implements Extractor
         if (value == null)
             return null;
 
+        Number num = parseNumber(name, rawValues, field2column, value);
+
+        double scaled = num.doubleValue() * values.factor();
+        // "1E30" parses fine but saturates the amount otherwise
+        // 0x1p63 is Long.MAX_VALUE + 1 and the smallest double out of range
+        if (Math.abs(scaled) >= 0x1p63)
+            throw parseError(name, rawValues, field2column, value);
+
+        return Long.valueOf(Math.round(scaled));
+    }
+
+    /**
+     * Parses a value with the format of its column. A missing format or a
+     * value the format does not read completely is a line error, not a
+     * silent zero or a null pointer in the preview job.
+     */
+    private Number parseNumber(String name, String[] rawValues, Map<String, Column> field2column, String value)
+                    throws ParseException
+    {
+        var column = field2column.get(name);
+        var format = column == null ? null : column.getFormat();
+
+        Object num;
         try
         {
-            var num = (Number) field2column.get(name).getFormat().getFormat().parseObject(value);
-            return Long.valueOf(Math.round(num.doubleValue() * values.factor()));
+            num = format == null || format.getFormat() == null ? null : format.getFormat().parseObject(value);
         }
         catch (ParseException e)
         {
-            // Improve error message by adding context
-            throw new ParseException(MessageFormat.format(Messages.MsgErrorParseErrorWithGivenPattern, value,
-                            field2column.get(name).getFormat().toPattern()), e.getErrorOffset());
+            num = null;
         }
 
+        if (!(num instanceof Number number) || !Double.isFinite(number.doubleValue()))
+            throw parseError(name, rawValues, field2column, value);
+
+        return number;
+    }
+
+    private ParseException parseError(String name, String[] rawValues, Map<String, Column> field2column, String value)
+    {
+        var column = field2column.get(name);
+        var format = column == null ? null : column.getFormat();
+        String pattern = format == null ? "" : String.valueOf(format.toPattern()); //$NON-NLS-1$
+
+        return new ParseException(
+                        MessageFormat.format(Messages.MsgErrorParseErrorWithGivenPattern, value, pattern), 0);
     }
 
     protected final LocalDateTime getDate(String dateColumn, String timeColumn, String[] rawValues,
@@ -170,17 +204,7 @@ public abstract class CSVExtractor implements Extractor
         if (value == null)
             return null;
 
-        try
-        {
-            var num = (Number) field2column.get(name).getFormat().getFormat().parseObject(value);
-            return BigDecimal.valueOf(num.doubleValue());
-        }
-        catch (ParseException e)
-        {
-            // Improve error message by adding context
-            throw new ParseException(MessageFormat.format(Messages.MsgErrorParseErrorWithGivenPattern, value,
-                            field2column.get(name).getFormat().toPattern()), e.getErrorOffset());
-        }
+        return BigDecimal.valueOf(parseNumber(name, rawValues, field2column, value).doubleValue());
     }
 
     protected final Long getShares(String name, String[] rawValues, Map<String, Column> field2column)

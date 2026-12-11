@@ -448,7 +448,10 @@ public final class CSVImporter
     {
         private static final long serialVersionUID = 1L;
 
-        private static final NumberFormat NUMBER_FORMAT = NumberFormat.getInstance(Locale.ENGLISH);
+        // NumberFormat is not thread safe; the preview job and the UI thread
+        // parse amounts at the same time
+        private static final ThreadLocal<NumberFormat> NUMBER_FORMAT = ThreadLocal
+                        .withInitial(() -> NumberFormat.getInstance(Locale.ENGLISH));
 
         private final char decimalSeparator;
 
@@ -460,7 +463,7 @@ public final class CSVImporter
         @Override
         public StringBuffer format(Object obj, StringBuffer toAppendTo, FieldPosition pos)
         {
-            return toAppendTo.append(NUMBER_FORMAT.format(obj));
+            return toAppendTo.append(NUMBER_FORMAT.get().format(obj));
         }
 
         @Override
@@ -521,18 +524,19 @@ public final class CSVImporter
             }
 
             var p = new ParsePosition(0);
-            var number = NUMBER_FORMAT.parseObject(input.toString(), p);
+            var number = NUMBER_FORMAT.get().parseObject(input.toString(), p);
 
-            if (p.getIndex() == 0)
+            // the whole input must be a number: "12.345.678" or "1-2" are
+            // silently cut short otherwise, and "1E400" saturates to infinity
+            if (!(number instanceof Number num) || p.getErrorIndex() >= 0 || p.getIndex() != input.length()
+                            || !Double.isFinite(num.doubleValue()))
             {
                 pos.setErrorIndex(0);
                 return null;
             }
-            else
-            {
-                pos.setIndex(source.length());
-                return number;
-            }
+
+            pos.setIndex(source.length());
+            return number;
 
         }
     }

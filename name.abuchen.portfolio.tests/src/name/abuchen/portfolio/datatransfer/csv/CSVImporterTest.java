@@ -1,8 +1,10 @@
 package name.abuchen.portfolio.datatransfer.csv;
 
+import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.Assert.fail;
 
 import java.io.File;
 import java.io.IOException;
@@ -23,6 +25,7 @@ import org.junit.rules.TemporaryFolder;
 import name.abuchen.portfolio.Messages;
 import name.abuchen.portfolio.model.AccountTransaction;
 import name.abuchen.portfolio.model.Client;
+import name.abuchen.portfolio.money.Values;
 
 @SuppressWarnings("nls")
 public class CSVImporterTest
@@ -73,6 +76,43 @@ public class CSVImporterTest
         assertThat(errors.toString(), errors.isEmpty(), is(true));
         assertThat(items.size(), is(1));
         assertThat(((AccountTransaction) items.get(0).getSubject()).getType(), is(AccountTransaction.Type.FEES_REFUND));
+    }
+
+    @Test
+    public void testValueOutsideTheLongRangeIsAnError() throws ParseException
+    {
+        var client = new Client();
+        var extractor = new CSVAccountTransactionExtractor(client);
+        var field2column = CSVExtractorTestUtil.buildField2Column(extractor, new String[] { "date", "value" });
+
+        try
+        {
+            extractor.getValue(FieldCode.VALUE, new String[] { "2024-01-01", "1E400" }, field2column, Values.Amount);
+            fail("expected a parse error");
+        }
+        catch (ParseException e)
+        {
+            assertThat(e.getMessage(), containsString("1E400"));
+        }
+
+        // finite values that only exceed the range after scaling; the second
+        // one scales to exactly 2^63
+        for (String value : new String[] { "1E30", "-1E30", "92233720368547758.08", "-92233720368547758.08" })
+        {
+            try
+            {
+                extractor.getValue(FieldCode.VALUE, new String[] { "2024-01-01", value }, field2column,
+                                Values.Amount);
+                fail("expected a parse error for " + value);
+            }
+            catch (ParseException e)
+            {
+                assertThat(e.getMessage(), containsString(value));
+            }
+        }
+
+        assertThat(extractor.getValue(FieldCode.VALUE, new String[] { "2024-01-01", "123.45" }, field2column,
+                        Values.Amount), is(12345L));
     }
 
     @Test
