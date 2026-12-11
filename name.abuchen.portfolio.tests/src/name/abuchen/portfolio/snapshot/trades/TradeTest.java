@@ -64,6 +64,28 @@ public class TradeTest
         assertEquals(trade1.getIRR(), 0.8, 0.0001);
     }
 
+    /**
+     * An open trade of a security without any price is valued at zero. The IRR
+     * must not be reported as a total loss (-100 %).
+     */
+    @Test
+    public void testLongUnclosedWithoutPrice() throws TradeCollectorException
+    {
+        Client client = new Client();
+        TradeCollector collector = new TradeCollector(client, new TestCurrencyConverter());
+
+        var port = new PortfolioBuilder();
+        port.addTo(client);
+
+        Security security = new SecurityBuilder().addTo(client);
+        port.buyPrice(security, "2024-01-01", 5.0, 100.0);
+
+        List<Trade> trades = collector.collect(security);
+        assertThat(trades.size(), is(1));
+        assertThat(trades.get(0).isClosed(), is(false));
+        assertThat(Double.isNaN(trades.get(0).getIRR()), is(true));
+    }
+
     @Test
     public void testLongUnclosed() throws TradeCollectorException
     {

@@ -7,6 +7,7 @@ import java.util.List;
 import name.abuchen.portfolio.math.IRR;
 import name.abuchen.portfolio.model.AccountTransaction;
 import name.abuchen.portfolio.model.PortfolioTransaction;
+import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.model.Transaction.Unit;
 import name.abuchen.portfolio.money.CurrencyConverter;
 import name.abuchen.portfolio.money.Values;
@@ -15,12 +16,16 @@ import name.abuchen.portfolio.money.Values;
 {
     private List<LocalDate> dates = new ArrayList<>();
     private List<Double> values = new ArrayList<>();
+    private boolean hasInvestedCapital = false;
 
     @Override
     public void visit(CurrencyConverter converter, CalculationLineItem.ValuationAtStart t)
     {
         dates.add(t.getDateTime().toLocalDate());
         values.add(-t.getValue().with(converter.at(t.getDateTime())).getAmount() / Values.Amount.divider());
+
+        if (!t.getValue().isZero())
+            hasInvestedCapital = true;
     }
 
     @Override
@@ -77,6 +82,7 @@ import name.abuchen.portfolio.money.Values;
             case BUY:
             case DELIVERY_INBOUND:
             case TRANSFER_IN:
+                hasInvestedCapital = true;
                 values.add((-amount + taxes) / Values.Amount.divider());
                 break;
             case SELL:
@@ -96,6 +102,18 @@ import name.abuchen.portfolio.money.Values;
         if (dates.isEmpty())
             return Double.NaN;
 
+        // without any inflow, IRR.calculate reports a total loss (-100 %).
+        // That is wrong if no capital was invested in the period (for example
+        // only a fee after the position was sold) or if the security has no
+        // price at all and therefore is valued at zero
+        if (values.stream().noneMatch(v -> v > 0) && (!hasInvestedCapital || hasNoPrice(getSecurity())))
+            return Double.NaN;
+
         return IRR.calculate(dates, values);
+    }
+
+    private static boolean hasNoPrice(Security security)
+    {
+        return security != null && security.getPrices().isEmpty() && security.getLatest() == null;
     }
 }

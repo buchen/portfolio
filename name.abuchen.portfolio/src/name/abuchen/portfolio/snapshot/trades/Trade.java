@@ -219,7 +219,17 @@ public class Trade implements Adaptable
             values.add(totalCollateral[0]);
         }
 
-        this.irr = IRR.calculate(dates, values);
+        // an open trade of a security without any price is valued at zero.
+        // Without any inflow, IRR.calculate would report a total loss
+        if (end == null && hasNoPrice(security) && values.stream().noneMatch(v -> v > 0))
+            this.irr = Double.NaN;
+        else
+            this.irr = IRR.calculate(dates, values);
+    }
+
+    private static boolean hasNoPrice(Security security)
+    {
+        return security.getPrices().isEmpty() && security.getLatest() == null;
     }
 
     private static double releaseCollateral(Deque<CollateralLot> lots, long sharesToCover)
