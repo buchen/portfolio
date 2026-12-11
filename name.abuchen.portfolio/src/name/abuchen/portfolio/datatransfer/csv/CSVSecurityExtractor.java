@@ -54,12 +54,10 @@ import name.abuchen.portfolio.online.impl.YahooFinanceQuoteFeed;
     }
 
     @Override
-    public List<Item> extract(int skipLines, List<String[]> rawValues, Map<String, Column> field2column,
-                    List<Exception> errors)
+    protected void beforeExtract()
     {
         pendingUpdates = null;
         importableAttributes = SecurityAttributeColumns.importable(getClient()).toList();
-        return super.extract(skipLines, rawValues, field2column, errors);
     }
 
     @Override
@@ -89,8 +87,10 @@ import name.abuchen.portfolio.online.impl.YahooFinanceQuoteFeed;
                 parsed.add(new SecurityUpdate.AttributeUpdate(attribute, value));
         }
 
+        String currencyCode = getCurrencyCode(FieldCode.CURRENCY, rawValues, field2column);
+
         var security = getSecurity(rawValues, field2column, s -> {
-            s.setCurrencyCode(getCurrencyCode(FieldCode.CURRENCY, rawValues, field2column));
+            s.setCurrencyCode(currencyCode);
 
             var note = getText(FieldCode.NOTE, rawValues, field2column);
             s.setNote(note);

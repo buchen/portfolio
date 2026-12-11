@@ -66,8 +66,8 @@ import name.abuchen.portfolio.money.Money;
     void extract(List<Item> items, String[] rawValues, Map<String, Column> field2column) throws ParseException
     {
         // check if we have a security
-        var security = getSecurity(rawValues, field2column, s -> s.setCurrencyCode(
-                        getCurrencyCode(FieldCode.CURRENCY, rawValues, field2column)));
+        String currencyCode = getCurrencyCode(FieldCode.CURRENCY, rawValues, field2column);
+        var security = getSecurity(rawValues, field2column, s -> s.setCurrencyCode(currencyCode));
 
         // check for the transaction amount
         var amount = getMoney(rawValues, field2column);

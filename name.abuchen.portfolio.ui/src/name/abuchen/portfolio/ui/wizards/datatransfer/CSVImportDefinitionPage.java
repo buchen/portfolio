@@ -14,6 +14,7 @@ import java.io.Writer;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.text.MessageFormat;
+import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -164,10 +165,39 @@ public class CSVImportDefinitionPage extends AbstractWizardPage
         return importer;
     }
 
+    // an initial configuration with an unknown import type; reported when the
+    // page is created
+    private CSVConfig rejectedInitialConfiguration;
+
     public void setInitialConfiguration(CSVConfig config)
     {
-        currentConfigLabel = Objects.requireNonNull(config).getLabel();
+        Objects.requireNonNull(config);
+
+        // called while the pages are added, before the controls exist: the
+        // message is shown once the page is created
+        if (!hasKnownTarget(config))
+        {
+            rejectedInitialConfiguration = config;
+            return;
+        }
+
+        currentConfigLabel = config.getLabel();
         config.writeTo(importer);
+    }
+
+    /**
+     * A configuration with an unknown target would keep the extractor that is
+     * currently set and import into the wrong extractor.
+     */
+    private boolean hasKnownTarget(CSVConfig config)
+    {
+        return importer.getExtractorByCode(config.getTarget()).isPresent();
+    }
+
+    private void showUnknownTarget(CSVConfig config)
+    {
+        MessageDialog.openError(getControl().getShell(), Messages.LabelError,
+                        MessageFormat.format(Messages.CSVImportUnknownTarget, config.getTarget()));
     }
 
     @Override
@@ -187,6 +217,16 @@ public class CSVImportDefinitionPage extends AbstractWizardPage
     {
         Composite container = new Composite(parent, SWT.NULL);
         setControl(container);
+
+        if (rejectedInitialConfiguration != null)
+        {
+            CSVConfig rejected = rejectedInitialConfiguration;
+            rejectedInitialConfiguration = null;
+            container.getDisplay().asyncExec(() -> {
+                if (!container.isDisposed())
+                    showUnknownTarget(rejected);
+            });
+        }
         container.setLayout(new FormLayout());
 
         Label lblExtractor = new Label(container, SWT.RIGHT);
@@ -435,6 +475,12 @@ public class CSVImportDefinitionPage extends AbstractWizardPage
 
     private void onConfigSelected(CSVConfig config)
     {
+        if (!hasKnownTarget(config))
+        {
+            showUnknownTarget(config);
+            return;
+        }
+
         currentConfigLabel = config.getLabel();
         config.writeTo(importer);
         doProcessFile();
@@ -516,14 +562,24 @@ public class CSVImportDefinitionPage extends AbstractWizardPage
             CSVConfig config = new CSVConfig();
             config.fromJSON(jsonObject);
 
+            // do not store a configuration that cannot be used
+            if (!hasKnownTarget(config))
+            {
+                showUnknownTarget(config);
+                return;
+            }
+
             configManager.addUserSpecificConfiguration(config);
 
             onConfigSelected(config);
         }
-        catch (IOException | org.json.simple.parser.ParseException e)
+        catch (IOException | org.json.simple.parser.ParseException | RuntimeException e)
         {
+            // a hand-edited or foreign JSON fails with all kinds of runtime
+            // exceptions; show a message instead of breaking the wizard
             PortfolioPlugin.log(e);
-            MessageDialog.openError(getControl().getShell(), Messages.ExportWizardErrorExporting, e.getMessage());
+            MessageDialog.openError(getControl().getShell(), Messages.LabelError,
+                            e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
         }
     }
 
@@ -537,7 +593,18 @@ public class CSVImportDefinitionPage extends AbstractWizardPage
         try
         {
             importer.processFile(remap);
+        }
+        catch (IOException | UncheckedIOException e)
+        {
+            PortfolioPlugin.log(e);
+            ErrorDialog.openError(getShell(), Messages.LabelError, e.getMessage(),
+                            new Status(Status.ERROR, PortfolioPlugin.PLUGIN_ID, e.getMessage(), e));
+        }
 
+        // also after a failed read: the rows are replaced by the error, the
+        // table and the completion state must follow
+        try
+        {
             tableViewer.getTable().setRedraw(false);
 
             for (TableColumn column : tableViewer.getTable().getColumns())
@@ -569,13 +636,6 @@ public class CSVImportDefinitionPage extends AbstractWizardPage
                 tableViewer.getTable().getColumns()[0].pack();
 
             doUpdateErrorMessages();
-        }
-        catch (IOException | UncheckedIOException e)
-        {
-            PortfolioPlugin.log(e);
-            ErrorDialog.openError(getShell(), Messages.LabelError, e.getMessage(),
-                            new Status(Status.ERROR, PortfolioPlugin.PLUGIN_ID, e.getMessage(), e));
-
         }
         finally
         {
@@ -611,6 +671,15 @@ public class CSVImportDefinitionPage extends AbstractWizardPage
 
     private void doUpdateErrorMessages()
     {
+        // a failed read keeps the mapping of a configuration, but there is
+        // nothing to import until the file is read successfully
+        if (importer.getReadError() != null)
+        {
+            setMessage(importer.getReadError(), IMessageProvider.ERROR);
+            setPageComplete(false);
+            return;
+        }
+
         Set<Field> fieldsToMap = new HashSet<>(importer.getExtractor().getFields());
         for (Column column : importer.getColumns())
             fieldsToMap.remove(column.getField());
@@ -722,7 +791,23 @@ public class CSVImportDefinitionPage extends AbstractWizardPage
             if (column.getFormat() != null)
             {
                 String text = getColumnText(element, columnIndex);
-                if (text != null && !text.isEmpty())
+                // the import trims the values as well
+                if (text != null)
+                    text = TextUtil.trim(text);
+                if (text != null && !text.isEmpty() && column.getField() instanceof DateField)
+                {
+                    // same full match and fallback rules as the import
+                    try
+                    {
+                        DateField.parse(text, column.getFormat());
+                        return GREEN;
+                    }
+                    catch (ParseException e)
+                    {
+                        return column.getField().isOptional() ? Colors.theme().warningBackground() : ERROR;
+                    }
+                }
+                else if (text != null && !text.isEmpty())
                 {
                     var position = new AnnotatedParsePosition(0);
                     column.getFormat().getFormat().parseObject(text, position);

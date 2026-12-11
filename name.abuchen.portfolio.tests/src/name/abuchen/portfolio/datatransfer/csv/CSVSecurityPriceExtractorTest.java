@@ -43,6 +43,22 @@ public class CSVSecurityPriceExtractorTest
     }
 
     @Test
+    public void testDateWithTrailingSpace()
+    {
+        CSVExtractor extractor = new CSVSecurityPriceExtractor();
+
+        // quoted cells can keep padding; the import of historical quotes does
+        // not trim the row
+        List<Exception> errors = new ArrayList<>();
+        List<Item> results = extractor.extract(0, Arrays.<String[]>asList( //
+                        new String[] { "2015-01-01 ", "14.20" }), buildField2Column(extractor), errors);
+
+        assertThat(errors, empty());
+        Security security = results.stream().filter(i -> i instanceof SecurityItem).findAny().get().getSecurity();
+        assertThat(security.getPrices().get(0).getDate(), is(LocalDate.parse("2015-01-01")));
+    }
+
+    @Test
     public void testErrorIfDateIsMissing()
     {
         CSVExtractor extractor = new CSVSecurityPriceExtractor();

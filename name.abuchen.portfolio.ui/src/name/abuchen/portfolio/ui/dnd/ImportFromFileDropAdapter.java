@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 import org.eclipse.jface.dialogs.Dialog;
+import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.jface.wizard.WizardDialog;
 import org.eclipse.swt.dnd.DND;
 import org.eclipse.swt.dnd.DropTarget;
@@ -15,6 +16,7 @@ import org.eclipse.swt.dnd.Transfer;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
 
+import name.abuchen.portfolio.ui.Messages;
 import name.abuchen.portfolio.ui.editor.PortfolioPart;
 import name.abuchen.portfolio.ui.handlers.ImportPDFHandler;
 import name.abuchen.portfolio.ui.util.swt.ActiveShell;
@@ -79,6 +81,12 @@ public class ImportFromFileDropAdapter extends AbstractDropAdapter
         DropTarget source = (DropTarget) event.getSource();
         Display display = source.getDisplay();
         display.asyncExec(() -> {
+            // the wizard imports a single file; say so instead of silently
+            // dropping the other files
+            if (fileNames.length > 1)
+                MessageDialog.openInformation(ActiveShell.get(), Messages.CSVImportWizardTitle,
+                                Messages.CSVImportMultipleFiles);
+
             CSVImportWizard wizard = new CSVImportWizard(part.getClient(), part.getPreferenceStore(),
                             new File(fileNames[0]));
             part.inject(wizard);

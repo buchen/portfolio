@@ -16,7 +16,6 @@ import name.abuchen.portfolio.datatransfer.csv.CSVImporter.ISINField;
 import name.abuchen.portfolio.model.BuySellEntry;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.PortfolioTransaction;
-import name.abuchen.portfolio.money.CurrencyUnit;
 
 /* package */class CSVPortfolioExtractor extends BaseCSVExtractor
 {
@@ -56,13 +55,14 @@ import name.abuchen.portfolio.money.CurrencyUnit;
     void extract(List<Item> items, String[] rawValues, Map<String, Column> field2column) throws ParseException
     {
         // check if we have a security
+        // same lookup as for the value: an unknown currency is a line error
+        String currencyCode = getText(FieldCode.CURRENCY, rawValues, field2column) != null
+                        ? getCurrencyCode(FieldCode.CURRENCY, rawValues, field2column)
+                        : null;
+
         var security = getSecurity(rawValues, field2column, s -> {
-            var currency = getText(FieldCode.CURRENCY, rawValues, field2column);
-            if (currency != null)
-            {
-                var unit = CurrencyUnit.getInstance(currency.trim());
-                s.setCurrencyCode(unit == null ? getClient().getBaseCurrency() : unit.getCurrencyCode());
-            }
+            if (currencyCode != null)
+                s.setCurrencyCode(currencyCode);
         });
 
         if (security == null)

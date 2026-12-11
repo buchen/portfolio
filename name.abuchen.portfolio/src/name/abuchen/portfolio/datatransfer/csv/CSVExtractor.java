@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -22,6 +23,7 @@ import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.Portfolio;
 import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.util.Isin;
+import name.abuchen.portfolio.util.TextUtil;
 
 public abstract class CSVExtractor implements Extractor
 {
@@ -41,6 +43,18 @@ public abstract class CSVExtractor implements Extractor
     public List<Item> extract(SecurityCache securityCache, Extractor.InputFile file, List<Exception> errors)
     {
         throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Extracts the items with the line of the file for each entry of the raw
+     * values, so that error messages name the line of the file even if empty
+     * lines were skipped.
+     */
+    public List<Item> extract(List<Integer> lineNumbers, List<String[]> rawValues, Map<String, Column> field2column,
+                    List<Exception> errors)
+    {
+        int skipLines = lineNumbers.isEmpty() ? 0 : lineNumbers.get(0) - 1;
+        return extract(skipLines, rawValues, field2column, errors);
     }
 
     protected final String getText(String name, String[] rawValues, Map<String, Column> field2column)
@@ -73,7 +87,7 @@ public abstract class CSVExtractor implements Extractor
         if (value == null)
             return null;
 
-        value = value.trim().toUpperCase();
+        value = value.trim().toUpperCase(Locale.ROOT);
 
         var pattern = Pattern.compile("\\b(" + Isin.PATTERN + ")\\b"); //$NON-NLS-1$ //$NON-NLS-2$
         var matcher = pattern.matcher(value);
@@ -102,18 +116,52 @@ public abstract class CSVExtractor implements Extractor
         if (value == null)
             return null;
 
+        Number num = parseNumber(name, rawValues, field2column, value);
+
+        double scaled = num.doubleValue() * values.factor();
+        // "1E30" parses fine but saturates the amount otherwise
+        // 0x1p63 is Long.MAX_VALUE + 1 and the smallest double out of range
+        if (Math.abs(scaled) >= 0x1p63)
+            throw parseError(name, rawValues, field2column, value);
+
+        return Long.valueOf(Math.round(scaled));
+    }
+
+    /**
+     * Parses a value with the format of its column. A missing format or a
+     * value the format does not read completely is a line error, not a
+     * silent zero or a null pointer in the preview job.
+     */
+    private Number parseNumber(String name, String[] rawValues, Map<String, Column> field2column, String value)
+                    throws ParseException
+    {
+        var column = field2column.get(name);
+        var format = column == null ? null : column.getFormat();
+
+        Object num;
         try
         {
-            var num = (Number) field2column.get(name).getFormat().getFormat().parseObject(value);
-            return Long.valueOf(Math.round(num.doubleValue() * values.factor()));
+            num = format == null || format.getFormat() == null ? null : format.getFormat().parseObject(value);
         }
         catch (ParseException e)
         {
-            // Improve error message by adding context
-            throw new ParseException(MessageFormat.format(Messages.MsgErrorParseErrorWithGivenPattern, value,
-                            field2column.get(name).getFormat().toPattern()), e.getErrorOffset());
+            num = null;
         }
 
+        if (!(num instanceof Number number) || !Double.isFinite(number.doubleValue()))
+            throw parseError(name, rawValues, field2column, value);
+
+        return number;
+    }
+
+    private ParseException parseError(String name, String[] rawValues, Map<String, Column> field2column, String value)
+    {
+        var column = field2column.get(name);
+        var format = column == null ? null : column.getFormat();
+        String pattern = format == null ? "" : String.valueOf(format.toPattern()); //$NON-NLS-1$
+
+        return new ParseException(
+                        MessageFormat.format(Messages.MsgErrorParseErrorWithGivenPattern, value, pattern), 0);
     }
 
     protected final LocalDateTime getDate(String dateColumn, String timeColumn, String[] rawValues,
@@ -123,17 +171,26 @@ public abstract class CSVExtractor implements Extractor
         if (dateValue == null)
             return null;
 
+        // the date is parsed completely; not every extractor trims the row
+        // (historical quotes), padding is no part of the date
+        dateValue = TextUtil.trim(dateValue);
+
+        var column = field2column.get(dateColumn);
+        var format = column == null ? null : column.getFormat();
+
         LocalDateTime result;
         try
         {
-            var date = (Date) field2column.get(dateColumn).getFormat().getFormat().parseObject(dateValue);
+            Date date = CSVImporter.DateField.parse(dateValue, format);
             result = LocalDateTime.ofInstant(date.toInstant(), ZoneId.systemDefault());
         }
         catch (ParseException e)
         {
             // Improve error message by adding context
-            throw new ParseException(MessageFormat.format(Messages.MsgErrorParseErrorWithGivenPattern, dateValue,
-                            field2column.get(dateColumn).getFormat().toPattern()), e.getErrorOffset());
+            throw new ParseException(
+                            MessageFormat.format(Messages.MsgErrorParseErrorWithGivenPattern, dateValue,
+                                            format == null ? "" : String.valueOf(format.toPattern())), //$NON-NLS-1$
+                            e.getErrorOffset());
         }
 
         if (timeColumn == null)
@@ -169,17 +226,7 @@ public abstract class CSVExtractor implements Extractor
         if (value == null)
             return null;
 
-        try
-        {
-            var num = (Number) field2column.get(name).getFormat().getFormat().parseObject(value);
-            return BigDecimal.valueOf(num.doubleValue());
-        }
-        catch (ParseException e)
-        {
-            // Improve error message by adding context
-            throw new ParseException(MessageFormat.format(Messages.MsgErrorParseErrorWithGivenPattern, value,
-                            field2column.get(name).getFormat().toPattern()), e.getErrorOffset());
-        }
+        return BigDecimal.valueOf(parseNumber(name, rawValues, field2column, value).doubleValue());
     }
 
     protected final Long getShares(String name, String[] rawValues, Map<String, Column> field2column)

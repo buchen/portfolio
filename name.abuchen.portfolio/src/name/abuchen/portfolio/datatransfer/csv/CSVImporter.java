@@ -4,6 +4,7 @@ import static name.abuchen.portfolio.util.TextUtil.trim;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -11,7 +12,6 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.UncheckedIOException;
-import java.net.URI;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -25,15 +25,18 @@ import java.text.NumberFormat;
 import java.text.ParseException;
 import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
+import java.time.ZoneId;
 import java.time.chrono.IsoChronology;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Date;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
@@ -254,12 +257,21 @@ public final class CSVImporter
     {
         public DateFieldFormat(String label, String pattern)
         {
-            super(pattern, label, new SimpleDateFormat(pattern));
+            super(pattern, label, strict(new SimpleDateFormat(pattern)));
         }
 
         public DateFieldFormat(String label, String pattern, Locale locale)
         {
-            super(pattern + ";" + locale.toString(), label, new SimpleDateFormat(pattern, locale)); //$NON-NLS-1$
+            super(pattern + ";" + locale.toString(), label, //$NON-NLS-1$
+                            strict(new SimpleDateFormat(pattern, locale)));
+        }
+
+        // lenient parsing rolls over invalid dates ("31.02.2024" -> 2.3.2024)
+        // and hides typos instead of reporting them
+        private static SimpleDateFormat strict(SimpleDateFormat format)
+        {
+            format.setLenient(false);
+            return format;
         }
     }
 
@@ -323,16 +335,8 @@ public final class CSVImporter
                         return f;
 
                     // check if the first value matches
-                    try
-                    {
-                        // try to parse the value and return it on success
-                        f.format.parseObject(value);
+                    if (matches(f, value))
                         return f;
-                    }
-                    catch (ParseException e)
-                    {
-                        // ignore, try next pattern
-                    }
                 }
             }
 
@@ -340,20 +344,149 @@ public final class CSVImporter
             {
                 for (FieldFormat f : FORMATS)
                 {
-                    try
-                    {
-                        // try to parse the value and return it on success
-                        f.format.parseObject(value);
+                    if (matches(f, value))
                         return f;
-                    }
-                    catch (ParseException e)
-                    {
-                        // ignore, try next date format
-                    }
                 }
+
+                // an invalid first date ("31.02.2024") must not select a
+                // format that rejects the valid dates of the column; guess
+                // leniently as before, the date itself is still an error
+                FieldFormat lenient = guessLeniently(dateFormatPattern, value);
+                if (lenient != null)
+                    return lenient;
             }
             // fallback
             return FORMATS.get(0);
+        }
+
+        private static FieldFormat guessLeniently(String dateFormatPattern, String value)
+        {
+            FieldFormat answer = null;
+            for (FieldFormat f : FORMATS)
+            {
+                SimpleDateFormat format = (SimpleDateFormat) parserFor(f).clone();
+                format.setLenient(true);
+                if (format.parse(value, new ParsePosition(0)) == null)
+                    continue;
+
+                if (dateFormatPattern.equals(f.getCode()))
+                    return f;
+                if (answer == null)
+                    answer = f;
+            }
+            return answer;
+        }
+
+        /**
+         * The date formats are shared between the UI thread (column dialog,
+         * guess) and background jobs (preview). SimpleDateFormat is not
+         * thread safe, therefore every thread gets its own copies.
+         */
+        private static final ThreadLocal<IdentityHashMap<FieldFormat, SimpleDateFormat>> PARSERS = ThreadLocal
+                        .withInitial(IdentityHashMap::new);
+
+        private static SimpleDateFormat parserFor(FieldFormat fieldFormat)
+        {
+            if (!(fieldFormat.getFormat() instanceof SimpleDateFormat))
+                return null;
+
+            SimpleDateFormat copy = PARSERS.get().computeIfAbsent(fieldFormat, f -> (SimpleDateFormat) f.getFormat()
+                            .clone());
+            return copy;
+        }
+
+        /**
+         * Parses the value with the given format and returns the date, or null
+         * if the format does not match. The whole value must match and the
+         * date must be valid ("31.02.2024" does not match). Patterns with a
+         * four digit year reject two digit years, which would otherwise be
+         * read as year 24.
+         */
+        public static Date parse(String value, FieldFormat fieldFormat) throws ParseException
+        {
+            if (fieldFormat != null)
+            {
+                Date date = parseStrictly(parserFor(fieldFormat), value);
+                if (date != null)
+                    return date;
+            }
+
+            // a column may mix forms of the same pattern ("24.12.2024" and
+            // "24.12.24", with and without time) and unambiguous dates that
+            // start with the year ("2024-12-24"). Other patterns are not
+            // tried: "13/01/2024" in a MM/dd/yyyy column must not be read as
+            // dd/MM/yyyy while "01/02/2024" is read as MM/dd/yyyy
+            String family = fieldFormat != null ? familyOf(fieldFormat) : null;
+            for (FieldFormat f : FORMATS)
+            {
+                String other = familyOf(f);
+                if (family != null && !family.equals(other) && (other == null || !other.startsWith("yy"))) //$NON-NLS-1$
+                    continue;
+
+                Date date = parseStrictly(parserFor(f), value);
+                if (date != null)
+                    return date;
+            }
+
+            throw new ParseException(value, 0);
+        }
+
+        /**
+         * Returns the order of day, month, and year of the pattern without
+         * time and with a two digit year, e.g. "dd.MM.yy" for "dd.MM.yyyy".
+         */
+        private static String familyOf(FieldFormat fieldFormat)
+        {
+            String pattern = fieldFormat.toPattern();
+            if (pattern == null)
+                return null;
+
+            return pattern.replace("'T'HH:mm", "").replace("yyyy", "yy"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        }
+
+        /**
+         * Returns true if one of the supported formats reads the value.
+         */
+        /* package */ static boolean isValid(String value)
+        {
+            for (FieldFormat f : FORMATS)
+            {
+                if (matches(f, value))
+                    return true;
+            }
+            return false;
+        }
+
+        private static boolean matches(FieldFormat fieldFormat, String value)
+        {
+            return parseStrictly(parserFor(fieldFormat), value) != null;
+        }
+
+        private static Date parseStrictly(SimpleDateFormat format, String value)
+        {
+            if (format == null)
+                return null;
+
+            ParsePosition pos = new ParsePosition(0);
+            Date date = (Date) format.parseObject(value, pos);
+
+            if (date == null || pos.getErrorIndex() >= 0 || pos.getIndex() != value.length())
+                return null;
+
+            // the compact form has no separators: "2024111" could miss a zero
+            // in the month or in the day
+            if ("yyyyMMdd".equals(format.toPattern()) && value.length() != 8) //$NON-NLS-1$
+                return null;
+
+            // a year with less than four digits is read literally ("24" in a
+            // yyyy pattern, "024" in a yy pattern is the year 24). Checked in
+            // the ISO calendar, not in the calendar of the locale; before
+            // 1583 the parser uses the Julian calendar ("31.12.999" would be
+            // the ISO year 1000)
+            if (date.toInstant().atZone(ZoneId.systemDefault()).getYear() < 1583)
+                return null;
+
+            return date;
         }
 
         private String getNormalizedLocalizedPattern()
@@ -448,7 +581,10 @@ public final class CSVImporter
     {
         private static final long serialVersionUID = 1L;
 
-        private static final NumberFormat NUMBER_FORMAT = NumberFormat.getInstance(Locale.ENGLISH);
+        // NumberFormat is not thread safe; the preview job and the UI thread
+        // parse amounts at the same time
+        private static final ThreadLocal<NumberFormat> NUMBER_FORMAT = ThreadLocal
+                        .withInitial(() -> NumberFormat.getInstance(Locale.ENGLISH));
 
         private final char decimalSeparator;
 
@@ -460,7 +596,7 @@ public final class CSVImporter
         @Override
         public StringBuffer format(Object obj, StringBuffer toAppendTo, FieldPosition pos)
         {
-            return toAppendTo.append(NUMBER_FORMAT.format(obj));
+            return toAppendTo.append(NUMBER_FORMAT.get().format(obj));
         }
 
         @Override
@@ -521,18 +657,19 @@ public final class CSVImporter
             }
 
             var p = new ParsePosition(0);
-            var number = NUMBER_FORMAT.parseObject(input.toString(), p);
+            var number = NUMBER_FORMAT.get().parseObject(input.toString(), p);
 
-            if (p.getIndex() == 0)
+            // the whole input must be a number: "12.345.678" or "1-2" are
+            // silently cut short otherwise, and "1E400" saturates to infinity
+            if (!(number instanceof Number num) || p.getErrorIndex() >= 0 || p.getIndex() != input.length()
+                            || !Double.isFinite(num.doubleValue()))
             {
                 pos.setErrorIndex(0);
                 return null;
             }
-            else
-            {
-                pos.setIndex(source.length());
-                return number;
-            }
+
+            pos.setIndex(source.length());
+            return number;
 
         }
     }
@@ -653,10 +790,32 @@ public final class CSVImporter
     {
         private static final long serialVersionUID = 1L;
 
+        // regex patterns from imported configurations may explode on some
+        // inputs ("(a{1,9}){1,99}$"); matching is aborted after this time
+        private static final long MATCH_TIMEOUT_NANOS = 100_000_000L;
+
+        // a longer value is not a mapping pattern; using it as one would let
+        // a prepared configuration burn CPU in Pattern.compile and matching
+        private static final int MAX_PATTERN_LENGTH = 256;
+
         private EnumMap<M, String> enumMap;
+
+        private final Class<M> enumType;
+
+        /**
+         * The compiled patterns together with the values they were compiled
+         * from. The map can change in place (mapping editor), then the
+         * patterns are rebuilt. Both are published as one snapshot.
+         */
+        private record CompiledPatterns<K extends Enum<K>>(Map<K, String> values, Map<K, Pattern> patterns)
+        {
+        }
+
+        private transient volatile CompiledPatterns<M> compiled;
 
         public EnumMapFormat(Class<M> enumType)
         {
+            this.enumType = enumType;
             enumMap = new EnumMap<>(enumType);
             for (M element : enumType.getEnumConstants())
             {
@@ -711,25 +870,105 @@ public final class CSVImporter
 
             // second: try as pattern
 
-            for (Map.Entry<M, String> entry : enumMap.entrySet())
+            long deadline = System.nanoTime() + MATCH_TIMEOUT_NANOS;
+
+            for (Map.Entry<M, Pattern> entry : compiledPatterns().entrySet())
             {
                 try
                 {
-                    Pattern p = Pattern.compile(entry.getValue());
-
-                    if (p.matcher(source).find())
+                    if (entry.getValue().matcher(new TimeoutCharSequence(source, deadline)).find())
                     {
                         pos.setIndex(source.length());
                         return entry.getKey();
                     }
                 }
-                catch (PatternSyntaxException e)
+                catch (IllegalStateException timeout)
                 {
-                    PortfolioLog.error(e);
+                    PortfolioLog.error(timeout);
+                    break;
                 }
             }
 
             return null;
+        }
+
+        /**
+         * Returns the patterns compiled from the current values of the map.
+         * They are compiled once and again only after the map was changed.
+         */
+        private Map<M, Pattern> compiledPatterns()
+        {
+            CompiledPatterns<M> snapshot = compiled;
+            if (snapshot != null && snapshot.values().equals(enumMap))
+                return snapshot.patterns();
+
+            synchronized (this)
+            {
+                snapshot = compiled;
+                if (snapshot == null || !snapshot.values().equals(enumMap))
+                {
+                    // compile a copy: the mapping editor may change the map
+                    // while a background job compiles
+                    Map<M, String> values = new EnumMap<>(enumMap);
+                    Map<M, Pattern> patterns = new EnumMap<>(enumType);
+                    for (Map.Entry<M, String> entry : values.entrySet())
+                    {
+                        if (entry.getValue().length() > MAX_PATTERN_LENGTH)
+                            continue;
+
+                        try
+                        {
+                            patterns.put(entry.getKey(), Pattern.compile(entry.getValue()));
+                        }
+                        catch (PatternSyntaxException e)
+                        {
+                            PortfolioLog.error(e);
+                        }
+                    }
+                    snapshot = new CompiledPatterns<>(values, patterns);
+                    compiled = snapshot;
+                }
+            }
+
+            return snapshot.patterns();
+        }
+
+        /**
+         * Aborts matching once the deadline is passed. Without it, a prepared
+         * pattern could run for minutes on a single cell.
+         */
+        private static class TimeoutCharSequence implements CharSequence
+        {
+            private final CharSequence source;
+            private final long deadline;
+            private int counter;
+
+            public TimeoutCharSequence(CharSequence source, long deadline)
+            {
+                this.source = source;
+                this.deadline = deadline;
+            }
+
+            @Override
+            public int length()
+            {
+                return source.length();
+            }
+
+            @Override
+            public char charAt(int index)
+            {
+                if ((++counter & 0x3FF) == 0 && System.nanoTime() > deadline)
+                    throw new IllegalStateException("matching took too long"); //$NON-NLS-1$
+
+                return source.charAt(index);
+            }
+
+            @Override
+            public CharSequence subSequence(int start, int end)
+            {
+                return source.subSequence(start, end);
+            }
         }
     }
 
@@ -764,6 +1003,8 @@ public final class CSVImporter
     {
         private static final long serialVersionUID = 1L;
 
+        private static final Pattern ISIN_PATTERN = Pattern.compile("\\b(" + Isin.PATTERN + ")\\b"); //$NON-NLS-1$ //$NON-NLS-2$
+
         private Set<String> existingISINs;
 
         public ISINFormat(List<Security> securityList)
@@ -787,13 +1028,12 @@ public final class CSVImporter
         {
             Objects.requireNonNull(pos);
 
-            String isin = source.trim().toUpperCase();
+            String isin = source.trim().toUpperCase(Locale.ROOT);
 
             // check for a partial match (ISIN maybe only part of the field:
             // "Zins/Dividende ISIN DE0007164600 SAP SE O."
 
-            Pattern pattern = Pattern.compile("\\b(" + Isin.PATTERN + ")\\b"); //$NON-NLS-1$ //$NON-NLS-2$
-            Matcher matcher = pattern.matcher(isin);
+            Matcher matcher = ISIN_PATTERN.matcher(isin);
             if (matcher.find())
                 isin = matcher.group(1);
 
@@ -825,8 +1065,32 @@ public final class CSVImporter
     private int skipLines = 0;
     private boolean isFirstLineHeader = true;
 
+    /**
+     * A file with more columns than this is rejected. The preview shows one
+     * table column per file column; a prepared row with millions of
+     * delimiters would otherwise freeze the wizard.
+     */
+    static final int MAX_COLUMNS = 1000;
+
+    private static final long MAX_FILE_SIZE = 20L * 1024 * 1024;
+    private static final String MAX_FILE_SIZE_TEXT = "20 MB"; //$NON-NLS-1$
+
     private Column[] columns;
     private List<String[]> values;
+
+    // line of the file for each entry of values (empty lines are skipped)
+    private List<Integer> lineNumbers = Collections.emptyList();
+
+    // set when a read error replaced the columns; the next successful read
+    // rebuilds the columns even without remap
+    private boolean errorColumns = false;
+
+    // header of the previous successful read of the file
+    private String[] fileHeader;
+
+    // message of the last failed read; the rows then only show the message
+    // and must not be imported
+    private String readError;
 
     public CSVImporter(Client client, File file)
     {
@@ -878,6 +1142,7 @@ public final class CSVImporter
 
     public void setDelimiter(char delimiter)
     {
+        this.fileHeader = null; // changed settings, not a changed file
         propertyChangeSupport.firePropertyChange("delimiter", this.delimiter, this.delimiter = delimiter); //$NON-NLS-1$ //NOSONAR
     }
 
@@ -888,6 +1153,7 @@ public final class CSVImporter
 
     public void setEncoding(Charset encoding)
     {
+        this.fileHeader = null; // changed settings, not a changed file
         propertyChangeSupport.firePropertyChange("encoding", this.encoding, this.encoding = encoding); //$NON-NLS-1$ //NOSONAR
     }
 
@@ -898,6 +1164,7 @@ public final class CSVImporter
 
     public void setSkipLines(int skipLines)
     {
+        this.fileHeader = null; // changed settings, not a changed file
         propertyChangeSupport.firePropertyChange("skipLines", this.skipLines, this.skipLines = skipLines); //$NON-NLS-1$ //NOSONAR
     }
 
@@ -908,6 +1175,7 @@ public final class CSVImporter
 
     public void setFirstLineHeader(boolean isFirstLineHeader)
     {
+        this.fileHeader = null; // changed settings, not a changed file
         propertyChangeSupport.firePropertyChange("firstLineHeader", this.isFirstLineHeader, //$NON-NLS-1$
                         this.isFirstLineHeader = isFirstLineHeader); // NOSONAR
     }
@@ -930,11 +1198,23 @@ public final class CSVImporter
     /* package */ void setColumns(Column[] columns)
     {
         this.columns = columns;
+        // the columns come from a configuration (with its own skip lines and
+        // header setting), not from the previous read of the file; they also
+        // replace the error column of a failed read
+        this.fileHeader = null;
+        this.errorColumns = false;
     }
 
     private void processStream(InputStream stream, boolean remap) throws IOException
     {
-        Reader reader = new InputStreamReader(stream, encoding);
+        Reader reader = new BufferedReader(new InputStreamReader(stream, encoding));
+
+        // a byte order mark in front of a quoted header ("Date") hides the
+        // first column from the automatic mapping; drop it, push back every
+        // other first character
+        reader.mark(1);
+        if (reader.read() != 0xFEFF)
+            reader.reset();
 
         CSVFormat strategy = CSVFormat.DEFAULT.builder().setDelimiter(delimiter).setQuote('"')
                         .setRecordSeparator("\r\n").get(); //$NON-NLS-1$
@@ -946,16 +1226,27 @@ public final class CSVImporter
             for (int ii = 0; ii < skipLines && records.hasNext(); ii++)
                 records.next();
             List<String[]> input = new ArrayList<>();
+            List<Integer> inputLineNumbers = new ArrayList<>();
             String[] header = null;
             CSVRecord line = records.hasNext() ? records.next() : null;
             // no more data available after skipping lines
             if (line == null)
             {
                 this.values = Collections.emptyList();
+                this.lineNumbers = Collections.emptyList();
+                this.readError = null;
                 if (remap)
                     this.columns = new Column[0];
                 return;
             }
+            // check the width before the header or the generic labels of a
+            // file without header are built
+            if (line.size() > MAX_COLUMNS)
+            {
+                failStream(MessageFormat.format(Messages.CSVImportTooManyColumns, MAX_COLUMNS), remap);
+                return;
+            }
+
             if (isFirstLineHeader)
             {
                 header = toStringArray(line);
@@ -966,30 +1257,111 @@ public final class CSVImporter
                 for (int ii = 0; ii < header.length; ii++)
                     header[ii] = MessageFormat.format(Messages.CSVImportGenericColumnLabel, ii + 1);
                 input.add(toStringArray(line));
+                inputLineNumbers.add(firstLineOf(line, parser));
             }
+
             while (records.hasNext())
-                input.add(toStringArray(records.next()));
+            {
+                CSVRecord record = records.next();
+
+                if (record.size() > MAX_COLUMNS)
+                {
+                    failStream(MessageFormat.format(Messages.CSVImportTooManyColumns, MAX_COLUMNS), remap);
+                    return;
+                }
+
+                input.add(toStringArray(record));
+                inputLineNumbers.add(firstLineOf(record, parser));
+            }
             this.values = input;
-            if (this.columns == null || remap)
+            this.lineNumbers = inputLineNumbers;
+            this.readError = null;
+
+            // rebuild the columns after a read error, after a remap, or when
+            // the file changed on disk and the header does not match anymore
+            if (this.columns == null || remap || errorColumns || headerChanged(header))
             {
                 this.columns = new CSVImporter.Column[header.length];
                 for (int ii = 0; ii < header.length; ii++)
                     this.columns[ii] = new Column(ii, header[ii]);
 
+                errorColumns = false;
                 mapToImportDefinition();
             }
+
+            this.fileHeader = header;
         }
         catch (IllegalStateException | UncheckedIOException e)
         {
             PortfolioLog.error(e);
-
-            if (remap)
-                this.columns = new Column[] { new Column(0, Messages.LabelError) };
-
-            List<String[]> reply = new ArrayList<>();
-            reply.add(new String[] { e.getMessage() });
-            this.values = reply;
+            failStream(e.getMessage(), remap);
         }
+    }
+
+    /**
+     * Returns true if the header differs from the header of the previous read
+     * of the file, i.e. the file was changed on disk while the wizard is open.
+     * The labels of the columns are not compared: a saved configuration keeps
+     * its own labels and its mapping must survive a slightly different header.
+     */
+    private boolean headerChanged(String[] header)
+    {
+        return this.fileHeader != null && !Arrays.equals(this.fileHeader, header);
+    }
+
+    private void failStream(String message, boolean remap)
+    {
+        if (remap)
+        {
+            this.columns = new Column[] { new Column(0, Messages.LabelError) };
+            errorColumns = true;
+        }
+
+        List<String[]> reply = new ArrayList<>();
+        reply.add(new String[] { message });
+        this.values = reply;
+        this.lineNumbers = Collections.emptyList();
+        this.readError = message;
+    }
+
+    /**
+     * Returns the message of the last failed read, or null if the file was
+     * read successfully.
+     */
+    public String getReadError()
+    {
+        return readError;
+    }
+
+    /**
+     * Returns the line of the file in which the record starts. Empty lines
+     * are skipped by the parser, therefore the line numbers cannot be counted
+     * from the number of records.
+     */
+    private static int firstLineOf(CSVRecord record, CSVParser parser)
+    {
+        // after reading a record, the parser points to its last line; quoted
+        // values may span several lines
+        long line = parser.getCurrentLineNumber();
+        for (String value : record)
+        {
+            if (value != null)
+                line -= countLineBreaks(value);
+        }
+        return (int) Math.max(1, line);
+    }
+
+    // CRLF, a lone CR and a lone LF are one line break each
+    private static int countLineBreaks(String value)
+    {
+        int count = 0;
+        for (int ii = 0; ii < value.length(); ii++)
+        {
+            char c = value.charAt(ii);
+            if (c == '\n' || (c == '\r' && (ii + 1 == value.length() || value.charAt(ii + 1) != '\n')))
+                count++;
+        }
+        return count;
     }
 
     private String[] toStringArray(CSVRecord line)
@@ -1002,6 +1374,14 @@ public final class CSVImporter
 
     public void processFile(boolean remap) throws IOException
     {
+        // replace the rows of a previous read: the wizard must not continue
+        // with the old preview
+        if (inputFile.length() > MAX_FILE_SIZE)
+        {
+            failStream(MessageFormat.format(Messages.CSVImportFileTooLarge, MAX_FILE_SIZE_TEXT), remap);
+            return;
+        }
+
         try (FileInputStream stream = new FileInputStream(inputFile))
         {
             processStream(stream, remap);
@@ -1010,21 +1390,55 @@ public final class CSVImporter
         {
             PortfolioLog.error(e);
 
+            // if the file cannot be read at all, the rows of a previous read
+            // are replaced by the error (failStream before each rethrow)
+
+            // fallback for file names with umlaute on Linux: the file name
+            // was decoded with a wrong system encoding; re-encode it so
+            // that the path can be resolved (Java 21 rejects the old
+            // "file://" URI workaround for non-ASCII names)
+            byte[] ptext = inputFile.toString().getBytes(StandardCharsets.UTF_8);
+            String str = new String(ptext, StandardCharsets.ISO_8859_1);
+
+            Path path;
             try
             {
-                // fallback for file names with umlaute on Linux
-                byte[] ptext = inputFile.toString().getBytes(StandardCharsets.UTF_8);
-                String str = new String(ptext, StandardCharsets.ISO_8859_1);
-                Path path = Paths.get(URI.create("file://" + str)); //$NON-NLS-1$
-
-                try (InputStream stream = Files.newInputStream(path))
-                {
-                    processStream(stream, remap);
-                }
+                path = Paths.get(str);
             }
-            catch (IllegalArgumentException | IOException ignore)
+            catch (IllegalArgumentException badPath)
+            {
+                PortfolioLog.error(badPath);
+                failStream(e.getMessage() != null ? e.getMessage() : e.toString(), remap);
+                throw e;
+            }
+
+            // the size limit also applies to the fallback path
+            long size;
+            try
+            {
+                size = Files.size(path);
+            }
+            catch (IOException | IllegalArgumentException ignore)
             {
                 PortfolioLog.error(ignore);
+                failStream(e.getMessage() != null ? e.getMessage() : e.toString(), remap);
+                throw e;
+            }
+
+            if (size > MAX_FILE_SIZE)
+            {
+                failStream(MessageFormat.format(Messages.CSVImportFileTooLarge, MAX_FILE_SIZE_TEXT), remap);
+                return;
+            }
+
+            try (InputStream stream = Files.newInputStream(path))
+            {
+                processStream(stream, remap);
+            }
+            catch (IOException readError)
+            {
+                PortfolioLog.error(readError);
+                failStream(e.getMessage() != null ? e.getMessage() : e.toString(), remap);
                 throw e;
             }
         }
@@ -1060,13 +1474,19 @@ public final class CSVImporter
 
     public List<Item> createItems(List<Exception> errors)
     {
+        // the rows of a failed read only contain the message
+        if (readError != null)
+        {
+            errors.add(new IOException(readError));
+            return new ArrayList<>();
+        }
+
         Map<String, Column> field2column = new HashMap<>();
         for (Column column : getColumns())
             if (column.getField() != null)
                 field2column.put(column.getField().getCode(), column);
 
-        int startingLineNo = skipLines + (isFirstLineHeader ? 1 : 0);
-        return currentExtractor.extract(startingLineNo, values, field2column, errors);
+        return currentExtractor.extract(lineNumbers, values, field2column, errors);
     }
 
     /**
@@ -1076,17 +1496,42 @@ public final class CSVImporter
      *            {@link Column}
      * @return value on success, else null
      */
+    private static final int MAX_DATE_SAMPLES = 100;
+
     public String getFirstNonEmptyValue(Column column)
     {
+        // for dates, prefer the first valid value: an invalid first date
+        // ("31.02.2024") would otherwise guess a format that rejects the valid
+        // dates of the column
+        boolean isDate = column.getField() instanceof DateField;
+        String first = null;
+        // bounded: a column of placeholders ("N/A") must not be parsed for
+        // every row of a large file
+        int dateSamples = 0;
+
         int index = column.getColumnIndex();
         for (String[] rawValues : values)
         {
+            // rows may be shorter than the header (or empty)
+            if (index >= rawValues.length)
+                continue;
+
             String value = rawValues[index];
             // check if value is set and is not empty (ignore whitespace)
             if ((value != null) && (!value.trim().isEmpty()))
-                return value;
+            {
+                // dates are trimmed like the import does
+                if (!isDate)
+                    return value;
+                if (DateField.isValid(trim(value)))
+                    return trim(value);
+                if (first == null)
+                    first = trim(value);
+                if (++dateSamples >= MAX_DATE_SAMPLES)
+                    break;
+            }
         }
-        return null;
+        return first;
     }
 
     /**

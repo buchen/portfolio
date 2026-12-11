@@ -13,9 +13,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.IntUnaryOperator;
 
 import name.abuchen.portfolio.Messages;
 import name.abuchen.portfolio.datatransfer.Extractor;
@@ -76,15 +78,38 @@ import name.abuchen.portfolio.money.Money;
     public List<Item> extract(int skipLines, List<String[]> rawValues, Map<String, Column> field2column,
                     List<Exception> errors)
     {
+        return extract(index -> 1 + skipLines + index, rawValues, field2column, errors); // +1 because of end user
+    }
+
+    @Override
+    public List<Item> extract(List<Integer> lineNumbers, List<String[]> rawValues, Map<String, Column> field2column,
+                    List<Exception> errors)
+    {
+        return extract(index -> index < lineNumbers.size() ? lineNumbers.get(index) : index + 1, rawValues,
+                        field2column, errors);
+    }
+
+    /**
+     * Called before the rows of a file are extracted.
+     */
+    protected void beforeExtract()
+    {
+    }
+
+    private List<Item> extract(IntUnaryOperator lineOf, List<String[]> rawValues, Map<String, Column> field2column,
+                    List<Exception> errors)
+    {
+        beforeExtract();
+
         // careful: the security cache makes the extractor stateful because
         // securities extracted during a previous run will not be created again
         securityCache = new SecurityCache(client);
 
         List<Item> result = new ArrayList<>();
-        int lineNo = 1 + skipLines; // +1 because of end user
-        for (String[] strings : rawValues)
+        for (int index = 0; index < rawValues.size(); index++)
         {
-            String[] trimmed = trim(strings);
+            String[] trimmed = trim(rawValues.get(index));
+            int lineNo = lineOf.applyAsInt(index);
 
             try
             {
@@ -95,7 +120,6 @@ import name.abuchen.portfolio.money.Money;
                 errors.add(new IOException(MessageFormat.format(Messages.CSVLineXwithMsgY, lineNo, e.getMessage(),
                                 Arrays.toString(trimmed)), e));
             }
-            lineNo++;
         }
 
         Map<Extractor, List<Item>> itemsByExtractor = new HashMap<>();
@@ -149,13 +173,25 @@ import name.abuchen.portfolio.money.Money;
     }
 
     protected String getCurrencyCode(String name, String[] rawValues, Map<String, Column> field2column)
+                    throws ParseException
     {
         String value = getText(name, rawValues, field2column);
         if (value == null)
             return client.getBaseCurrency();
 
-        CurrencyUnit unit = CurrencyUnit.getInstance(value.trim());
-        return unit == null ? client.getBaseCurrency() : unit.getCurrencyCode();
+        String trimmed = value.trim();
+
+        CurrencyUnit unit = CurrencyUnit.getInstance(trimmed);
+        if (unit == null)
+            unit = CurrencyUnit.getInstance(trimmed.toUpperCase(Locale.ROOT));
+
+        // an unknown currency must not book silently into the base currency.
+        // Symbols are not resolved: they are ambiguous ("$", "kr", "£" is
+        // also used for FKP)
+        if (unit == null)
+            throw new ParseException(MessageFormat.format(Messages.CSVImportUnknownCurrency, trimmed), 0);
+
+        return unit.getCurrencyCode();
     }
 
     protected Money getMoney(String[] rawValues, Map<String, Column> field2column) throws ParseException
