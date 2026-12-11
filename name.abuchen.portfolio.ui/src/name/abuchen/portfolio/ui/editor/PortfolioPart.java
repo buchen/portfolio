@@ -420,9 +420,11 @@ public class PortfolioPart implements ClientInputListener
         var date = Values.DateTime.format(LocalDateTime
                         .ofInstant(Instant.ofEpochMilli(backup.get().lastModified()), ZoneId.systemDefault()));
 
+        var path = backup.get().getAbsolutePath();
+
         var question = isPasswordRejected
-                        ? MessageFormat.format(Messages.MsgOpenLatestBackupPasswordRejected, fileName, date)
-                        : MessageFormat.format(Messages.MsgOpenLatestBackup, fileName, message, date);
+                        ? MessageFormat.format(Messages.MsgOpenLatestBackupPasswordRejected, fileName, date, path)
+                        : MessageFormat.format(Messages.MsgOpenLatestBackup, fileName, message, date, path);
 
         var shell = container != null && !container.isDisposed() ? container.getShell()
                         : Display.getDefault().getActiveShell();
@@ -430,7 +432,7 @@ public class PortfolioPart implements ClientInputListener
         if (MessageDialog.openQuestion(shell, Messages.LabelOpenLatestBackup, question))
         {
             var command = commandService.createCommand(UIConstants.Command.OPEN_RECENT_FILE,
-                            Map.<String, Object>of(UIConstants.Parameter.FILE, backup.get().getAbsolutePath()));
+                            Map.<String, Object>of(UIConstants.Parameter.FILE, path));
             if (handlerService.canExecute(command))
                 handlerService.executeHandler(command);
         }
