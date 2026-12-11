@@ -342,6 +342,77 @@ public class CSVImporterTest
         assertThat(importer.getColumns()[1].getFormat(), notNullValue());
     }
 
+    @Test(timeout = 10_000)
+    public void testEnumMapPatternMatchingIsBounded() throws ParseException
+    {
+        var format = new CSVImporter.EnumMapFormat<AccountTransaction.Type>(AccountTransaction.Type.class);
+        format.map().put(AccountTransaction.Type.SELL, "(a{1,9}){1,99}$");
+
+        // a prepared pattern explodes on some inputs; matching is aborted and
+        // the value stays unmapped instead of freezing the import
+        try
+        {
+            format.parseObject("a".repeat(60) + "b");
+            fail("expected no enum for the prepared pattern");
+        }
+        catch (ParseException e)
+        {
+            // expected
+        }
+
+        // the regular mapping still works (the labels follow the test locale)
+        String buyLabel = format.map().get(AccountTransaction.Type.BUY);
+        assertThat(format.parseObject(buyLabel), is(AccountTransaction.Type.BUY));
+    }
+
+    @Test
+    public void testEnumMapPatternsFollowMapChanges() throws ParseException
+    {
+        var format = new CSVImporter.EnumMapFormat<AccountTransaction.Type>(AccountTransaction.Type.class);
+
+        // build the compiled patterns (no exact match, the pattern is used)
+        format.map().put(AccountTransaction.Type.SELL, "X|Y");
+        assertThat(format.parseObject("X"), is(AccountTransaction.Type.SELL));
+
+        // the mapping editor can change the map in place; the patterns of the
+        // changed value must be used afterwards
+        format.map().put(AccountTransaction.Type.SELL, "P|Q");
+        assertThat(format.parseObject("P"), is(AccountTransaction.Type.SELL));
+
+        try
+        {
+            format.parseObject("X");
+            fail("expected the old pattern to be gone");
+        }
+        catch (ParseException e)
+        {
+            // expected
+        }
+    }
+
+    @Test
+    public void testLongPatternValuesAreNotUsedAsRegex() throws ParseException
+    {
+        var format = new CSVImporter.EnumMapFormat<AccountTransaction.Type>(AccountTransaction.Type.class);
+
+        // longer than the pattern limit: exact match only, not as pattern
+        String sellLabel = "a" + "b".repeat(255) + "{1,2}";
+        format.map().put(AccountTransaction.Type.SELL, sellLabel);
+
+        try
+        {
+            // matches the value as a regex, but must not be used as one
+            format.parseObject("a" + "b".repeat(255));
+            fail("expected no enum for the long value");
+        }
+        catch (ParseException e)
+        {
+            // expected
+        }
+
+        assertThat(format.parseObject(sellLabel), is(AccountTransaction.Type.SELL));
+    }
+
     // the column names follow the test locale, as in a real export
     private static String header()
     {

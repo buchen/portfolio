@@ -790,10 +790,32 @@ public final class CSVImporter
     {
         private static final long serialVersionUID = 1L;
 
+        // regex patterns from imported configurations may explode on some
+        // inputs ("(a{1,9}){1,99}$"); matching is aborted after this time
+        private static final long MATCH_TIMEOUT_NANOS = 100_000_000L;
+
+        // a longer value is not a mapping pattern; using it as one would let
+        // a prepared configuration burn CPU in Pattern.compile and matching
+        private static final int MAX_PATTERN_LENGTH = 256;
+
         private EnumMap<M, String> enumMap;
+
+        private final Class<M> enumType;
+
+        /**
+         * The compiled patterns together with the values they were compiled
+         * from. The map can change in place (mapping editor), then the
+         * patterns are rebuilt. Both are published as one snapshot.
+         */
+        private record CompiledPatterns<K extends Enum<K>>(Map<K, String> values, Map<K, Pattern> patterns)
+        {
+        }
+
+        private transient volatile CompiledPatterns<M> compiled;
 
         public EnumMapFormat(Class<M> enumType)
         {
+            this.enumType = enumType;
             enumMap = new EnumMap<>(enumType);
             for (M element : enumType.getEnumConstants())
             {
@@ -848,25 +870,105 @@ public final class CSVImporter
 
             // second: try as pattern
 
-            for (Map.Entry<M, String> entry : enumMap.entrySet())
+            long deadline = System.nanoTime() + MATCH_TIMEOUT_NANOS;
+
+            for (Map.Entry<M, Pattern> entry : compiledPatterns().entrySet())
             {
                 try
                 {
-                    Pattern p = Pattern.compile(entry.getValue());
-
-                    if (p.matcher(source).find())
+                    if (entry.getValue().matcher(new TimeoutCharSequence(source, deadline)).find())
                     {
                         pos.setIndex(source.length());
                         return entry.getKey();
                     }
                 }
-                catch (PatternSyntaxException e)
+                catch (IllegalStateException timeout)
                 {
-                    PortfolioLog.error(e);
+                    PortfolioLog.error(timeout);
+                    break;
                 }
             }
 
             return null;
+        }
+
+        /**
+         * Returns the patterns compiled from the current values of the map.
+         * They are compiled once and again only after the map was changed.
+         */
+        private Map<M, Pattern> compiledPatterns()
+        {
+            CompiledPatterns<M> snapshot = compiled;
+            if (snapshot != null && snapshot.values().equals(enumMap))
+                return snapshot.patterns();
+
+            synchronized (this)
+            {
+                snapshot = compiled;
+                if (snapshot == null || !snapshot.values().equals(enumMap))
+                {
+                    // compile a copy: the mapping editor may change the map
+                    // while a background job compiles
+                    Map<M, String> values = new EnumMap<>(enumMap);
+                    Map<M, Pattern> patterns = new EnumMap<>(enumType);
+                    for (Map.Entry<M, String> entry : values.entrySet())
+                    {
+                        if (entry.getValue().length() > MAX_PATTERN_LENGTH)
+                            continue;
+
+                        try
+                        {
+                            patterns.put(entry.getKey(), Pattern.compile(entry.getValue()));
+                        }
+                        catch (PatternSyntaxException e)
+                        {
+                            PortfolioLog.error(e);
+                        }
+                    }
+                    snapshot = new CompiledPatterns<>(values, patterns);
+                    compiled = snapshot;
+                }
+            }
+
+            return snapshot.patterns();
+        }
+
+        /**
+         * Aborts matching once the deadline is passed. Without it, a prepared
+         * pattern could run for minutes on a single cell.
+         */
+        private static class TimeoutCharSequence implements CharSequence
+        {
+            private final CharSequence source;
+            private final long deadline;
+            private int counter;
+
+            public TimeoutCharSequence(CharSequence source, long deadline)
+            {
+                this.source = source;
+                this.deadline = deadline;
+            }
+
+            @Override
+            public int length()
+            {
+                return source.length();
+            }
+
+            @Override
+            public char charAt(int index)
+            {
+                if ((++counter & 0x3FF) == 0 && System.nanoTime() > deadline)
+                    throw new IllegalStateException("matching took too long"); //$NON-NLS-1$
+
+                return source.charAt(index);
+            }
+
+            @Override
+            public CharSequence subSequence(int start, int end)
+            {
+                return source.subSequence(start, end);
+            }
         }
     }
 
