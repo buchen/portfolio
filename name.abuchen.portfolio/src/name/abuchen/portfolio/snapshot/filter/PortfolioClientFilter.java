@@ -226,6 +226,11 @@ public class PortfolioClientFilter implements ClientFilter
         var perSecurity = referenceAccount == null ? null
                         : securityWeightIndex.computeIfAbsent(referenceAccount, k -> new HashMap<>());
 
+        // transfers out of the selection become outbound deliveries. They are
+        // added last so that, like in SameDayTransferOrder, a same-day sale
+        // without a time on both is matched before them
+        var transfersOut = new ArrayList<PortfolioTransaction>();
+
         for (PortfolioTransaction t : portfolio.getTransactions())
         {
             var security = t.getSecurity();
@@ -268,8 +273,7 @@ public class PortfolioClientFilter implements ClientFilter
                 case TRANSFER_OUT:
                     // regular transfer handled by TRANSFER_IN
                     if (!portfolios.contains(crossOwner))
-                        pseudoPortfolio.internalAddTransaction(
-                                        convertTo(t, PortfolioTransaction.Type.DELIVERY_OUTBOUND, portfolioWeight));
+                        transfersOut.add(convertTo(t, PortfolioTransaction.Type.DELIVERY_OUTBOUND, portfolioWeight));
                     break;
                 case DELIVERY_INBOUND, DELIVERY_OUTBOUND:
                     pseudoPortfolio.internalAddTransaction(scaled(t, portfolioWeight));
@@ -278,6 +282,8 @@ public class PortfolioClientFilter implements ClientFilter
                     throw new UnsupportedOperationException();
             }
         }
+
+        transfersOut.forEach(pseudoPortfolio::internalAddTransaction);
     }
 
     private void recreateBuySell(BuySellEntry buySell, ReadOnlyPortfolio readOnlyPortfolio,

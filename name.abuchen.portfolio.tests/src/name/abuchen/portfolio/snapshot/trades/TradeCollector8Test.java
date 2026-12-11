@@ -16,13 +16,17 @@ import name.abuchen.portfolio.junit.PortfolioBuilder;
 import name.abuchen.portfolio.junit.SecurityBuilder;
 import name.abuchen.portfolio.junit.TestCurrencyConverter;
 import name.abuchen.portfolio.model.Account;
+import name.abuchen.portfolio.model.BuySellEntry;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.Portfolio;
+import name.abuchen.portfolio.model.PortfolioTransaction;
 import name.abuchen.portfolio.model.PortfolioTransferEntry;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.model.TransactionPair;
 import name.abuchen.portfolio.money.CurrencyUnit;
 import name.abuchen.portfolio.money.Money;
+import name.abuchen.portfolio.snapshot.filter.ClientFilter;
+import name.abuchen.portfolio.snapshot.filter.PortfolioClientFilter;
 
 /**
  * Tests for {@link SameDayTransferOrder}: a sale out of a portfolio on the day
@@ -115,6 +119,55 @@ public class TradeCollector8Test
         var fixture = new Fixture("2019-05-15T16:06", "2019-05-15");
 
         assertThat(fixture.closedTrade().getEntryValue(), is(eur(50)));
+    }
+
+    @Test
+    public void testSaleIsMatchedBeforeTransferInFilteredView() throws TradeCollectorException
+    {
+        // the transfer is entered before the sale, so in the list of the
+        // portfolio it comes first
+        var client = new Client();
+        var security = new SecurityBuilder().addTo(client);
+
+        var portfolioA = new PortfolioBuilder(new Account("one")) //
+                        .buy(security, "2018-04-01", sharesOf(10), amountOf(1000)) //
+                        .buy(security, "2018-09-01", sharesOf(10), amountOf(1500)) //
+                        .buy(security, "2019-02-01", sharesOf(10), amountOf(2000)) //
+                        .addTo(client);
+        var portfolioB = new PortfolioBuilder(new Account("two")).addTo(client);
+
+        var transfer = new PortfolioTransferEntry(portfolioA, portfolioB);
+        transfer.setSecurity(security);
+        transfer.setDate(LocalDateTime.parse("2019-05-15T00:00"));
+        transfer.setShares(sharesOf(29.5));
+        transfer.setAmount(amountOf(2950));
+        transfer.setCurrencyCode(security.getCurrencyCode());
+        transfer.insert();
+
+        var sale = new BuySellEntry(portfolioA, portfolioA.getReferenceAccount());
+        sale.setType(PortfolioTransaction.Type.SELL);
+        sale.setSecurity(security);
+        sale.setDate(LocalDateTime.parse("2019-05-15T00:00"));
+        sale.setShares(sharesOf(0.5));
+        sale.setAmount(amountOf(100));
+        sale.setCurrencyCode(security.getCurrencyCode());
+        sale.insert();
+
+        // unfiltered and with only portfolio A selected (the transfer then
+        // becomes an outbound delivery), the sale consumes the oldest lot
+        var filters = List.of(ClientFilter.NO_FILTER, new PortfolioClientFilter(portfolioA),
+                        new PortfolioClientFilter(portfolioA, portfolioA.getReferenceAccount()));
+
+        for (var filter : filters)
+        {
+            var filtered = filter.filter(client);
+            var trades = new TradeCollector(filtered, new TestCurrencyConverter()).collect(security);
+
+            var closed = trades.stream().filter(Trade::isClosed)
+                            .filter(t -> t.getShares() == sharesOf(0.5)).toList();
+            assertThat(closed.size(), is(1));
+            assertThat(closed.get(0).getEntryValue(), is(eur(50)));
+        }
     }
 
     @Test
