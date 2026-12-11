@@ -363,5 +363,6 @@
   <addons xmi:id="_ITGS4MGeEeeACft0IXqMbg" elementId="name.abuchen.portfolio.ui.addons.Preference2EnvAddon" contributionURI="bundleclass://name.abuchen.portfolio.ui/name.abuchen.portfolio.ui.addons.Preference2EnvAddon"/>
   <addons xmi:id="_7uSaEArLEeuW1fd9YKaYaw" elementId="name.abuchen.portfolio.ui.addons.ThemeAddon" contributionURI="bundleclass://name.abuchen.portfolio.ui/name.abuchen.portfolio.ui.theme.ThemeAddon"/>
   <addons xmi:id="_Qk2rIKr3Ee6TxKrPZLmSQg" elementId="name.abuchen.portfolio.ui.update.UpdateIndicatorAddon" contributionURI="bundleclass://name.abuchen.portfolio.ui/name.abuchen.portfolio.ui.update.UpdateIndicatorAddon"/>
+  <addons xmi:id="_YNrLpG_zH_7SJOx_DvN87A" elementId="name.abuchen.portfolio.ui.addons.BackupIndicatorAddon" contributionURI="bundleclass://name.abuchen.portfolio.ui/name.abuchen.portfolio.ui.addons.BackupIndicatorAddon"/>
   <addons xmi:id="_kQ2xYF3REfCr1uYlXKzBog" elementId="name.abuchen.portfolio.ui.addons.RestApiAddon" contributionURI="bundleclass://name.abuchen.portfolio.ui/name.abuchen.portfolio.ui.addons.RestApiAddon"/>
 </application:Application>
