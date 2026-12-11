@@ -54,12 +54,10 @@ import name.abuchen.portfolio.online.impl.YahooFinanceQuoteFeed;
     }
 
     @Override
-    public List<Item> extract(int skipLines, List<String[]> rawValues, Map<String, Column> field2column,
-                    List<Exception> errors)
+    protected void beforeExtract()
     {
         pendingUpdates = null;
         importableAttributes = SecurityAttributeColumns.importable(getClient()).toList();
-        return super.extract(skipLines, rawValues, field2column, errors);
     }
 
     @Override

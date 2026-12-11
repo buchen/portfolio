@@ -1075,12 +1075,22 @@ public final class CSVImporter
     private static final long MAX_FILE_SIZE = 20L * 1024 * 1024;
     private static final String MAX_FILE_SIZE_TEXT = "20 MB"; //$NON-NLS-1$
 
+    private Column[] columns;
+    private List<String[]> values;
+
+    // line of the file for each entry of values (empty lines are skipped)
+    private List<Integer> lineNumbers = Collections.emptyList();
+
+    // set when a read error replaced the columns; the next successful read
+    // rebuilds the columns even without remap
+    private boolean errorColumns = false;
+
+    // header of the previous successful read of the file
+    private String[] fileHeader;
+
     // message of the last failed read; the rows then only show the message
     // and must not be imported
     private String readError;
-
-    private Column[] columns;
-    private List<String[]> values;
 
     public CSVImporter(Client client, File file)
     {
@@ -1132,6 +1142,7 @@ public final class CSVImporter
 
     public void setDelimiter(char delimiter)
     {
+        this.fileHeader = null; // changed settings, not a changed file
         propertyChangeSupport.firePropertyChange("delimiter", this.delimiter, this.delimiter = delimiter); //$NON-NLS-1$ //NOSONAR
     }
 
@@ -1142,6 +1153,7 @@ public final class CSVImporter
 
     public void setEncoding(Charset encoding)
     {
+        this.fileHeader = null; // changed settings, not a changed file
         propertyChangeSupport.firePropertyChange("encoding", this.encoding, this.encoding = encoding); //$NON-NLS-1$ //NOSONAR
     }
 
@@ -1152,6 +1164,7 @@ public final class CSVImporter
 
     public void setSkipLines(int skipLines)
     {
+        this.fileHeader = null; // changed settings, not a changed file
         propertyChangeSupport.firePropertyChange("skipLines", this.skipLines, this.skipLines = skipLines); //$NON-NLS-1$ //NOSONAR
     }
 
@@ -1162,6 +1175,7 @@ public final class CSVImporter
 
     public void setFirstLineHeader(boolean isFirstLineHeader)
     {
+        this.fileHeader = null; // changed settings, not a changed file
         propertyChangeSupport.firePropertyChange("firstLineHeader", this.isFirstLineHeader, //$NON-NLS-1$
                         this.isFirstLineHeader = isFirstLineHeader); // NOSONAR
     }
@@ -1184,6 +1198,11 @@ public final class CSVImporter
     /* package */ void setColumns(Column[] columns)
     {
         this.columns = columns;
+        // the columns come from a configuration (with its own skip lines and
+        // header setting), not from the previous read of the file; they also
+        // replace the error column of a failed read
+        this.fileHeader = null;
+        this.errorColumns = false;
     }
 
     private void processStream(InputStream stream, boolean remap) throws IOException
@@ -1207,12 +1226,14 @@ public final class CSVImporter
             for (int ii = 0; ii < skipLines && records.hasNext(); ii++)
                 records.next();
             List<String[]> input = new ArrayList<>();
+            List<Integer> inputLineNumbers = new ArrayList<>();
             String[] header = null;
             CSVRecord line = records.hasNext() ? records.next() : null;
             // no more data available after skipping lines
             if (line == null)
             {
                 this.values = Collections.emptyList();
+                this.lineNumbers = Collections.emptyList();
                 this.readError = null;
                 if (remap)
                     this.columns = new Column[0];
@@ -1236,6 +1257,7 @@ public final class CSVImporter
                 for (int ii = 0; ii < header.length; ii++)
                     header[ii] = MessageFormat.format(Messages.CSVImportGenericColumnLabel, ii + 1);
                 input.add(toStringArray(line));
+                inputLineNumbers.add(firstLineOf(line, parser));
             }
 
             while (records.hasNext())
@@ -1249,17 +1271,25 @@ public final class CSVImporter
                 }
 
                 input.add(toStringArray(record));
+                inputLineNumbers.add(firstLineOf(record, parser));
             }
             this.values = input;
+            this.lineNumbers = inputLineNumbers;
             this.readError = null;
-            if (this.columns == null || remap)
+
+            // rebuild the columns after a read error, after a remap, or when
+            // the file changed on disk and the header does not match anymore
+            if (this.columns == null || remap || errorColumns || headerChanged(header))
             {
                 this.columns = new CSVImporter.Column[header.length];
                 for (int ii = 0; ii < header.length; ii++)
                     this.columns[ii] = new Column(ii, header[ii]);
 
+                errorColumns = false;
                 mapToImportDefinition();
             }
+
+            this.fileHeader = header;
         }
         catch (IllegalStateException | UncheckedIOException e)
         {
@@ -1268,14 +1298,29 @@ public final class CSVImporter
         }
     }
 
+    /**
+     * Returns true if the header differs from the header of the previous read
+     * of the file, i.e. the file was changed on disk while the wizard is open.
+     * The labels of the columns are not compared: a saved configuration keeps
+     * its own labels and its mapping must survive a slightly different header.
+     */
+    private boolean headerChanged(String[] header)
+    {
+        return this.fileHeader != null && !Arrays.equals(this.fileHeader, header);
+    }
+
     private void failStream(String message, boolean remap)
     {
         if (remap)
+        {
             this.columns = new Column[] { new Column(0, Messages.LabelError) };
+            errorColumns = true;
+        }
 
         List<String[]> reply = new ArrayList<>();
         reply.add(new String[] { message });
         this.values = reply;
+        this.lineNumbers = Collections.emptyList();
         this.readError = message;
     }
 
@@ -1286,6 +1331,37 @@ public final class CSVImporter
     public String getReadError()
     {
         return readError;
+    }
+
+    /**
+     * Returns the line of the file in which the record starts. Empty lines
+     * are skipped by the parser, therefore the line numbers cannot be counted
+     * from the number of records.
+     */
+    private static int firstLineOf(CSVRecord record, CSVParser parser)
+    {
+        // after reading a record, the parser points to its last line; quoted
+        // values may span several lines
+        long line = parser.getCurrentLineNumber();
+        for (String value : record)
+        {
+            if (value != null)
+                line -= countLineBreaks(value);
+        }
+        return (int) Math.max(1, line);
+    }
+
+    // CRLF, a lone CR and a lone LF are one line break each
+    private static int countLineBreaks(String value)
+    {
+        int count = 0;
+        for (int ii = 0; ii < value.length(); ii++)
+        {
+            char c = value.charAt(ii);
+            if (c == '\n' || (c == '\r' && (ii + 1 == value.length() || value.charAt(ii + 1) != '\n')))
+                count++;
+        }
+        return count;
     }
 
     private String[] toStringArray(CSVRecord line)
@@ -1410,8 +1486,7 @@ public final class CSVImporter
             if (column.getField() != null)
                 field2column.put(column.getField().getCode(), column);
 
-        int startingLineNo = skipLines + (isFirstLineHeader ? 1 : 0);
-        return currentExtractor.extract(startingLineNo, values, field2column, errors);
+        return currentExtractor.extract(lineNumbers, values, field2column, errors);
     }
 
     /**

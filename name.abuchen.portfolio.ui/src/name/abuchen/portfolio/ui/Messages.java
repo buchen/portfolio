@@ -406,6 +406,7 @@ public class Messages extends NLS
     public static String CSVImportLabelMappingCSVValue;
     public static String CSVImportLabelSkipLines;
     public static String CSVImportLabelTarget;
+    public static String CSVImportMultipleFiles;
     public static String CSVImportSeparatorComma;
     public static String CSVImportSeparatorSemicolon;
     public static String CSVImportSeparatorTab;
