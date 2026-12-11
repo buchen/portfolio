@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 import jakarta.inject.Inject;
@@ -84,6 +85,14 @@ public class ClientInput
     private boolean pendingDirty;
     private boolean pendingRecalculate;
 
+    /**
+     * Counts the modifications of the client. The auto save is skipped if
+     * nothing changed since the last auto save. A regular save does not update
+     * this state: if the auto save file lags behind, it is written once more.
+     */
+    private final AtomicLong modificationCount = new AtomicLong();
+    private volatile long autoSavedModificationCount = 0;
+
     @Inject
     private IEventBroker broker;
 
@@ -138,6 +147,7 @@ public class ClientInput
      */
     public void markDirty()
     {
+        modificationCount.incrementAndGet();
         setDirty(true, true);
     }
 
@@ -146,6 +156,7 @@ public class ClientInput
      */
     public void touch()
     {
+        modificationCount.incrementAndGet();
         setDirty(true, false);
     }
 
@@ -414,12 +425,19 @@ public class ClientInput
 
     /**
      * autoSave is called from AutoSaveJob and uses the file generated during
-     * startup, if set in preferences
+     * startup, if set in preferences. The file is only written if the client
+     * was modified since the last auto save.
      */
     public void autoSave()
     {
         if (clientFile != null)
         {
+            long savedModificationCount = modificationCount.get();
+            if (savedModificationCount == autoSavedModificationCount)
+                return;
+
+            PortfolioPlugin.info("Auto-saving " + getLabel()); //$NON-NLS-1$
+
             // generate the same name used when creating the initial autosave
             // file
             // see @scheduleAutoSaveJob
@@ -430,6 +448,7 @@ public class ClientInput
             try
             {
                 ClientFactory.save(client, autosaveFile);
+                autoSavedModificationCount = savedModificationCount;
             }
             catch (IOException e)
             {
@@ -710,6 +729,8 @@ public class ClientInput
         this.navigation = ContextInjectionFactory.make(Navigation.class, this.context, c2);
 
         PropertyChangeListener listener = event -> {
+            modificationCount.incrementAndGet();
+
             boolean recalculate = !"touch".equals(event.getPropertyName()); //$NON-NLS-1$
 
             // convenience: Client#markDirty can be called on any thread, but
