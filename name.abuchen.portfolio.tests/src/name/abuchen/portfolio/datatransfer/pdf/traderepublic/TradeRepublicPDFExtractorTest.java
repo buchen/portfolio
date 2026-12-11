@@ -861,6 +861,42 @@ public class TradeRepublicPDFExtractorTest
     }
 
     @Test
+    public void testWertpapierKauf24()
+    {
+        var extractor = new TradeRepublicPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Kauf24.txt"), errors);
+
+        errors.forEach(Exception::printStackTrace);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(1L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("IE000OEF25S1"), hasWkn(null), hasTicker(null), //
+                        hasName("MSCI World Equal Weight (USD) Acc"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-12-11T12:51"), hasShares(1000.00), //
+                        hasSource("Kauf24.txt"), //
+                        hasNote("Auftrag: 06d4-bd38 | Ausführung: d666-59bc"), //
+                        hasAmount("EUR", 6114.00), hasGrossValue("EUR", 6113.00), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 1.00))));
+    }
+
+    @Test
     public void testIPOBuy01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
@@ -963,13 +999,13 @@ public class TradeRepublicPDFExtractorTest
     }
 
     @Test
-    public void testCompra01()
+    public void testBuy_es01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Compra01.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Buy_es01.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
@@ -990,20 +1026,20 @@ public class TradeRepublicPDFExtractorTest
         // check buy sell transaction
         assertThat(results, hasItem(purchase( //
                         hasDate("2022-12-01T11:56"), hasShares(0.781379), //
-                        hasSource("Compra01.txt"), //
+                        hasSource("Buy_es01.txt"), //
                         hasNote("Orden: 1b03-784c | Ejecución: d4e7-9ecc"), //
                         hasAmount("EUR", 18.80), hasGrossValue("EUR", 18.80), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
     }
 
     @Test
-    public void testSecurityAcquisto01()
+    public void testSecurityBuy_it01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Acquisto01.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Buy_it01.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
@@ -1024,20 +1060,20 @@ public class TradeRepublicPDFExtractorTest
         // check buy sell transaction
         assertThat(results, hasItem(purchase( //
                         hasDate("2023-06-01T10:46"), hasShares(125.00), //
-                        hasSource("Acquisto01.txt"), //
+                        hasSource("Buy_it01.txt"), //
                         hasNote("Ordine: cY43-6m6l | Esecuzione: V711-7789"), //
                         hasAmount("EUR", 3719.75), hasGrossValue("EUR", 3718.75), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 1.00))));
     }
 
     @Test
-    public void testSecurityAcquisto02()
+    public void testSecurityBuy_it02()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Acquisto02.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Buy_it02.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
@@ -1058,20 +1094,20 @@ public class TradeRepublicPDFExtractorTest
         // check buy sell transaction
         assertThat(results, hasItem(purchase( //
                         hasDate("2025-02-03T00:00"), hasShares(0.170055), //
-                        hasSource("Acquisto02.txt"), //
+                        hasSource("Buy_it02.txt"), //
                         hasNote("Saveback: b05b-DL1N | Esecuzione: 1bfa-7328"), //
                         hasAmount("EUR", 7.15), hasGrossValue("EUR", 7.15), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
     }
 
     @Test
-    public void testSecurityAcquisto03()
+    public void testSecurityBuy_it03()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Acquisto03.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Buy_it03.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
@@ -1092,7 +1128,7 @@ public class TradeRepublicPDFExtractorTest
         // check buy sell transaction
         assertThat(results, hasItem(purchase( //
                         hasDate("2025-02-17T00:00"), hasShares(0.100058), //
-                        hasSource("Acquisto03.txt"), //
+                        hasSource("Buy_it03.txt"), //
                         hasNote("Accumulo: d81c-7o2A | Esecuzione: 2bQ1-76v5"), //
                         hasAmount("EUR", 4.28), hasGrossValue("EUR", 4.28), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
@@ -1439,13 +1475,13 @@ public class TradeRepublicPDFExtractorTest
     }
 
     @Test
-    public void testAchat01()
+    public void testBuy_fr01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Achat01.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Buy_fr01.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
@@ -1466,20 +1502,20 @@ public class TradeRepublicPDFExtractorTest
         // check buy sell transaction
         assertThat(results, hasItem(purchase( //
                         hasDate("2022-01-17"), hasShares(0.3773), //
-                        hasSource("Achat01.txt"), //
+                        hasSource("Buy_fr01.txt"), //
                         hasNote("Programmé : eea2-4c8b | Exécution : cee1-2d00"), //
                         hasAmount("EUR", 20.00), hasGrossValue("EUR", 20.00), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
     }
 
     @Test
-    public void testAchat02()
+    public void testBuy_fr02()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Achat02.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Buy_fr02.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
@@ -1500,20 +1536,20 @@ public class TradeRepublicPDFExtractorTest
         // check buy sell transaction
         assertThat(results, hasItem(purchase( //
                         hasDate("2024-04-10T17:33"), hasShares(1.00), //
-                        hasSource("Achat02.txt"), //
+                        hasSource("Buy_fr02.txt"), //
                         hasNote("Ordre : 69da-1c6f | Exécution : 6f72-063d"), //
                         hasAmount("EUR", 157.18), hasGrossValue("EUR", 156.18), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 1.00))));
     }
 
     @Test
-    public void testAchat03()
+    public void testBuy_fr03()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Achat03.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Buy_fr03.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
@@ -1534,20 +1570,20 @@ public class TradeRepublicPDFExtractorTest
         // check buy sell transaction
         assertThat(results, hasItem(purchase( //
                         hasDate("2024-04-10T17:33"), hasShares(0.92086), //
-                        hasSource("Achat03.txt"), //
+                        hasSource("Buy_fr03.txt"), //
                         hasNote("Ordre : 7c28-5194 | Exécution : f671-36d8"), //
                         hasAmount("EUR", 143.82), hasGrossValue("EUR", 143.82), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
     }
 
     @Test
-    public void testAchat04()
+    public void testBuy_fr04()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Achat04.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Buy_fr04.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
@@ -1568,20 +1604,20 @@ public class TradeRepublicPDFExtractorTest
         // check buy sell transaction
         assertThat(results, hasItem(purchase( //
                         hasDate("2023-05-24T17:10"), hasShares(0.1127), //
-                        hasSource("Achat04.txt"), //
+                        hasSource("Buy_fr04.txt"), //
                         hasNote("Ordre : f023-fccb | Exécution : d275-d0b1"), //
                         hasAmount("EUR", 18.81), hasGrossValue("EUR", 18.81), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
     }
 
     @Test
-    public void testAchat05()
+    public void testBuy_fr05()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Achat05.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Buy_fr05.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
@@ -1602,20 +1638,20 @@ public class TradeRepublicPDFExtractorTest
         // check buy sell transaction
         assertThat(results, hasItem(purchase( //
                         hasDate("2025-02-17T00:00"), hasShares(0.216943), //
-                        hasSource("Achat05.txt"), //
+                        hasSource("Buy_fr05.txt"), //
                         hasNote("Plan de D'épargne: 78c5-4592 | Exécution : 7d14-148e"), //
                         hasAmount("EUR", 100.00), hasGrossValue("EUR", 100.00), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
     }
 
     @Test
-    public void testAchat06()
+    public void testBuy_fr06()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Achat06.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Buy_fr06.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
@@ -1636,7 +1672,7 @@ public class TradeRepublicPDFExtractorTest
         // check buy sell transaction
         assertThat(results, hasItem(purchase( //
                         hasDate("2025-02-17T00:00"), hasShares(0.487012), //
-                        hasSource("Achat06.txt"), //
+                        hasSource("Buy_fr06.txt"), //
                         hasNote("Plan de D'épargne: 685f-452d | Exécution : c847-5f66"), //
                         hasAmount("EUR", 60.00), hasGrossValue("EUR", 60.00), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
@@ -4257,13 +4293,153 @@ public class TradeRepublicPDFExtractorTest
     }
 
     @Test
-    public void testEstrattoContoRiassuntivo01()
+    public void testKontoauszug43()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "EstrattoContoRiassuntivo01.txt"),
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Kontoauszug43.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(0L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(28L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(1L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(28));
+        new AssertImportActions().check(results, "EUR");
+
+        // assert transaction
+        assertThat(results, hasItem(deposit(hasDate("2026-09-01"), hasAmount("EUR", 6.06), //
+                        hasSource("Kontoauszug43.txt"), hasNote("Saveback cash reward"))));
+
+        // assert transaction
+        assertThat(results, hasItem(withFailureMessage( //
+                        Messages.MsgErrorTransactionAlternativeDocumentRequired, //
+                        interest( //
+                                        hasDate("2026-09-01"), //
+                                        hasSource("Kontoauszug43.txt"), //
+                                        hasNote(null), //
+                                        hasAmount("EUR", 1.97), hasGrossValue("EUR", 1.97), //
+                                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00)))));
+
+        // assert transaction
+        assertThat(results, hasItem(deposit(hasDate("2026-09-01"), hasAmount("EUR", 1000.00), //
+                        hasSource("Kontoauszug43.txt"), //
+                        hasNote("Incoming transfer from CrEJYyVEZ DyvMs (Yj49089177309763025404)"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-01"), hasAmount("EUR", 8.99), //
+                        hasSource("Kontoauszug43.txt"), hasNote("HZYKhz HcsS* NJ1883HC4"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-03"), hasAmount("EUR", 8.39), //
+                        hasSource("Kontoauszug43.txt"), hasNote("wiwOuD* Ey30Q2N76"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-04"), hasAmount("EUR", 6.69), //
+                        hasSource("Kontoauszug43.txt"), hasNote("WHriFvVSG ruMsAAX OHG"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-05"), hasAmount("EUR", 6.00), //
+                        hasSource("Kontoauszug43.txt"), hasNote("QDfjEml Nrjt tdLgns"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-05"), hasAmount("EUR", 10.43), //
+                        hasSource("Kontoauszug43.txt"), hasNote("WaPxgqtF ZCgQWCg iKmiVuAw"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-10"), hasAmount("EUR", 4.99), //
+                        hasSource("Kontoauszug43.txt"), hasNote("hITNYECdiu"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-11"), hasAmount("EUR", 93.80), //
+                        hasSource("Kontoauszug43.txt"), hasNote("kKSZ 2179 ZVudqZQdh"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-12"), hasAmount("EUR", 17.66), //
+                        hasSource("Kontoauszug43.txt"), hasNote("zMqMsTOKOxgT mGlMeSV"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-13"), hasAmount("EUR", 147.86), //
+                        hasSource("Kontoauszug43.txt"), hasNote("DNA"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-13"), hasAmount("EUR", 61.15), //
+                        hasSource("Kontoauszug43.txt"), hasNote("vsi HkIbY IuUjVvFE"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-14"), hasAmount("EUR", 139.59), //
+                        hasSource("Kontoauszug43.txt"), hasNote("SBDXHl 9873"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-15"), hasAmount("EUR", 120.50), //
+                        hasSource("Kontoauszug43.txt"), hasNote("PKmq nmNyqhC 131431124"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-15"), hasAmount("EUR", 7.39), //
+                        hasSource("Kontoauszug43.txt"), hasNote("AnyDceWWy vTFIrZl OHG"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-16"), hasAmount("EUR", 39.12), //
+                        hasSource("Kontoauszug43.txt"), hasNote("VTQIDEBZ canQiBX dHitOAjY"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-19"), hasAmount("EUR", 6.49), //
+                        hasSource("Kontoauszug43.txt"), hasNote("PpScWAHky NLwVrgn OHG"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-20"), hasAmount("EUR", 5.00), //
+                        hasSource("Kontoauszug43.txt"), hasNote("NVdVxE VrFPAGBXGJNk"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-21"), hasAmount("EUR", 39.79), //
+                        hasSource("Kontoauszug43.txt"), hasNote("OjPbbIhx gNDhqxx fsodTWMk"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-23"), hasAmount("EUR", 7.59), //
+                        hasSource("Kontoauszug43.txt"), hasNote("wtDrmBRZ Yfhbqsm wYdnRpvc"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-24"), hasAmount("EUR", 1296.55), //
+                        hasSource("Kontoauszug43.txt"), //
+                        hasNote("Outgoing transfer for JXnFRGWWK LylBX (XT67388155384671011356)"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-25"), hasAmount("EUR", 8.21), //
+                        hasSource("Kontoauszug43.txt"), hasNote("EmtBdCOO fAXqPUH beigZJAa"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-27"), hasAmount("EUR", 7.00), //
+                        hasSource("Kontoauszug43.txt"), hasNote("SumUp *TeEcq vzzWw Ra"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-27"), hasAmount("EUR", 69.99), //
+                        hasSource("Kontoauszug43.txt"), hasNote("DMrDk jDlywv"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-28"), hasAmount("EUR", 8.00), //
+                        hasSource("Kontoauszug43.txt"), hasNote("SumUp *Gz pexcr qpGL"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-29"), hasAmount("EUR", 7.00), //
+                        hasSource("Kontoauszug43.txt"), hasNote("SumUp *XKcDLBL ozWw"))));
+
+        // assert transaction
+        assertThat(results, hasItem(removal(hasDate("2026-09-30"), hasAmount("EUR", 6.00), //
+                        hasSource("Kontoauszug43.txt"), hasNote("SumUp *LnOxiTy fxtVyW"))));
+    }
+
+    @Test
+    public void testAccountStatementSummary_it01()
+    {
+        var extractor = new TradeRepublicPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "AccountStatementSummary_it01.txt"),
                         errors);
 
         assertThat(errors, empty());
@@ -4281,49 +4457,49 @@ public class TradeRepublicPDFExtractorTest
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2025-09-01"), hasAmount("EUR", 1.75), //
-                                        hasSource("EstrattoContoRiassuntivo01.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_it01.txt"), hasNote(null)))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2025-09-01"), hasAmount("EUR", 3000.00), //
-                        hasSource("EstrattoContoRiassuntivo01.txt"), hasNote("Incoming transfer from eraE IQRKrwr"))));
+                        hasSource("AccountStatementSummary_it01.txt"), hasNote("Incoming transfer from eraE IQRKrwr"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-09-07"), hasAmount("EUR", 29.44), //
-                        hasSource("EstrattoContoRiassuntivo01.txt"), hasNote("TODIS SUPERMERCATO TODIS"))));
+                        hasSource("AccountStatementSummary_it01.txt"), hasNote("TODIS SUPERMERCATO TODIS"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-09-07"), hasAmount("EUR", 24.00), //
-                        hasSource("EstrattoContoRiassuntivo01.txt"), hasNote("SUMUP *GUSTO - SRLS"))));
+                        hasSource("AccountStatementSummary_it01.txt"), hasNote("SUMUP *GUSTO - SRLS"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-09-09"), hasAmount("EUR", 1.70), //
-                        hasSource("EstrattoContoRiassuntivo01.txt"), hasNote("C.G.I. C-O ENEL EGEO"))));
+                        hasSource("AccountStatementSummary_it01.txt"), hasNote("C.G.I. C-O ENEL EGEO"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-09-10"), hasAmount("EUR", 2.20), //
-                        hasSource("EstrattoContoRiassuntivo01.txt"), hasNote("C.G.I. C-O ENEL EGEO"))));
+                        hasSource("AccountStatementSummary_it01.txt"), hasNote("C.G.I. C-O ENEL EGEO"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-09-14"), hasAmount("EUR", 18.00), //
-                        hasSource("EstrattoContoRiassuntivo01.txt"), hasNote("2000 EVENTI RISTORAZIONE"))));
+                        hasSource("AccountStatementSummary_it01.txt"), hasNote("2000 EVENTI RISTORAZIONE"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-09-14"), hasAmount("EUR", 7.00), //
-                        hasSource("EstrattoContoRiassuntivo01.txt"), hasNote("PARAD ICE"))));
+                        hasSource("AccountStatementSummary_it01.txt"), hasNote("PARAD ICE"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-09-15"), hasAmount("EUR", 34.20), //
-                        hasSource("EstrattoContoRiassuntivo01.txt"), hasNote("Glovo 14SEP NT5MYVDKR"))));
+                        hasSource("AccountStatementSummary_it01.txt"), hasNote("Glovo 14SEP NT5MYVDKR"))));
     }
 
     @Test
-    public void testReleveDeCompte01()
+    public void testAccountStatementSummary_fr01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "ReleveDeCompte01.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "AccountStatementSummary_fr01.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(0L));
@@ -4340,20 +4516,20 @@ public class TradeRepublicPDFExtractorTest
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2024-07-01"), hasAmount("EUR", 1.24), //
-                                        hasSource("ReleveDeCompte01.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_fr01.txt"), hasNote(null)))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-07-01"), hasAmount("EUR", 500.00), //
-                        hasSource("ReleveDeCompte01.txt"), //
+                        hasSource("AccountStatementSummary_fr01.txt"), //
                         hasNote("Paiement accepté: DE98200411330722961000 à DE21502109007019521081"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-07-28"), hasAmount("EUR", 100.00), //
-                        hasSource("ReleveDeCompte01.txt"), hasNote("Apple Pay Top up"))));
+                        hasSource("AccountStatementSummary_fr01.txt"), hasNote("Apple Pay Top up"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-07-29"), hasAmount("EUR", 500.00), //
-                        hasSource("ReleveDeCompte01.txt"), //
+                        hasSource("AccountStatementSummary_fr01.txt"), //
                         hasNote("Paiement accepté: DE98200411330722961000 à DE21502109007019521081"))));
 
         // assert transaction
@@ -4361,21 +4537,21 @@ public class TradeRepublicPDFExtractorTest
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2024-08-01"), hasAmount("EUR", 1.30), //
-                                        hasSource("ReleveDeCompte01.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_fr01.txt"), hasNote(null)))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-08-01"), hasAmount("EUR", 500.00), //
-                        hasSource("ReleveDeCompte01.txt"), hasNote(null))));
+                        hasSource("AccountStatementSummary_fr01.txt"), hasNote(null))));
     }
 
     @Test
-    public void testReleveDeCompte02()
+    public void testAccountStatementSummary_fr02()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "ReleveDeCompte02.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "AccountStatementSummary_fr02.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(0L));
@@ -4392,31 +4568,31 @@ public class TradeRepublicPDFExtractorTest
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2024-09-01"), hasAmount("EUR", 0.28), //
-                                        hasSource("ReleveDeCompte02.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_fr02.txt"), hasNote(null)))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-09-02"), hasAmount("EUR", 100.00), //
-                        hasSource("ReleveDeCompte02.txt"), //
+                        hasSource("AccountStatementSummary_fr02.txt"), //
                         hasNote("Paiement accepté: FR7634047446300402044310454 à DE55402154005012458754"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-09-24"), hasAmount("EUR", 50.00), //
-                        hasSource("ReleveDeCompte02.txt"), //
+                        hasSource("AccountStatementSummary_fr02.txt"), //
                         hasNote("Paiement accepté: FR7634047446300402044310454 à DE55402154005012458754"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-09-28"), hasAmount("EUR", 10.00), //
-                        hasSource("ReleveDeCompte02.txt"), hasNote("Card Top up with ****7853"))));
+                        hasSource("AccountStatementSummary_fr02.txt"), hasNote("Card Top up with ****7853"))));
     }
 
     @Test
-    public void testReleveDeCompte03()
+    public void testAccountStatementSummary_fr03()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "ReleveDeCompte03.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "AccountStatementSummary_fr03.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(0L));
@@ -4430,43 +4606,43 @@ public class TradeRepublicPDFExtractorTest
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2023-10-12"), hasAmount("EUR", 100.00), //
-                        hasSource("ReleveDeCompte03.txt"), //
+                        hasSource("AccountStatementSummary_fr03.txt"), //
                         hasNote("Paiement accepté: FR7640047144300402054310442 à DE55402154005012458754"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2023-10-16"), hasAmount("EUR", 25.57), //
-                        hasSource("ReleveDeCompte03.txt"), hasNote("Remboursement de votre cadeau"))));
+                        hasSource("AccountStatementSummary_fr03.txt"), hasNote("Remboursement de votre cadeau"))));
 
         // assert transaction
         assertThat(results, hasItem(withFailureMessage( //
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2023-11-01"), hasAmount("EUR", 0.18), //
-                                        hasSource("ReleveDeCompte03.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_fr03.txt"), hasNote(null)))));
 
         // assert transaction
         assertThat(results, hasItem(withFailureMessage( //
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2023-12-01"), hasAmount("EUR", 0.18), //
-                                        hasSource("ReleveDeCompte03.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_fr03.txt"), hasNote(null)))));
 
         // assert transaction
         assertThat(results, hasItem(withFailureMessage( //
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2023-12-29"), hasAmount("EUR", 0.05), //
-                                        hasSource("ReleveDeCompte03.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_fr03.txt"), hasNote(null)))));
     }
 
     @Test
-    public void testTransaccionesDeCuenta01()
+    public void testAccountStatementSummary_es01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "TransaccionesDeCuenta01.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "AccountStatementSummary_es01.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(0L));
@@ -4483,466 +4659,466 @@ public class TradeRepublicPDFExtractorTest
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2024-05-01"), hasAmount("EUR", 26.13), //
-                                        hasSource("TransaccionesDeCuenta01.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_es01.txt"), hasNote(null)))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-05-02"), hasAmount("EUR", 2600.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), //
+                        hasSource("AccountStatementSummary_es01.txt"), //
                         hasNote("Ingreso aceptado: ES00000000000000000000000 a DE00000000000000000000000"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-02"), hasAmount("EUR", 30.99), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("WATSON RESTAURANTS"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("WATSON RESTAURANTS"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-05-02"), hasAmount("EUR", 3.89), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Your Saveback payment"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Your Saveback payment"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-03"), hasAmount("EUR", 100.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("CALLE BLESA 38"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("CALLE BLESA 38"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-03"), hasAmount("EUR", 8000.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("PayOut to transit"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("PayOut to transit"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-04"), hasAmount("EUR", 23.10), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("KOSKA TAVERNA"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("KOSKA TAVERNA"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-05"), hasAmount("EUR", 49.90), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Amazon Prime*HG5HI9V74"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Amazon Prime*HG5HI9V74"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-05"), hasAmount("EUR", 19.36), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("SABADELL - GRAN VIA"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("SABADELL - GRAN VIA"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-07"), hasAmount("EUR", 14.44), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("AMAZON* 404-7152465-80"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("AMAZON* 404-7152465-80"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-08"), hasAmount("EUR", 12.88), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("AMAZON* 404-0339054-87"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("AMAZON* 404-0339054-87"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-08"), hasAmount("EUR", 5.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("BOCAARTE"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("BOCAARTE"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-09"), hasAmount("EUR", 274.15), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Revolut**9033*"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-09"), hasAmount("EUR", 7.04), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("AMAZON* 404-4939695-24"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("AMAZON* 404-4939695-24"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-11"), hasAmount("EUR", 105.64), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Revolut**9033*"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-12"), hasAmount("EUR", 300.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("CALLE BLESA 38"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("CALLE BLESA 38"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-12"), hasAmount("EUR", 200.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("CALLE BLESA 38"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("CALLE BLESA 38"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-12"), hasAmount("EUR", 300.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("CALLE BLESA 38"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("CALLE BLESA 38"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-12"), hasAmount("EUR", 18.33), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("PAYPAL *CABIFY"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("PAYPAL *CABIFY"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-12"), hasAmount("EUR", 192.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Revolut**9033*"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-14"), hasAmount("EUR", 15.16), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("McDonalds 72400528"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("McDonalds 72400528"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-14"), hasAmount("EUR", 25.77), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-14"), hasAmount("EUR", 8.24), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("AMAZON* 404-2912865-61"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("AMAZON* 404-2912865-61"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-16"), hasAmount("EUR", 148.96), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("AMAZON* 404-7202126-78"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("AMAZON* 404-7202126-78"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-16"), hasAmount("EUR", 29.49), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("WWW.AMAZON* 404-625052"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("WWW.AMAZON* 404-625052"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-20"), hasAmount("EUR", 6.81), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("BACKBLAZE INC"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("BACKBLAZE INC"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-21"), hasAmount("EUR", 2.92), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("WAYLET BENEFICIOS REPSOL"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("WAYLET BENEFICIOS REPSOL"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-24"), hasAmount("EUR", 14.15), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("MERCADONA CAN ROSELL"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("MERCADONA CAN ROSELL"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-24"), hasAmount("EUR", 61.23), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("WETACA"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("WETACA"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-24"), hasAmount("EUR", 4.50), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("RESTAURANT LA BORDA 2000"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("RESTAURANT LA BORDA 2000"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-25"), hasAmount("EUR", 4.66), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-28"), hasAmount("EUR", 8.98), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("WWW.AMAZON* 404-464344"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("WWW.AMAZON* 404-464344"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-29"), hasAmount("EUR", 3.98), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("WAYLET BENEFICIOS REPSOL"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("WAYLET BENEFICIOS REPSOL"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-05-29"), hasAmount("EUR", 2500.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), //
+                        hasSource("AccountStatementSummary_es01.txt"), //
                         hasNote("Ingreso aceptado: ES00000000000000000000000 a DE00000000000000000000000"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-31"), hasAmount("EUR", 70.89), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("WETACA"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("WETACA"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-31"), hasAmount("EUR", 35.86), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Nori - Sushi Cocktail"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Nori - Sushi Cocktail"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-06-01"), hasAmount("EUR", 6.49), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("WETACA"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("WETACA"))));
 
         // assert transaction
         assertThat(results, hasItem(withFailureMessage( //
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2024-06-01"), hasAmount("EUR", 32.61), //
-                                        hasSource("TransaccionesDeCuenta01.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_es01.txt"), hasNote(null)))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-01"), hasAmount("EUR", 20.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Revolut**9033*"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-02"), hasAmount("EUR", 182.90), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("PAYPAL *HENNESMAURI"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("PAYPAL *HENNESMAURI"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-06-03"), hasAmount("EUR", 2212.33), //
-                        hasSource("TransaccionesDeCuenta01.txt"), //
+                        hasSource("AccountStatementSummary_es01.txt"), //
                         hasNote("Ingreso aceptado: ES00000000000000000000000 a DE00000000000000000000000"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-06-03"), hasAmount("EUR", 8.57), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Your Saveback payment"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Your Saveback payment"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-04"), hasAmount("EUR", 13.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Revolut**9033*"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-04"), hasAmount("EUR", 3.50), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("TURIN LABORATORIO DI GELA"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("TURIN LABORATORIO DI GELA"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-05"), hasAmount("EUR", 17.80), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("RUSTIC BASEMENT"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("RUSTIC BASEMENT"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-06"), hasAmount("EUR", 46.64), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("DELICATESSEN ARGENTINA"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("DELICATESSEN ARGENTINA"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-06"), hasAmount("EUR", 3.50), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("TURIN LABORATORIO DI GELA"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("TURIN LABORATORIO DI GELA"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-07"), hasAmount("EUR", 10.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Revolut**9033*"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-07"), hasAmount("EUR", 13.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Revolut**9033*"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-11"), hasAmount("EUR", 9.99), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Tesla Spain, S.L."))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Tesla Spain, S.L."))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-11"), hasAmount("EUR", 25.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Revolut**9033*"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-11"), hasAmount("EUR", 0.60), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("D PARKING SOCIEDAD CIVIL"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("D PARKING SOCIEDAD CIVIL"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-12"), hasAmount("EUR", 50.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Revolut**9033*"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-12"), hasAmount("EUR", 34.99), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Gympass"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Gympass"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-13"), hasAmount("EUR", 180.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Revolut**9033*"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-14"), hasAmount("EUR", 29.97), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-15"), hasAmount("EUR", 15.59), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("BARCELONA - PARALELO"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("BARCELONA - PARALELO"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-15"), hasAmount("EUR", 440.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("CASHZONE"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("CASHZONE"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-15"), hasAmount("EUR", 450.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("CASHZONE"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("CASHZONE"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-17"), hasAmount("EUR", 101.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("RESTAURANT CAN FARELL, S."))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("RESTAURANT CAN FARELL, S."))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-18"), hasAmount("EUR", 250.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Revolut**9033*"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-18"), hasAmount("EUR", 2.50), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("TURIN LABORATORIO DI GELA"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("TURIN LABORATORIO DI GELA"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-06-18"), hasAmount("EUR", 75.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), //
+                        hasSource("AccountStatementSummary_es01.txt"), //
                         hasNote("Ingreso aceptado: ES00000000000000000000000 a DE00000000000000000000000"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-19"), hasAmount("EUR", 3.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("HOTEL MARIVELLA"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("HOTEL MARIVELLA"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-19"), hasAmount("EUR", 22.60), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("DE PAULA HAMBURGUESERIA"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("DE PAULA HAMBURGUESERIA"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-19"), hasAmount("EUR", 8.90), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("CAF. RTE. EL CISNE"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("CAF. RTE. EL CISNE"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-20"), hasAmount("EUR", 30.99), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("PAGATELIA SLU"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("PAGATELIA SLU"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-20"), hasAmount("EUR", 10.20), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Tesla Spain, S.L."))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Tesla Spain, S.L."))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-20"), hasAmount("EUR", 97.85), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("SUSHITA GREEN"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("SUSHITA GREEN"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-20"), hasAmount("EUR", 1.80), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("PARKING MORALEJA GREEN"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("PARKING MORALEJA GREEN"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-21"), hasAmount("EUR", 6.68), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("PAYPAL *OCTOPUSELEC OC"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("PAYPAL *OCTOPUSELEC OC"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-21"), hasAmount("EUR", 18.87), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Tesla Spain, S.L."))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Tesla Spain, S.L."))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-21"), hasAmount("EUR", 4.10), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("ALBISA QUETI"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("ALBISA QUETI"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-21"), hasAmount("EUR", 70.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("ROBERTO BESTEIRO"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("ROBERTO BESTEIRO"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-21"), hasAmount("EUR", 5.60), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("APARCAMIENTO"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("APARCAMIENTO"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-22"), hasAmount("EUR", 13.70), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("BODEGA CUZCO"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("BODEGA CUZCO"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-22"), hasAmount("EUR", 43.95), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("ALBISA QUETI"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("ALBISA QUETI"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-22"), hasAmount("EUR", 7.63), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("BACKBLAZE INC"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("BACKBLAZE INC"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-23"), hasAmount("EUR", 23.78), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Tesla Spain, S.L."))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Tesla Spain, S.L."))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-23"), hasAmount("EUR", 6.70), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("HELADERIA MENTA Y LIMON"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("HELADERIA MENTA Y LIMON"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-24"), hasAmount("EUR", 1.30), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("POPPY PARK SALAMANCA"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("POPPY PARK SALAMANCA"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-24"), hasAmount("EUR", 19.10), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("LOS CAPRICHOS DE MENESES"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("LOS CAPRICHOS DE MENESES"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-25"), hasAmount("EUR", 1050.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Revolut**9033*"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-25"), hasAmount("EUR", 29.50), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("MONTEFER"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("MONTEFER"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-25"), hasAmount("EUR", 10.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("DANIA"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("DANIA"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-06-25"), hasAmount("EUR", 3500.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), //
+                        hasSource("AccountStatementSummary_es01.txt"), //
                         hasNote("Ingreso aceptado: ES00000000000000000000000 a DE00000000000000000000000"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-26"), hasAmount("EUR", 5.45), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("PARKING COLON PZA MAYOR"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("PARKING COLON PZA MAYOR"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-28"), hasAmount("EUR", 158.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("HAYQUEESTAR"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("HAYQUEESTAR"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-29"), hasAmount("EUR", 23.68), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Tesla Spain, S.L."))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Tesla Spain, S.L."))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-29"), hasAmount("EUR", 13.96), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("LECLERC SALAMANCA"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("LECLERC SALAMANCA"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-29"), hasAmount("EUR", 17.70), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("RTE. MONTERO CASA COMIDAS"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("RTE. MONTERO CASA COMIDAS"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-29"), hasAmount("EUR", 8.20), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("EL CARACOL DEL BIERZO"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("EL CARACOL DEL BIERZO"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-29"), hasAmount("EUR", 17.30), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("OXLO A LO CANALLA"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("OXLO A LO CANALLA"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-30"), hasAmount("EUR", 16.32), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Tesla Spain, S.L."))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Tesla Spain, S.L."))));
 
         // assert transaction
         assertThat(results, hasItem(withFailureMessage( //
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2024-07-01"), hasAmount("EUR", 34.97), //
-                                        hasSource("TransaccionesDeCuenta01.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_es01.txt"), hasNote(null)))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-01"), hasAmount("EUR", 16.72), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Tesla Spain, S.L."))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Tesla Spain, S.L."))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-01"), hasAmount("EUR", 28.40), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("BONAREA TORREFARRERA"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("BONAREA TORREFARRERA"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-02"), hasAmount("EUR", 12.71), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("PAYPAL *OCTOPUSELEC OC"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("PAYPAL *OCTOPUSELEC OC"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-02"), hasAmount("EUR", 34.60), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("FICUS&PERSICA"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("FICUS&PERSICA"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-07-02"), hasAmount("EUR", 10.46), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Your Saveback payment"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Your Saveback payment"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-03"), hasAmount("EUR", 30.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Revolut**9033*"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-03"), hasAmount("EUR", 138.50), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("RINCON TIO GERONIMO"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("RINCON TIO GERONIMO"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-04"), hasAmount("EUR", 44.40), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("AREA 103"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("AREA 103"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-07-04"), hasAmount("EUR", 275.34), //
-                        hasSource("TransaccionesDeCuenta01.txt"), //
+                        hasSource("AccountStatementSummary_es01.txt"), //
                         hasNote("Ingreso aceptado: ES00000000000000000000000 a DE00000000000000000000000"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-06"), hasAmount("EUR", 41.31), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("ELIE PEIXETERS"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("ELIE PEIXETERS"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-06"), hasAmount("EUR", 4.35), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("FRUITES I VERDURES MINYON"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("FRUITES I VERDURES MINYON"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-06"), hasAmount("EUR", 42.55), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("Revolut**9033*"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-05-03"), hasAmount("EUR", 100.00), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("CALLE BLESA 38"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("CALLE BLESA 38"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-07"), hasAmount("EUR", 25.50), //
-                        hasSource("TransaccionesDeCuenta01.txt"), hasNote("SOYMA SERRALLERIA"))));
+                        hasSource("AccountStatementSummary_es01.txt"), hasNote("SOYMA SERRALLERIA"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-07-01"), hasAmount("EUR", 2102.40), //
-                        hasSource("TransaccionesDeCuenta01.txt"), //
+                        hasSource("AccountStatementSummary_es01.txt"), //
                         hasNote("Ingreso aceptado: ES00000000000000000000000 a DE00000000000000000000000"))));
     }
 
     @Test
-    public void testTransaccionesDeCuenta02()
+    public void testAccountStatementSummary_es02()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "TransaccionesDeCuenta02.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "AccountStatementSummary_es02.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(0L));
@@ -4956,52 +5132,52 @@ public class TradeRepublicPDFExtractorTest
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-01-02"), hasAmount("EUR", 2250.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-01-26"), hasAmount("EUR", 3800.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-02-01"), hasAmount("EUR", 900.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PayOut to transit"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PayOut to transit"))));
 
         // assert transaction
         assertThat(results, hasItem(withFailureMessage( //
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2024-02-01"), hasAmount("EUR", 10.07), //
-                                        hasSource("TransaccionesDeCuenta02.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_es02.txt"), hasNote(null)))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-02-08"), hasAmount("EUR", 300.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PayOut to transit"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PayOut to transit"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-02-18"), hasAmount("EUR", 1072.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PayOut to transit"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PayOut to transit"))));
 
         // assert transaction
         assertThat(results, hasItem(withFailureMessage( //
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2024-03-01"), hasAmount("EUR", 14.48), //
-                                        hasSource("TransaccionesDeCuenta02.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_es02.txt"), hasNote(null)))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-03-05"), hasAmount("EUR", 5809.91), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PayOut to transit"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PayOut to transit"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-03-20"), hasAmount("EUR", 1400.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-03-26"), hasAmount("EUR", 5000.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // assert transaction
@@ -5009,1029 +5185,1029 @@ public class TradeRepublicPDFExtractorTest
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2024-04-01"), hasAmount("EUR", 7.79), //
-                                        hasSource("TransaccionesDeCuenta02.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_es02.txt"), hasNote(null)))));
 
         // assert transaction
         assertThat(results, hasItem(fee(hasDate("2024-04-03"), hasAmount("EUR", 5.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Trade Republic Card"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Trade Republic Card"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-04-08"), hasAmount("EUR", 75.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("E.S.BALLUS BERGA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("E.S.BALLUS BERGA"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-04-08"), hasAmount("EUR", 9.96), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Reembolso por tu regalo"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Reembolso por tu regalo"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-04-11"), hasAmount("EUR", 8.95), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("FARMACIA IGNACIO JANE"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("FARMACIA IGNACIO JANE"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-04-13"), hasAmount("EUR", 9.60), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *BITWARDEN"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *BITWARDEN"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-04-15"), hasAmount("EUR", 111.70), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CASTELL DE ROSANES"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CASTELL DE ROSANES"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-04-16"), hasAmount("EUR", 34.99), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *WALLAPOP WALLA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *WALLAPOP WALLA"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-04-17"), hasAmount("EUR", 2700.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-04-18"), hasAmount("EUR", 2600.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PayOut to transit"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PayOut to transit"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-04-20"), hasAmount("EUR", 7.16), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("BACKBLAZE INC"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("BACKBLAZE INC"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-04-23"), hasAmount("EUR", 10.91), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *COLEGIODERE"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *COLEGIODERE"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-04-24"), hasAmount("EUR", 1612.41), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-20"), hasAmount("EUR", 6.81), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("BACKBLAZE INC"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("BACKBLAZE INC"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-03-01"), hasAmount("EUR", 2000.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-04-24"), hasAmount("EUR", 8.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CANSALADERIA ROSA MARI"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CANSALADERIA ROSA MARI"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-04-25"), hasAmount("EUR", 168.43), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *WALLAPOP WALLA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *WALLAPOP WALLA"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-04-25"), hasAmount("EUR", 2300.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-04-26"), hasAmount("EUR", 9.12), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-04-26"), hasAmount("EUR", 0.10), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("WETACA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("WETACA"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-04-26"), hasAmount("EUR", 0.10), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("WETACA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("WETACA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-04-26"), hasAmount("EUR", 300.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**9033*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-04-26"), hasAmount("EUR", 140.98), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**9033*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-04-27"), hasAmount("EUR", 39.88), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("GPV VILLA OLIMPICA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("GPV VILLA OLIMPICA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-04-29"), hasAmount("EUR", 61.46), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Nori - Sushi Cocktail"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Nori - Sushi Cocktail"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-04-29"), hasAmount("EUR", 4287.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-05-02"), hasAmount("EUR", 2600.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-02"), hasAmount("EUR", 30.99), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("WATSON RESTAURANTS"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("WATSON RESTAURANTS"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-05-02"), hasAmount("EUR", 3.89), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Your Saveback payment"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Your Saveback payment"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-05-03"), hasAmount("EUR", 100.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CALLE BLESA 38"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CALLE BLESA 38"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-03"), hasAmount("EUR", 100.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CALLE BLESA 38"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CALLE BLESA 38"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-03"), hasAmount("EUR", 8000.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PayOut to transit"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PayOut to transit"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-04"), hasAmount("EUR", 23.10), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("KOSKA TAVERNA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("KOSKA TAVERNA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-05"), hasAmount("EUR", 49.90), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Amazon Prime*HG5HI9V74"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Amazon Prime*HG5HI9V74"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-05"), hasAmount("EUR", 19.36), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("SABADELL - GRAN VIA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("SABADELL - GRAN VIA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-07"), hasAmount("EUR", 14.44), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("AMAZON* 404-7152465-80"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("AMAZON* 404-7152465-80"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-08"), hasAmount("EUR", 12.88), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("AMAZON* 404-0339054-87"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("AMAZON* 404-0339054-87"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-08"), hasAmount("EUR", 5.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("BOCAARTE"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("BOCAARTE"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-09"), hasAmount("EUR", 274.15), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**9033*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-09"), hasAmount("EUR", 7.04), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("AMAZON* 404-4939695-24"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("AMAZON* 404-4939695-24"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-11"), hasAmount("EUR", 105.64), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**9033*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-12"), hasAmount("EUR", 300.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CALLE BLESA 38"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CALLE BLESA 38"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-12"), hasAmount("EUR", 200.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CALLE BLESA 38"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CALLE BLESA 38"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-12"), hasAmount("EUR", 300.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CALLE BLESA 38"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CALLE BLESA 38"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-12"), hasAmount("EUR", 18.33), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *CABIFY"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *CABIFY"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-12"), hasAmount("EUR", 192.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**9033*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-14"), hasAmount("EUR", 15.16), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("McDonalds 72400528"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("McDonalds 72400528"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-14"), hasAmount("EUR", 25.77), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-14"), hasAmount("EUR", 8.24), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("AMAZON* 404-2912865-61"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("AMAZON* 404-2912865-61"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-16"), hasAmount("EUR", 148.96), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("AMAZON* 404-7202126-78"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("AMAZON* 404-7202126-78"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-16"), hasAmount("EUR", 29.49), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("WWW.AMAZON* 404-625052"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("WWW.AMAZON* 404-625052"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-21"), hasAmount("EUR", 2.92), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("WAYLET BENEFICIOS REPSOL"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("WAYLET BENEFICIOS REPSOL"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-24"), hasAmount("EUR", 14.15), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("MERCADONA CAN ROSELL"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("MERCADONA CAN ROSELL"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-24"), hasAmount("EUR", 61.23), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("WETACA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("WETACA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-24"), hasAmount("EUR", 4.50), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("RESTAURANT LA BORDA 2000"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("RESTAURANT LA BORDA 2000"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-25"), hasAmount("EUR", 4.66), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-28"), hasAmount("EUR", 8.98), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("WWW.AMAZON* 404-464344"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("WWW.AMAZON* 404-464344"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-29"), hasAmount("EUR", 3.98), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("WAYLET BENEFICIOS REPSOL"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("WAYLET BENEFICIOS REPSOL"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-05-29"), hasAmount("EUR", 2500.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-31"), hasAmount("EUR", 70.89), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("WETACA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("WETACA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-05-31"), hasAmount("EUR", 35.86), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Nori - Sushi Cocktail"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Nori - Sushi Cocktail"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-06-01"), hasAmount("EUR", 6.49), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("WETACA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("WETACA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-01"), hasAmount("EUR", 20.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**9033*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-02"), hasAmount("EUR", 182.90), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *HENNESMAURI"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *HENNESMAURI"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-06-03"), hasAmount("EUR", 2212.33), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-06-03"), hasAmount("EUR", 8.57), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Your Saveback payment"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Your Saveback payment"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-04"), hasAmount("EUR", 13.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**9033*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-04"), hasAmount("EUR", 3.50), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("TURIN LABORATORIO DI GELA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("TURIN LABORATORIO DI GELA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-05"), hasAmount("EUR", 17.80), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("RUSTIC BASEMENT"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("RUSTIC BASEMENT"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-06"), hasAmount("EUR", 46.64), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("DELICATESSEN ARGENTINA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("DELICATESSEN ARGENTINA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-06"), hasAmount("EUR", 3.50), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("TURIN LABORATORIO DI GELA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("TURIN LABORATORIO DI GELA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-07"), hasAmount("EUR", 10.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**9033*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-07"), hasAmount("EUR", 13.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**9033*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-07"), hasAmount("EUR", 25.50), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("SOYMA SERRALLERIA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("SOYMA SERRALLERIA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-11"), hasAmount("EUR", 9.99), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Tesla Spain, S.L."))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Tesla Spain, S.L."))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-11"), hasAmount("EUR", 25.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**9033*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-11"), hasAmount("EUR", 0.60), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("D PARKING SOCIEDAD CIVIL"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("D PARKING SOCIEDAD CIVIL"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-12"), hasAmount("EUR", 50.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**9033*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-12"), hasAmount("EUR", 34.99), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Gympass"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Gympass"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-13"), hasAmount("EUR", 180.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**9033*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-14"), hasAmount("EUR", 29.97), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-15"), hasAmount("EUR", 15.59), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("BARCELONA - PARALELO"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("BARCELONA - PARALELO"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-15"), hasAmount("EUR", 440.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CASHZONE"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CASHZONE"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-15"), hasAmount("EUR", 450.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CASHZONE"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CASHZONE"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-17"), hasAmount("EUR", 101.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("RESTAURANT CAN FARELL, S."))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("RESTAURANT CAN FARELL, S."))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-18"), hasAmount("EUR", 250.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**9033*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-18"), hasAmount("EUR", 2.50), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("TURIN LABORATORIO DI GELA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("TURIN LABORATORIO DI GELA"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-06-18"), hasAmount("EUR", 75.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-19"), hasAmount("EUR", 3.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("HOTEL MARIVELLA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("HOTEL MARIVELLA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-19"), hasAmount("EUR", 22.60), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("DE PAULA HAMBURGUESERIA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("DE PAULA HAMBURGUESERIA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-19"), hasAmount("EUR", 8.90), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CAF. RTE. EL CISNE"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CAF. RTE. EL CISNE"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-20"), hasAmount("EUR", 30.99), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAGATELIA SLU"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAGATELIA SLU"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-20"), hasAmount("EUR", 10.20), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Tesla Spain, S.L."))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Tesla Spain, S.L."))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-20"), hasAmount("EUR", 97.85), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("SUSHITA GREEN"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("SUSHITA GREEN"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-20"), hasAmount("EUR", 1.80), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PARKING MORALEJA GREEN"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PARKING MORALEJA GREEN"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-21"), hasAmount("EUR", 6.68), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *OCTOPUSELEC OC"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *OCTOPUSELEC OC"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-21"), hasAmount("EUR", 18.87), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Tesla Spain, S.L."))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Tesla Spain, S.L."))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-21"), hasAmount("EUR", 4.10), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("ALBISA QUETI"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("ALBISA QUETI"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-21"), hasAmount("EUR", 70.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("ROBERTO BESTEIRO"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("ROBERTO BESTEIRO"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-21"), hasAmount("EUR", 5.60), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("APARCAMIENTO"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("APARCAMIENTO"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-22"), hasAmount("EUR", 13.70), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("BODEGA CUZCO"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("BODEGA CUZCO"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-22"), hasAmount("EUR", 43.95), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("ALBISA QUETI"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("ALBISA QUETI"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-22"), hasAmount("EUR", 7.63), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("BACKBLAZE INC"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("BACKBLAZE INC"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-23"), hasAmount("EUR", 23.78), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Tesla Spain, S.L."))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Tesla Spain, S.L."))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-23"), hasAmount("EUR", 6.70), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("HELADERIA MENTA Y LIMON"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("HELADERIA MENTA Y LIMON"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-24"), hasAmount("EUR", 1.30), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("POPPY PARK SALAMANCA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("POPPY PARK SALAMANCA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-24"), hasAmount("EUR", 19.10), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("LOS CAPRICHOS DE MENESES"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("LOS CAPRICHOS DE MENESES"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-25"), hasAmount("EUR", 1050.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**9033*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-25"), hasAmount("EUR", 29.50), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("MONTEFER"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("MONTEFER"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-25"), hasAmount("EUR", 10.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("DANIA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("DANIA"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-06-25"), hasAmount("EUR", 3500.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-26"), hasAmount("EUR", 5.45), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PARKING COLON PZA MAYOR"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PARKING COLON PZA MAYOR"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-28"), hasAmount("EUR", 158.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("HAYQUEESTAR"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("HAYQUEESTAR"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-29"), hasAmount("EUR", 23.68), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Tesla Spain, S.L."))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Tesla Spain, S.L."))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-29"), hasAmount("EUR", 13.96), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("LECLERC SALAMANCA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("LECLERC SALAMANCA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-29"), hasAmount("EUR", 17.70), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("RTE. MONTERO CASA COMIDAS"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("RTE. MONTERO CASA COMIDAS"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-29"), hasAmount("EUR", 8.20), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("EL CARACOL DEL BIERZO"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("EL CARACOL DEL BIERZO"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-29"), hasAmount("EUR", 17.30), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("OXLO A LO CANALLA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("OXLO A LO CANALLA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-06-30"), hasAmount("EUR", 16.32), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Tesla Spain, S.L."))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Tesla Spain, S.L."))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-01"), hasAmount("EUR", 16.72), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Tesla Spain, S.L."))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Tesla Spain, S.L."))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-01"), hasAmount("EUR", 28.40), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("BONAREA TORREFARRERA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("BONAREA TORREFARRERA"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-07-01"), hasAmount("EUR", 2102.40), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-02"), hasAmount("EUR", 12.71), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *OCTOPUSELEC OC"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *OCTOPUSELEC OC"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-02"), hasAmount("EUR", 34.60), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("FICUS&PERSICA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("FICUS&PERSICA"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-07-02"), hasAmount("EUR", 10.46), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Your Saveback payment"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Your Saveback payment"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-03"), hasAmount("EUR", 30.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**9033*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-03"), hasAmount("EUR", 138.50), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("RINCON TIO GERONIMO"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("RINCON TIO GERONIMO"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-04"), hasAmount("EUR", 44.40), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("AREA 103"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("AREA 103"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-07-04"), hasAmount("EUR", 275.34), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-06"), hasAmount("EUR", 41.31), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("ELIE PEIXETERS"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("ELIE PEIXETERS"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-06"), hasAmount("EUR", 4.35), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("FRUITES I VERDURES MINYON"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("FRUITES I VERDURES MINYON"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-06"), hasAmount("EUR", 42.55), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**9033*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-09"), hasAmount("EUR", 10.60), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Gelateria Bonastre"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Gelateria Bonastre"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-10"), hasAmount("EUR", 9.39), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PA SERRA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PA SERRA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-10"), hasAmount("EUR", 83.61), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("DELICATESSEN ARGENTINA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("DELICATESSEN ARGENTINA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-11"), hasAmount("EUR", 34.32), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-11"), hasAmount("EUR", 9.99), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Tesla Spain, S.L."))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Tesla Spain, S.L."))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-12"), hasAmount("EUR", 34.99), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Wellhub Gympass EU"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Wellhub Gympass EU"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-12"), hasAmount("EUR", 21.13), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CARNICERIA ANGLADA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CARNICERIA ANGLADA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-12"), hasAmount("EUR", 65.98), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("TRADICIO PEIXATERA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("TRADICIO PEIXATERA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-12"), hasAmount("EUR", 5.45), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("ESTANC CARRER BLAI EXP 18"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("ESTANC CARRER BLAI EXP 18"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-17"), hasAmount("EUR", 25.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**9033*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-17"), hasAmount("EUR", 3.50), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("TURIN LABORATORIO DI GELA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("TURIN LABORATORIO DI GELA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-19"), hasAmount("EUR", 390.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CASHZONE"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CASHZONE"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-19"), hasAmount("EUR", 390.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CASHZONE"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CASHZONE"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-20"), hasAmount("EUR", 6.38), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("BACKBLAZE INC"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("BACKBLAZE INC"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-22"), hasAmount("EUR", 39.99), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Amazon.es*YZ4JT5LY5"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Amazon.es*YZ4JT5LY5"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-07-24"), hasAmount("EUR", 3500.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-24"), hasAmount("EUR", 500.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**9033*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-24"), hasAmount("EUR", 500.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**9033*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-25"), hasAmount("EUR", 2368.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**3808*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**3808*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-26"), hasAmount("EUR", 359.97), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("MATISMO SL"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("MATISMO SL"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-07-29"), hasAmount("EUR", 269.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Starlink Internet Service"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Starlink Internet Service"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-01"), hasAmount("EUR", 47.85), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("AMZN Mktp ES*A12NY74B5"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("AMZN Mktp ES*A12NY74B5"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-01"), hasAmount("EUR", 78.97), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("ADT CORREOS"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("ADT CORREOS"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-01"), hasAmount("EUR", 7.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CAFE Y BAR"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CAFE Y BAR"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-08-01"), hasAmount("EUR", 2177.33), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-02"), hasAmount("EUR", 50.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**9033*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**9033*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-02"), hasAmount("EUR", 68.13), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("WETACA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("WETACA"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-08-02"), hasAmount("EUR", 13.92), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Your Saveback payment"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Your Saveback payment"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-06"), hasAmount("EUR", 15.50), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("LA GELATERIA DEL FRANCESC"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("LA GELATERIA DEL FRANCESC"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-06"), hasAmount("EUR", 48.50), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("LA GUERITA MEXICANA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("LA GUERITA MEXICANA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-08"), hasAmount("EUR", 38.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Starlink Internet Service"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Starlink Internet Service"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-08-09"), hasAmount("EUR", 500.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("101280516"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("101280516"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-09"), hasAmount("EUR", 500.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("101280516"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("101280516"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-10"), hasAmount("EUR", 200.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CALLE BLESA 38"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CALLE BLESA 38"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-10"), hasAmount("EUR", 300.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CALLE BLESA 38"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CALLE BLESA 38"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-10"), hasAmount("EUR", 300.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CALLE BLESA 38"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CALLE BLESA 38"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-10"), hasAmount("EUR", 8.40), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("BAR PISTACHO"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("BAR PISTACHO"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-10"), hasAmount("EUR", 21.54), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("ENDOLLA BSM"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("ENDOLLA BSM"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-11"), hasAmount("EUR", 9.99), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Tesla Spain, S.L."))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Tesla Spain, S.L."))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-12"), hasAmount("EUR", 36.99), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Wellhub Gympass EU"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Wellhub Gympass EU"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-12"), hasAmount("EUR", 30.99), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAGATELIA SLU"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAGATELIA SLU"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-16"), hasAmount("EUR", 70.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("EL FORN INTRAMURALLA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("EL FORN INTRAMURALLA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-17"), hasAmount("EUR", 51.35), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *DRSALSAS"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *DRSALSAS"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-17"), hasAmount("EUR", 79.43), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *WALLAPOP WALLA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *WALLAPOP WALLA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-18"), hasAmount("EUR", 133.18), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *WALLAPOP WALLA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *WALLAPOP WALLA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-18"), hasAmount("EUR", 6.59), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-19"), hasAmount("EUR", 9.37), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("REPSOL WAYLET"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("REPSOL WAYLET"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-20"), hasAmount("EUR", 12.56), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *BURGERKINGS"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *BURGERKINGS"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-20"), hasAmount("EUR", 7.03), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("BACKBLAZE INC"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("BACKBLAZE INC"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-22"), hasAmount("EUR", 109.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("RESTAURANT SANT MARC"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("RESTAURANT SANT MARC"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-08-23"), hasAmount("EUR", 4300.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-24"), hasAmount("EUR", 330.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("BOREAL CAMPERS"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("BOREAL CAMPERS"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-27"), hasAmount("EUR", 170.34), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-30"), hasAmount("EUR", 20.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("La Barana de Patum"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("La Barana de Patum"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-31"), hasAmount("EUR", 1.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("BRG PROGRES, SLU"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("BRG PROGRES, SLU"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-08-31"), hasAmount("EUR", 0.65), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("BRG PROGRES, SLU"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("BRG PROGRES, SLU"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-01"), hasAmount("EUR", 52.50), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Nori - Sushi Cocktail"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Nori - Sushi Cocktail"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-09-02"), hasAmount("EUR", 981.12), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-09-02"), hasAmount("EUR", 8.03), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Your Saveback payment"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Your Saveback payment"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-03"), hasAmount("EUR", 5.60), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("FORN LSTOP"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("FORN LSTOP"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-03"), hasAmount("EUR", 3.15), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("DICKENS"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("DICKENS"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-03"), hasAmount("EUR", 50.63), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("AMAZON* W95DW67D5"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("AMAZON* W95DW67D5"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-05"), hasAmount("EUR", 24.71), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *BURGERKINGS"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *BURGERKINGS"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-05"), hasAmount("EUR", 830.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**3808*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**3808*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-05"), hasAmount("EUR", 9.80), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("FUNKY BRUMMEL"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("FUNKY BRUMMEL"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-06"), hasAmount("EUR", 50.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**3808*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**3808*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-07"), hasAmount("EUR", 5.50), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("La Inquietta foodtruck"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("La Inquietta foodtruck"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-07"), hasAmount("EUR", 23.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("COCINA ARTESANA NOMADAS S"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("COCINA ARTESANA NOMADAS S"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-09"), hasAmount("EUR", 38.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("STARLINK INTERNET"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("STARLINK INTERNET"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-09"), hasAmount("EUR", 130.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**3808*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**3808*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-09"), hasAmount("EUR", 36.52), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("GRUPOILNET"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("GRUPOILNET"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-09-10"), hasAmount("EUR", 850.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-11"), hasAmount("EUR", 9.99), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Tesla Spain, S.L."))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Tesla Spain, S.L."))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-11"), hasAmount("EUR", 32.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PERRUQUERIA ANGEL MANCEBO"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PERRUQUERIA ANGEL MANCEBO"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-12"), hasAmount("EUR", 36.99), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Wellhub Gympass EU"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Wellhub Gympass EU"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-12"), hasAmount("EUR", 44.60), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("EL FORN INTRAMURALLA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("EL FORN INTRAMURALLA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-12"), hasAmount("EUR", 5.53), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("IBERDROLA SMART MOBILITY"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("IBERDROLA SMART MOBILITY"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-13"), hasAmount("EUR", 100.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CALLE BLESA 38"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CALLE BLESA 38"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-13"), hasAmount("EUR", 50.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**3808*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**3808*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-13"), hasAmount("EUR", 89.52), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Nori - Sushi Cocktail"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Nori - Sushi Cocktail"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-13"), hasAmount("EUR", 23.75), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Amazon.es*XW0EP8045"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Amazon.es*XW0EP8045"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-14"), hasAmount("EUR", 21.18), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("AMZN Mktp ES*409SL18N5"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("AMZN Mktp ES*409SL18N5"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-15"), hasAmount("EUR", 16.98), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("AMZN Mktp ES*636319RW5"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("AMZN Mktp ES*636319RW5"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-15"), hasAmount("EUR", 46.50), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("EL CHANGARRITO"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("EL CHANGARRITO"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-16"), hasAmount("EUR", 11.50), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CAFETERIA LAVAZZA"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CAFETERIA LAVAZZA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-17"), hasAmount("EUR", 11.63), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-18"), hasAmount("EUR", 1.70), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("SUPERFOTO"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("SUPERFOTO"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-18"), hasAmount("EUR", 1.70), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("MARCELINO"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("MARCELINO"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-18"), hasAmount("EUR", 26.77), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Amazon.es*T63T13VB4"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Amazon.es*T63T13VB4"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-18"), hasAmount("EUR", 284.23), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("VISION24H"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("VISION24H"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-19"), hasAmount("EUR", 22.77), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *ALIPAY EUR"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-20"), hasAmount("EUR", 23.60), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("PAYPAL *GLOVO"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("PAYPAL *GLOVO"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-20"), hasAmount("EUR", 6.97), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("BACKBLAZE INC"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("BACKBLAZE INC"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-21"), hasAmount("EUR", 230.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CALLE BLESA 38"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CALLE BLESA 38"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-21"), hasAmount("EUR", 300.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CALLE BLESA 38"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CALLE BLESA 38"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-21"), hasAmount("EUR", 300.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CALLE BLESA 38"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CALLE BLESA 38"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-22"), hasAmount("EUR", 41.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**3808*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**3808*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-23"), hasAmount("EUR", 20.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**3808*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**3808*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-24"), hasAmount("EUR", 700.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**3808*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**3808*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-24"), hasAmount("EUR", 1280.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Revolut**3808*"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Revolut**3808*"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-24"), hasAmount("EUR", 503.75), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("FANTASIA HOTELES AND RESO"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("FANTASIA HOTELES AND RESO"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-24"), hasAmount("EUR", 7.95), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("BRICO ELKANO"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("BRICO ELKANO"))));
 
         // check transaction
         assertThat(results, hasItem(deposit(hasDate("2024-09-25"), hasAmount("EUR", 32450.00), //
-                        hasSource("TransaccionesDeCuenta02.txt"), //
+                        hasSource("AccountStatementSummary_es02.txt"), //
                         hasNote("Ingreso aceptado: ES0000000000000000000000 a DE00000000000000000000"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-29"), hasAmount("EUR", 9.99), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("Audible ES"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("Audible ES"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-29"), hasAmount("EUR", 15.03), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CHARGING SESSION (EV)"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CHARGING SESSION (EV)"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-09-29"), hasAmount("EUR", 137.50), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("RTE CAN ROIG"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("RTE CAN ROIG"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-10-01"), hasAmount("EUR", 6.93), //
-                        hasSource("TransaccionesDeCuenta02.txt"), hasNote("CHARGING SESSION (EV)"))));
+                        hasSource("AccountStatementSummary_es02.txt"), hasNote("CHARGING SESSION (EV)"))));
 
         // check unsupported transaction
         assertThat(results, hasItem(withFailureMessage( //
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2024-05-01"), hasAmount("EUR", 26.13), //
-                                        hasSource("TransaccionesDeCuenta02.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_es02.txt"), hasNote(null)))));
 
         // check unsupported transaction
         assertThat(results, hasItem(withFailureMessage( //
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2024-06-01"), hasAmount("EUR", 32.61), //
-                                        hasSource("TransaccionesDeCuenta02.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_es02.txt"), hasNote(null)))));
 
         // check unsupported transaction
         assertThat(results, hasItem(withFailureMessage( //
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2024-07-01"), hasAmount("EUR", 34.97), //
-                                        hasSource("TransaccionesDeCuenta02.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_es02.txt"), hasNote(null)))));
 
         // check unsupported transaction
         assertThat(results, hasItem(withFailureMessage( //
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2024-08-01"), hasAmount("EUR", 42.15), //
-                                        hasSource("TransaccionesDeCuenta02.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_es02.txt"), hasNote(null)))));
 
         // check unsupported transaction
         assertThat(results, hasItem(withFailureMessage( //
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2024-09-01"), hasAmount("EUR", 45.27), //
-                                        hasSource("TransaccionesDeCuenta02.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_es02.txt"), hasNote(null)))));
 
         // check unsupported transaction
         assertThat(results, hasItem(withFailureMessage( //
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2024-10-01"), hasAmount("EUR", 64.64), //
-                                        hasSource("TransaccionesDeCuenta02.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_es02.txt"), hasNote(null)))));
     }
 
     @Test
-    public void testTransaccionesDeCuenta03()
+    public void testAccountStatementSummary_es03()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "TransaccionesDeCuenta03.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "AccountStatementSummary_es03.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(0L));
@@ -6048,90 +6224,90 @@ public class TradeRepublicPDFExtractorTest
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2024-12-02"), hasAmount("EUR", 113.59), //
-                                        hasSource("TransaccionesDeCuenta03.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_es03.txt"), hasNote(null)))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-12-02"), hasAmount("EUR", 15.00), //
-                        hasSource("TransaccionesDeCuenta03.txt"), hasNote("Your Saveback payment"))));
+                        hasSource("AccountStatementSummary_es03.txt"), hasNote("Your Saveback payment"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-12-11"), hasAmount("EUR", 9.99), //
-                        hasSource("TransaccionesDeCuenta03.txt"), hasNote("Tesla Spain, S.L."))));
+                        hasSource("AccountStatementSummary_es03.txt"), hasNote("Tesla Spain, S.L."))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-12-11"), hasAmount("EUR", 32.00), //
-                        hasSource("TransaccionesDeCuenta03.txt"), hasNote("PERRUQUERIA ANGEL MANCEBO"))));
+                        hasSource("AccountStatementSummary_es03.txt"), hasNote("PERRUQUERIA ANGEL MANCEBO"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-12-12"), hasAmount("EUR", 54.56), //
-                        hasSource("TransaccionesDeCuenta03.txt"), hasNote("PAYPAL *ZALANDOSE"))));
+                        hasSource("AccountStatementSummary_es03.txt"), hasNote("PAYPAL *ZALANDOSE"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-12-13"), hasAmount("EUR", 9.00), //
-                        hasSource("TransaccionesDeCuenta03.txt"), hasNote("TAXI LLIC. 570"))));
+                        hasSource("AccountStatementSummary_es03.txt"), hasNote("TAXI LLIC. 570"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-12-22"), hasAmount("EUR", 54.06), //
-                        hasSource("TransaccionesDeCuenta03.txt"), hasNote("RESTAURANTE ELIM"))));
+                        hasSource("AccountStatementSummary_es03.txt"), hasNote("RESTAURANTE ELIM"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-12-23"), hasAmount("EUR", 1100.00), //
-                        hasSource("TransaccionesDeCuenta03.txt"), hasNote("Revolut**3808*"))));
+                        hasSource("AccountStatementSummary_es03.txt"), hasNote("Revolut**3808*"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2024-12-27"), hasAmount("EUR", 5900.00), //
-                        hasSource("TransaccionesDeCuenta03.txt"), //
+                        hasSource("AccountStatementSummary_es03.txt"), //
                         hasNote("Ingreso aceptado: ES1235830002290012888722 a JP99672109888010680123"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-12-28"), hasAmount("EUR", 132.35), //
-                        hasSource("TransaccionesDeCuenta03.txt"), hasNote("MONTEFER"))));
+                        hasSource("AccountStatementSummary_es03.txt"), hasNote("MONTEFER"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-12-29"), hasAmount("EUR", 9.20), //
-                        hasSource("TransaccionesDeCuenta03.txt"), hasNote("Tesla Spain, S.L."))));
+                        hasSource("AccountStatementSummary_es03.txt"), hasNote("Tesla Spain, S.L."))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-12-29"), hasAmount("EUR", 0.20), //
-                        hasSource("TransaccionesDeCuenta03.txt"), hasNote("APARCAMIENTO PALENCIA"))));
+                        hasSource("AccountStatementSummary_es03.txt"), hasNote("APARCAMIENTO PALENCIA"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-12-30"), hasAmount("EUR", 28.08), //
-                        hasSource("TransaccionesDeCuenta03.txt"), hasNote("IBERDROLA SMART MOBILITY"))));
+                        hasSource("AccountStatementSummary_es03.txt"), hasNote("IBERDROLA SMART MOBILITY"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-12-30"), hasAmount("EUR", 95.00), //
-                        hasSource("TransaccionesDeCuenta03.txt"), hasNote("MESON DE LA DOLORES"))));
+                        hasSource("AccountStatementSummary_es03.txt"), hasNote("MESON DE LA DOLORES"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-12-30"), hasAmount("EUR", 19.70), //
-                        hasSource("TransaccionesDeCuenta03.txt"), hasNote("FARMACIA CENTRAL"))));
+                        hasSource("AccountStatementSummary_es03.txt"), hasNote("FARMACIA CENTRAL"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-12-30"), hasAmount("EUR", 12.85), //
-                        hasSource("TransaccionesDeCuenta03.txt"), hasNote("WWW.ENDESAX.COM"))));
+                        hasSource("AccountStatementSummary_es03.txt"), hasNote("WWW.ENDESAX.COM"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2024-12-30"), hasAmount("EUR", 9.60), //
-                        hasSource("TransaccionesDeCuenta03.txt"), hasNote("WAYLET"))));
+                        hasSource("AccountStatementSummary_es03.txt"), hasNote("WAYLET"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-12-22"), hasAmount("EUR", 43.10), //
-                        hasSource("TransaccionesDeCuenta03.txt"), hasNote("ZARA MADRID CC MORALEJA"))));
+                        hasSource("AccountStatementSummary_es03.txt"), hasNote("ZARA MADRID CC MORALEJA"))));
 
         // check transaction
         assertThat(results, hasItem(removal(hasDate("2024-12-29"), hasAmount("EUR", 17.07), //
-                        hasSource("TransaccionesDeCuenta03.txt"), hasNote("Tesla Spain, S.L."))));
+                        hasSource("AccountStatementSummary_es03.txt"), hasNote("Tesla Spain, S.L."))));
     }
 
     @Test
-    public void testTransaccionesDeCuenta04()
+    public void testAccountStatementSummary_es04()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "TransaccionesDeCuenta04.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "AccountStatementSummary_es04.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(0L));
@@ -6148,25 +6324,25 @@ public class TradeRepublicPDFExtractorTest
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2024-11-01"), hasAmount("EUR", 124.66), //
-                                        hasSource("TransaccionesDeCuenta04.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_es04.txt"), hasNote(null)))));
 
         // assert transaction
         assertThat(results, hasItem(withFailureMessage( //
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2024-12-02"), hasAmount("EUR", 113.59), //
-                                        hasSource("TransaccionesDeCuenta04.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_es04.txt"), hasNote(null)))));
 
     }
 
     @Test
-    public void testTransaccionesDeCuenta05()
+    public void testAccountStatementSummary_es05()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "TransaccionesDeCuenta05.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "AccountStatementSummary_es05.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(0L));
@@ -6183,34 +6359,34 @@ public class TradeRepublicPDFExtractorTest
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2025-03-01"), hasAmount("EUR", 2.29), //
-                                        hasSource("TransaccionesDeCuenta05.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_es05.txt"), hasNote(null)))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-03-02"), hasAmount("EUR", 1.00), //
-                        hasSource("TransaccionesDeCuenta05.txt"), hasNote("HrhUNwjjL WMXjOiKn LL"))));
+                        hasSource("AccountStatementSummary_es05.txt"), hasNote("HrhUNwjjL WMXjOiKn LL"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2025-03-03"), hasAmount("EUR", 1425.00), //
-                        hasSource("TransaccionesDeCuenta05.txt"), //
+                        hasSource("AccountStatementSummary_es05.txt"), //
                         hasNote("Ingreso aceptado: PX12345678901234567890 a PX12345678901234567890"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2025-03-03"), hasAmount("EUR", 2.69), //
-                        hasSource("TransaccionesDeCuenta05.txt"), hasNote("Your Saveback payment"))));
+                        hasSource("AccountStatementSummary_es05.txt"), hasNote("Your Saveback payment"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-03-22"), hasAmount("EUR", 51.00), //
-                        hasSource("TransaccionesDeCuenta05.txt"), hasNote("PayOut to transit"))));
+                        hasSource("AccountStatementSummary_es05.txt"), hasNote("PayOut to transit"))));
     }
 
     @Test
-    public void testTransaccionesDeCuenta06()
+    public void testAccountStatementSummary_es06()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "TransaccionesDeCuenta06.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "AccountStatementSummary_es06.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(0L));
@@ -6227,25 +6403,25 @@ public class TradeRepublicPDFExtractorTest
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2025-02-01"), hasAmount("EUR", 115.90), //
-                                        hasSource("TransaccionesDeCuenta06.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_es06.txt"), hasNote(null)))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-02-01"), hasAmount("EUR", 20.00), //
-                        hasSource("TransaccionesDeCuenta06.txt"), hasNote("LA MARMOTTE"))));
+                        hasSource("AccountStatementSummary_es06.txt"), hasNote("LA MARMOTTE"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-02-01"), hasAmount("EUR", 49.50), //
-                        hasSource("TransaccionesDeCuenta06.txt"), hasNote("R A S L"))));
+                        hasSource("AccountStatementSummary_es06.txt"), hasNote("R A S L"))));
     }
 
     @Test
-    public void testTransaccionesDeCuenta07()
+    public void testAccountStatementSummary_es07()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "TransaccionesDeCuenta07.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "AccountStatementSummary_es07.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(0L));
@@ -6262,39 +6438,39 @@ public class TradeRepublicPDFExtractorTest
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2025-06-01"), hasAmount("EUR", 28.91), //
-                                        hasSource("TransaccionesDeCuenta07.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_es07.txt"), hasNote(null)))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2025-06-19"), hasAmount("EUR", 10000.00), //
-                        hasSource("TransaccionesDeCuenta07.txt"), //
+                        hasSource("AccountStatementSummary_es07.txt"), //
                         hasNote("Incoming transfer from YHjZyNS IQufQTD wPaldIXA"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2025-06-23"), hasAmount("EUR", 15000.00), //
-                        hasSource("TransaccionesDeCuenta07.txt"), //
+                        hasSource("AccountStatementSummary_es07.txt"), //
                         hasNote("Incoming transfer from lMsasPJ reIAvsN mAFbBROD"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-06-27"), hasAmount("EUR", 10.71), //
-                        hasSource("TransaccionesDeCuenta07.txt"), hasNote("WWW.AMAZON.* 646JH4Q44"))));
+                        hasSource("AccountStatementSummary_es07.txt"), hasNote("WWW.AMAZON.* 646JH4Q44"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-06-27"), hasAmount("EUR", 50.00), //
-                        hasSource("TransaccionesDeCuenta07.txt"), hasNote("PaKJZfD qMtbDX QuKXLV"))));
+                        hasSource("AccountStatementSummary_es07.txt"), hasNote("PaKJZfD qMtbDX QuKXLV"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-06-30"), hasAmount("EUR", 5.98), //
-                        hasSource("TransaccionesDeCuenta07.txt"), hasNote("CLAREL"))));
+                        hasSource("AccountStatementSummary_es07.txt"), hasNote("CLAREL"))));
     }
 
     @Test
-    public void testTransaccionesDeCuenta08()
+    public void testAccountStatementSummary_es08()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "TransaccionesDeCuenta08.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "AccountStatementSummary_es08.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(0L));
@@ -6311,36 +6487,36 @@ public class TradeRepublicPDFExtractorTest
                         Messages.MsgErrorTransactionAlternativeDocumentRequired, //
                         interest( //
                                         hasDate("2025-08-01"), hasAmount("EUR", 47.64), //
-                                        hasSource("TransaccionesDeCuenta08.txt"), hasNote(null)))));
+                                        hasSource("AccountStatementSummary_es08.txt"), hasNote(null)))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-08-01"), hasAmount("EUR", 119.75), //
-                        hasSource("TransaccionesDeCuenta08.txt"), hasNote("hiVhai"))));
+                        hasSource("AccountStatementSummary_es08.txt"), hasNote("hiVhai"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-08-02"), hasAmount("EUR", 7.94), //
-                        hasSource("TransaccionesDeCuenta08.txt"), hasNote("COOP. IcaSem lLoww"))));
+                        hasSource("AccountStatementSummary_es08.txt"), hasNote("COOP. IcaSem lLoww"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-08-02"), hasAmount("EUR", 20.00), //
-                        hasSource("TransaccionesDeCuenta08.txt"), hasNote("JtwYTd FKqXQ bEudwBb"))));
+                        hasSource("AccountStatementSummary_es08.txt"), hasNote("JtwYTd FKqXQ bEudwBb"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2025-08-03"), hasAmount("EUR", 20.00), //
-                        hasSource("TransaccionesDeCuenta08.txt"), //
+                        hasSource("AccountStatementSummary_es08.txt"), //
                         hasNote("Incoming transfer from vyZLCu nmjitnt LwTujL"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2025-08-04"), hasAmount("EUR", 10.38), //
-                        hasSource("TransaccionesDeCuenta08.txt"), hasNote("Your Saveback payment"))));
+                        hasSource("AccountStatementSummary_es08.txt"), hasNote("Your Saveback payment"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-08-09"), hasAmount("EUR", 51.04), //
-                        hasSource("TransaccionesDeCuenta08.txt"), hasNote("MwjqMZ"))));
+                        hasSource("AccountStatementSummary_es08.txt"), hasNote("MwjqMZ"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-08-15"), hasAmount("EUR", 56.82), //
-                        hasSource("TransaccionesDeCuenta08.txt"), hasNote("APPLUS YBRMgv uEYJ MaMGLK"))));
+                        hasSource("AccountStatementSummary_es08.txt"), hasNote("APPLUS YBRMgv uEYJ MaMGLK"))));
     }
 
     @Test
@@ -6439,13 +6615,13 @@ public class TradeRepublicPDFExtractorTest
     }
 
     @Test
-    public void testTransaccionesDeCuenta09()
+    public void testAccountStatementSummary_es09()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "TransaccionesDeCuenta09.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "AccountStatementSummary_es09.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(0L));
@@ -6459,15 +6635,15 @@ public class TradeRepublicPDFExtractorTest
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-09-22"), hasAmount("EUR", 1000.00), //
-                        hasSource("TransaccionesDeCuenta09.txt"), hasNote("eBxhX eBxhX eBxhX"))));
+                        hasSource("AccountStatementSummary_es09.txt"), hasNote("eBxhX eBxhX eBxhX"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-09-26"), hasAmount("EUR", 200.00), //
-                        hasSource("TransaccionesDeCuenta09.txt"), hasNote("1234567812345673456444 eBxhX eBxhX"))));
+                        hasSource("AccountStatementSummary_es09.txt"), hasNote("1234567812345673456444 eBxhX eBxhX"))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-09-29"), hasAmount("EUR", 315.00), //
-                        hasSource("TransaccionesDeCuenta09.txt"), hasNote("1234567812345673456444 eBxhX eBxhX"))));
+                        hasSource("AccountStatementSummary_es09.txt"), hasNote("1234567812345673456444 eBxhX eBxhX"))));
     }
 
     @Test
@@ -7400,6 +7576,40 @@ public class TradeRepublicPDFExtractorTest
     }
 
     @Test
+    public void testWertpapierVerkauf17()
+    {
+        var extractor = new TradeRepublicPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Verkauf17.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(1L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("DE000A1EWWW0"), hasWkn(null), hasTicker(null), //
+                        hasName("Adidas"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check buy sell transaction
+        assertThat(results, hasItem(sale( //
+                        hasDate("2026-11-06T11:31"), hasShares(2.00), //
+                        hasSource("Verkauf17.txt"), //
+                        hasNote("Auftrag: 4318-1b82 | Ausführung: 22dd-ehm9"), //
+                        hasAmount("EUR", 340.72), hasGrossValue("EUR", 347.20), //
+                        hasTaxes("EUR", (5.20 + 0.28)), hasFees("EUR", 1.00))));
+    }
+
+    @Test
     public void testSecuritySell01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
@@ -7434,13 +7644,13 @@ public class TradeRepublicPDFExtractorTest
     }
 
     @Test
-    public void testVenta01()
+    public void testSell_es01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Venta01.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Sell_es01.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
@@ -7461,20 +7671,20 @@ public class TradeRepublicPDFExtractorTest
         // check buy sell transaction
         assertThat(results, hasItem(sale( //
                         hasDate("2024-02-15T16:15"), hasShares(100.00), //
-                        hasSource("Venta01.txt"), //
+                        hasSource("Sell_es01.txt"), //
                         hasNote("Orden: 4152-cdd0 | Ejecución: f46e-e2ae"), //
                         hasAmount("EUR", 387.20), hasGrossValue("EUR", 388.20), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 1.00))));
     }
 
     @Test
-    public void testVente01()
+    public void testSell_fr01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Vente01.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Sell_fr01.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
@@ -7495,7 +7705,7 @@ public class TradeRepublicPDFExtractorTest
         // check buy sell transaction
         assertThat(results, hasItem(sale( //
                         hasDate("2023-11-16T16:41"), hasShares(0.477676), //
-                        hasSource("Vente01.txt"), //
+                        hasSource("Sell_fr01.txt"), //
                         hasNote(null), //
                         hasAmount("EUR", 53.70), hasGrossValue("EUR", 53.70), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
@@ -9843,13 +10053,84 @@ public class TradeRepublicPDFExtractorTest
     }
 
     @Test
+    public void testDividende33()
+    {
+        var extractor = new TradeRepublicPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Dividende33.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("IE00B4X9L533"), hasWkn(null), hasTicker(null), //
+                        hasName("MSCI World USD (Dist)"), //
+                        hasCurrencyCode("USD"))));
+
+        // check dividends transaction
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2026-11-20"), hasExDate("2026-10-29"), //
+                        hasShares(3783.00), //
+                        hasSource("Dividende33.txt"), //
+                        hasNote(null), //
+                        hasAmount("EUR", 381.65), hasGrossValue("EUR", 468.06), //
+                        hasForexGrossValue("USD", 514.49), //
+                        hasTaxes("EUR", (81.91 + 4.50)), hasFees("EUR", 0.00))));
+    }
+
+    @Test
+    public void testDividende33WithSecurityInEUR()
+    {
+        var security = new Security("MSCI World USD (Dist)", "EUR");
+        security.setIsin("IE00B4X9L533");
+
+        var client = new Client();
+        client.addSecurity(security);
+
+        var extractor = new TradeRepublicPDFExtractor(client);
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Dividende33.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(0L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(1));
+        new AssertImportActions().check(results, "EUR");
+
+        // check dividends transaction
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2026-11-20"), hasExDate("2026-10-29"), //
+                        hasShares(3783.00), //
+                        hasSource("Dividende33.txt"), //
+                        hasNote(null), //
+                        hasAmount("EUR", 381.65), hasGrossValue("EUR", 468.06), //
+                        hasTaxes("EUR", (81.91 + 4.50)), hasFees("EUR", 0.00))));
+    }
+
+    @Test
     public void testBarausschuettung01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Barausschüttung01.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Barausschuettung01.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
@@ -9871,7 +10152,7 @@ public class TradeRepublicPDFExtractorTest
         assertThat(results, hasItem(dividend( //
                         hasDate("2026-06-30"), hasExDate("2026-06-15"), //
                         hasShares(60), //
-                        hasSource("Barausschüttung01.txt"), //
+                        hasSource("Barausschuettung01.txt"), //
                         hasNote(null), //
                         hasAmount("EUR", 37.11), hasGrossValue("EUR", 50.41), //
                         hasForexGrossValue("USD", 57.50), //
@@ -9891,7 +10172,7 @@ public class TradeRepublicPDFExtractorTest
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Barausschüttung01.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Barausschuettung01.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(0L));
@@ -9907,7 +10188,7 @@ public class TradeRepublicPDFExtractorTest
         assertThat(results, hasItem(dividend( //
                         hasDate("2026-06-30"), hasExDate("2026-06-15"), //
                         hasShares(60), //
-                        hasSource("Barausschüttung01.txt"), //
+                        hasSource("Barausschuettung01.txt"), //
                         hasNote(null), //
                         hasAmount("EUR", 37.11), hasGrossValue("EUR", 50.41), //
                         hasTaxes("EUR", 12.61 + 0.69), hasFees("EUR", 0.00))));
@@ -10516,14 +10797,50 @@ public class TradeRepublicPDFExtractorTest
                         hasTaxes("EUR", 0.55), hasFees("EUR", 0.00))));
     }
 
+
     @Test
-    public void testDividendo01()
+    public void testDividend_pt01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Dividendo01.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Dividend_pt01.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("NL0010273215"), hasWkn(null), hasTicker(null), //
+                        hasName("ASML"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check dividends transaction
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2026-11-04"), hasExDate("2026-10-26"), //
+                        hasShares(0.017686), //
+                        hasSource("Dividend_pt01.txt"), //
+                        hasNote(null), //
+                        hasAmount("EUR", 0.02), hasGrossValue("EUR", 0.03), //
+                        hasTaxes("EUR", 0.01), hasFees("EUR", 0.00))));
+    }
+
+    @Test
+    public void testDividend_it01()
+    {
+        var extractor = new TradeRepublicPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Dividend_it01.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
@@ -10545,7 +10862,7 @@ public class TradeRepublicPDFExtractorTest
         assertThat(results, hasItem(dividend( //
                         hasDate("2023-06-01T00:00"), hasExDate("2023-05-12T00:00"), //
                         hasShares(20.971565), //
-                        hasSource("Dividendo01.txt"), //
+                        hasSource("Dividend_it01.txt"), //
                         hasNote(null), //
                         hasAmount("EUR", 9.56), hasGrossValue("EUR", 12.74), //
                         hasForexGrossValue("CAD", 18.61), //
@@ -10553,7 +10870,7 @@ public class TradeRepublicPDFExtractorTest
     }
 
     @Test
-    public void testDividendo01WithSecurityInEUR()
+    public void testDividend_it01WithSecurityInEUR()
     {
         var security = new Security("Enbridge Inc. Registered Shares o.N.", "EUR");
         security.setIsin("CA29250N1050");
@@ -10565,7 +10882,7 @@ public class TradeRepublicPDFExtractorTest
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Dividendo01.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Dividend_it01.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(0L));
@@ -10581,20 +10898,20 @@ public class TradeRepublicPDFExtractorTest
         assertThat(results, hasItem(dividend( //
                         hasDate("2023-06-01T00:00"), hasExDate("2023-05-12T00:00"), //
                         hasShares(20.971565), //
-                        hasSource("Dividendo01.txt"), //
+                        hasSource("Dividend_it01.txt"), //
                         hasNote(null), //
                         hasAmount("EUR", 9.56), hasGrossValue("EUR", 12.74), //
                         hasTaxes("EUR", (4.65 / 1.46055)), hasFees("EUR", 0.00))));
     }
 
     @Test
-    public void testDistribuzione01()
+    public void testDistribution_it01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Distribuzione01.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Distribution_it01.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
@@ -10616,7 +10933,7 @@ public class TradeRepublicPDFExtractorTest
         assertThat(results, hasItem(dividend( //
                         hasDate("2023-07-17T00:00"), hasExDate("2023-08-17T00:00"), //
                         hasShares(23.632607), //
-                        hasSource("Distribuzione01.txt"), //
+                        hasSource("Distribution_it01.txt"), //
                         hasNote(null), //
                         hasAmount("EUR", 16.64), hasGrossValue("EUR", 16.64), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
@@ -11501,13 +11818,13 @@ public class TradeRepublicPDFExtractorTest
     }
 
     @Test
-    public void testPianoDinvestimento01()
+    public void testSavingsPlan_it01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "PianoDinvestimento01.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "SavingsPlan_it01.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
@@ -11528,20 +11845,20 @@ public class TradeRepublicPDFExtractorTest
         // check buy sell transaction
         assertThat(results, hasItem(purchase( //
                         hasDate("2024-12-16T00:00"), hasShares(6.236285), //
-                        hasSource("PianoDinvestimento01.txt"), //
+                        hasSource("SavingsPlan_it01.txt"), //
                         hasNote("Piano D'Investimenton: d9I1-588y | Esecuzione: b61b-9U71"), //
                         hasAmount("EUR", 270.00), hasGrossValue("EUR", 270.00), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
     }
 
     @Test
-    public void testPlanDeInvestion01()
+    public void testSavingsPlan_es01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "PlanDeInvestion01.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "SavingsPlan_es01.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
@@ -11562,20 +11879,20 @@ public class TradeRepublicPDFExtractorTest
         // check buy sell transaction
         assertThat(results, hasItem(purchase( //
                         hasDate("2024-05-02T00:00"), hasShares(2.245424), //
-                        hasSource("PlanDeInvestion01.txt"), //
+                        hasSource("SavingsPlan_es01.txt"), //
                         hasNote("Plan de Invesión: 21ef-595a | Ejecución: ff4d-982a"), //
                         hasAmount("EUR", 200.00), hasGrossValue("EUR", 200.00), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
     }
 
     @Test
-    public void testPlanDeInvestion02()
+    public void testSavingsPlan_es02()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "PlanDeInvestion02.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "SavingsPlan_es02.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
@@ -11596,9 +11913,44 @@ public class TradeRepublicPDFExtractorTest
         // check buy sell transaction
         assertThat(results, hasItem(purchase( //
                         hasDate("2025-11-24T00:00"), hasShares(25.007144), //
-                        hasSource("PlanDeInvestion02.txt"), //
+                        hasSource("SavingsPlan_es02.txt"), //
                         hasNote("Plan de Invesión: 865f-4af2 | Ejecución: 98d3-987f"), //
                         hasAmount("EUR", 175.00), hasGrossValue("EUR", 175.00), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+    }
+
+
+    @Test
+    public void testSavingsPlan_pt01()
+    {
+        var extractor = new TradeRepublicPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "SavingsPlan_pt01.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(1L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("IE00BK5BQT80"), hasWkn(null), hasTicker(null), //
+                        hasName("FTSE All-World USD (Acc)"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-11-02"), hasShares(1.766573), //
+                        hasSource("SavingsPlan_pt01.txt"), //
+                        hasNote("Plano de poupança: ntF0-4T83 | Execução: TI13-846r"), //
+                        hasAmount("EUR", 300.00), hasGrossValue("EUR", 300.00), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
     }
 
@@ -12096,13 +12448,13 @@ public class TradeRepublicPDFExtractorTest
     }
 
     @Test
-    public void testReglementDuVersement01()
+    public void testDeposit_fr01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "ReglementDuVersement01.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Deposit_fr01.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(0L));
@@ -12117,7 +12469,7 @@ public class TradeRepublicPDFExtractorTest
         // check deposit transaction
         assertThat(results, hasItem(deposit( //
                         hasDate("2023-05-24T00:00"), //
-                        hasSource("ReglementDuVersement01.txt"), //
+                        hasSource("Deposit_fr01.txt"), //
                         hasNote(null), //
                         hasAmount("EUR", 1000.00), hasGrossValue("EUR", 1000.00), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
@@ -12400,13 +12752,13 @@ public class TradeRepublicPDFExtractorTest
     }
 
     @Test
-    public void testRapportDInterets01()
+    public void testInterestInvoice_fr01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "RapportDInterets01.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "InterestInvoice_fr01.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(0L));
@@ -12421,7 +12773,7 @@ public class TradeRepublicPDFExtractorTest
         // check interest transaction
         assertThat(results, hasItem(interest( //
                         hasDate("2024-02-01T00:00"), //
-                        hasSource("RapportDInterets01.txt"), //
+                        hasSource("InterestInvoice_fr01.txt"), //
                         hasNote(null), //
                         hasAmount("EUR", 0.09), hasGrossValue("EUR", 0.09), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
@@ -12486,13 +12838,13 @@ public class TradeRepublicPDFExtractorTest
     }
 
     @Test
-    public void testRapportDInterets02()
+    public void testInterestInvoice_fr02()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "RapportDInterets02.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "InterestInvoice_fr02.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(0L));
@@ -12507,20 +12859,20 @@ public class TradeRepublicPDFExtractorTest
         // check interest transaction
         assertThat(results, hasItem(interest( //
                         hasDate("2025-02-01T00:00"), //
-                        hasSource("RapportDInterets02.txt"), //
+                        hasSource("InterestInvoice_fr02.txt"), //
                         hasNote(null), //
                         hasAmount("EUR", 0.69), hasGrossValue("EUR", 0.98), //
                         hasTaxes("EUR", 0.16 + 0.13), hasFees("EUR", 0.00))));
     }
 
     @Test
-    public void testRescontoInteressiMaturati01()
+    public void testInterestInvoice_it01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "RescontoInteressiMaturati01.txt"),
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "InterestInvoice_it01.txt"),
                         errors);
 
         assertThat(errors, empty());
@@ -12536,7 +12888,7 @@ public class TradeRepublicPDFExtractorTest
         // check interest transaction
         assertThat(results, hasItem(interest( //
                         hasDate("2023-06-01T00:00"), //
-                        hasSource("RescontoInteressiMaturati01.txt"), //
+                        hasSource("InterestInvoice_it01.txt"), //
                         hasNote(null), //
                         hasAmount("EUR", 0.12), hasGrossValue("EUR", 0.12), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
@@ -12599,14 +12951,43 @@ public class TradeRepublicPDFExtractorTest
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
     }
 
+
     @Test
-    public void testSynthese01()
+    public void testInterestInvoice_pt01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Synthese01.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "InterestInvoice_pt01.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(0L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(1));
+        new AssertImportActions().check(results, "EUR");
+
+        // check interest transaction
+        assertThat(results, hasItem(interest( //
+                        hasDate("2026-11-01"), //
+                        hasSource("InterestInvoice_pt01.txt"), //
+                        hasNote(null), //
+                        hasAmount("EUR", 1.20), hasGrossValue("EUR", 1.66), //
+                        hasTaxes("EUR", 0.46), hasFees("EUR", 0.00))));
+    }
+
+    @Test
+    public void testCardInvoice_fr01()
+    {
+        var extractor = new TradeRepublicPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "CardInvoice_fr01.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(0L));
@@ -12621,7 +13002,7 @@ public class TradeRepublicPDFExtractorTest
         // check interest transaction
         assertThat(results, hasItem(fee( //
                         hasDate("2024-04-19T00:00"), //
-                        hasSource("Synthese01.txt"), //
+                        hasSource("CardInvoice_fr01.txt"), //
                         hasNote(null), //
                         hasAmount("EUR", 50.00), hasGrossValue("EUR", 50.00), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
@@ -12861,13 +13242,13 @@ public class TradeRepublicPDFExtractorTest
     }
 
     @Test
-    public void testTransaccionesDeCuenta10()
+    public void testAccountStatementSummary_es10()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "TransaccionesDeCuenta10.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "AccountStatementSummary_es10.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(0L));
@@ -12881,28 +13262,28 @@ public class TradeRepublicPDFExtractorTest
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2026-01-14"), hasAmount("EUR", 25.00), //
-                        hasSource("TransaccionesDeCuenta10.txt"), //
+                        hasSource("AccountStatementSummary_es10.txt"), //
                         hasNote("Incoming transfer from gmjtlp XluEoyJqEV RhncI, S.L.(oN9903194352357816331388)"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2026-01-24"), hasAmount("EUR", 198.71), //
-                        hasSource("TransaccionesDeCuenta10.txt"), //
+                        hasSource("AccountStatementSummary_es10.txt"), //
                         hasNote("Incoming transfer from Mintos Marketplace AS (ep336651755135764039)"))));
 
         // assert transaction
         assertThat(results, hasItem(deposit(hasDate("2026-01-28"), hasAmount("EUR", 4552.63), //
-                        hasSource("TransaccionesDeCuenta10.txt"), //
+                        hasSource("AccountStatementSummary_es10.txt"), //
                         hasNote("Incoming transfer from XHRHmb rBwIZDBPIU EUWmk, S.L.(Cx5298127404899415340791)"))));
     }
 
     @Test
-    public void testInformeDeIntereses01()
+    public void testInterestInvoice_es01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "InformeDeIntereses01.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "InterestInvoice_es01.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(0L));
@@ -12917,20 +13298,20 @@ public class TradeRepublicPDFExtractorTest
         // check interest transaction (net amount after IRPF withholding tax)
         assertThat(results, hasItem(interest( //
                         hasDate("2026-01-01T00:00"), //
-                        hasSource("InformeDeIntereses01.txt"), //
+                        hasSource("InterestInvoice_es01.txt"), //
                         hasNote(null), //
                         hasAmount("EUR", 62.71), hasGrossValue("EUR", 77.42), //
                         hasTaxes("EUR", 14.71), hasFees("EUR", 0.00))));
     }
 
     @Test
-    public void testLiquidacionDeValoresSaveback01()
+    public void testSaveback_es01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());
 
         List<Exception> errors = new ArrayList<>();
 
-        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "LiquidacionDeValoresSaveback01.txt"), errors);
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Saveback_es01.txt"), errors);
 
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
@@ -12951,7 +13332,7 @@ public class TradeRepublicPDFExtractorTest
         // check buy transaction
         assertThat(results, hasItem(purchase( //
                         hasDate("2026-02-02T00:00"), hasShares(0.761108), //
-                        hasSource("LiquidacionDeValoresSaveback01.txt"), //
+                        hasSource("Saveback_es01.txt"), //
                         hasNote("Saveback: 9a96-8457 | Ejecución: 44a4-10f3"), //
                         hasAmount("EUR", 5.55), hasGrossValue("EUR", 5.55), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));

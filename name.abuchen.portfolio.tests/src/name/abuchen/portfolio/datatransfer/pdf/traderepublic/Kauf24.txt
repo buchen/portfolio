@@ -1,0 +1,33 @@
+PDFBox Version: 3.0.8
+Portfolio Performance Version: 0.90.0
+System: win32 | x86_64 | 21.0.5+11-LTS | Azul Systems, Inc.
+-----------------------------------------
+TRADE REPUBLIC BANK GMBH, BRANCH AUSTRIA  KÄRNTNER RING 5-7  1010 WIEN, ÖSTERREICH
+Max Mustermann DATUM 11.12.2026
+Musterstraße 42 AUFTRAG 06d4-bd38
+5020 Salzburg AUSFÜHRUNG d666-59bc
+DEPOT 0154431602
+WERTPAPIERABRECHNUNG
+ÜBERSICHT
+Market-Order Kauf am 11.12.2026, um 12:51 Uhr mit Bestpreis unter allen relevanten Börsen gegen Trade Republic Bank GmbH (MIC: 
+TRBX)
+POSITION ANZAHL PREIS BETRAG
+MSCI World Equal Weight (USD) Acc 1 000 Stk. 6,113 EUR 6 113,00 EUR
+ISIN: IE000OEF25S1
+GESAMT 6 113,00 EUR
+ABRECHNUNG
+POSITION BETRAG
+Abwicklungspauschale -1,00 EUR
+GESAMT -6 114,00 EUR
+BUCHUNG
+VERRECHNUNGSKONTO WERTSTELLUNG BETRAG
+AT941900100154431611 2026-12-15 -6 114,00 EUR
+MSCI World Equal Weight (USD) Acc nicht in Sammelverwahrung
+Diese Abrechnung wird maschinell erstellt und daher nicht unterschrieben.
+Wird keine Umsatzsteuer ausgewiesen, handelt es sich gemäß § 4 Nr. 8 UStG um eine umsatzsteuerfreie Leistung.
+Trade Republic Bank GmbH, Branch Austria www.traderepublic.at Sitz der Gesellschaft: Geschäftsführer
+Kärntner Ring 5-7 USt-IdNr DE307510626 Trade Republic Bank GmbH Andreas Torner
+1010 Wien, Österreich Brunnenstrasse 19-21 Gernot Mittendorfer
+FN 630983 t 10119 Berlin, Deutschland Christian Hecker
+AG Charlottenburg HRB 244347 B Thomas Pischke
+Seite 1 von 1
