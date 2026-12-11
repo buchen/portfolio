@@ -861,6 +861,42 @@ public class TradeRepublicPDFExtractorTest
     }
 
     @Test
+    public void testWertpapierKauf24()
+    {
+        var extractor = new TradeRepublicPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Kauf24.txt"), errors);
+
+        errors.forEach(Exception::printStackTrace);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(1L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("IE000OEF25S1"), hasWkn(null), hasTicker(null), //
+                        hasName("MSCI World Equal Weight (USD) Acc"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-12-11T12:51"), hasShares(1000.00), //
+                        hasSource("Kauf24.txt"), //
+                        hasNote("Auftrag: 06d4-bd38 | Ausführung: d666-59bc"), //
+                        hasAmount("EUR", 6114.00), hasGrossValue("EUR", 6113.00), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 1.00))));
+    }
+
+    @Test
     public void testIPOBuy01()
     {
         var extractor = new TradeRepublicPDFExtractor(new Client());

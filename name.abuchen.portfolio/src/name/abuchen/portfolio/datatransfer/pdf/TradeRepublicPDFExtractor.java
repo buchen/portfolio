@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -252,6 +253,19 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                                         .match("^[\\d] Bruttoertrag [\\.,\\d]+ (?<currency>[A-Z]{3})$") //
                                                         .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
                                         // @formatter:off
+                                        // MSCI World Equal Weight (USD) Acc 1 000 Stk. 6,113 EUR 6 113,00 EUR
+                                        // ISIN: IE000OEF25S1
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("name", "shares", "price", "currency", "amount", "isin") //
+                                                        .match("^(?<name>.* [\\d]{1,3}) (?<shares>[\\d]{3}) Stk\\. (?<price>[\\.,\\d]+) (?<currency>[A-Z]{3}) (?<amount>[\\.,\\d\\s]+) [A-Z]{3}$") //
+                                                        .match("^(ISIN[\\s]*:[\\s]*)?(?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
+                                                        .assign((t, v) -> {
+                                                            var split = splitNameAndShares(v);
+                                                            v.put("name", split.name());
+                                                            t.setSecurity(getOrCreateSecurity(v));
+                                                        }),
+                                        // @formatter:off
                                         // Société Générale Effekten GmbH 490 Pcs. 0.886 EUR 434.14 EUR
                                         // MiniL O.End CBOE VIX 11,49
                                         // ISIN: DE000SQ6QKU9
@@ -321,6 +335,16 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                                         .attributes("shares") //
                                                         .match("^[\\d] Ausbuchung (?<shares>[\\.,\\d]+) St.cke$") //
                                                         .assign((t, v) -> t.setShares(asShares(v.get("shares")))),
+                                        // @formatter:off
+                                        // MSCI World Equal Weight (USD) Acc 1 000 Stk. 6,113 EUR 6 113,00 EUR
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("name", "shares", "price", "amount") //
+                                                        .match("^(?<name>.* [\\d]{1,3}) (?<shares>[\\d]{3}) Stk\\. (?<price>[\\.,\\d]+) [A-Z]{3} (?<amount>[\\.,\\d\\s]+) [A-Z]{3}$") //
+                                                        .assign((t, v) -> {
+                                                            var split = splitNameAndShares(v);
+                                                            t.setShares(asShares(split.shares()));
+                                                        }),
                                         // @formatter:off
                                         // Clinuvel Pharmaceuticals Ltd. 80 Stk. 22,82 EUR 1.825,60 EUR
                                         // Tencent Holdings Ltd. 0,3773 titre(s) 53,00 EUR 20,00 EUR
@@ -4435,6 +4459,19 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                                         .match("^[\\d] Bruttoertrag [\\.,\\d]+ (?<currency>[A-Z]{3})$") //
                                                         .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
                                         // @formatter:off
+                                        // MSCI World Equal Weight (USD) Acc 1 000 Stk. 6,113 EUR 6 113,00 EUR
+                                        // ISIN: IE000OEF25S1
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("name", "shares", "price", "currency", "amount", "isin") //
+                                                        .match("^(?<name>.* [\\d]{1,3}) (?<shares>[\\d]{3}) Stk\\. (?<price>[\\.,\\d]+) (?<currency>[A-Z]{3}) (?<amount>[\\.,\\d\\s]+) [A-Z]{3}$") //
+                                                        .match("^(ISIN[\\s]*:[\\s]*)?(?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
+                                                        .assign((t, v) -> {
+                                                            var split = splitNameAndShares(v);
+                                                            v.put("name", split.name());
+                                                            t.setSecurity(getOrCreateSecurity(v));
+                                                        }),
+                                        // @formatter:off
                                         // Société Générale Effekten GmbH 490 Pcs. 0.886 EUR 434.14 EUR
                                         // MiniL O.End CBOE VIX 11,49
                                         // ISIN: DE000SQ6QKU9
@@ -4504,6 +4541,16 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
                                                         .attributes("shares") //
                                                         .match("^[\\d] Ausbuchung (?<shares>[\\.,\\d]+) St.cke$") //
                                                         .assign((t, v) -> t.setShares(asShares(v.get("shares")))),
+                                        // @formatter:off
+                                        // MSCI World Equal Weight (USD) Acc 1 000 Stk. 6,113 EUR 6 113,00 EUR
+                                        // @formatter:on
+                                        section -> section //
+                                                        .attributes("name", "shares", "price", "amount") //
+                                                        .match("^(?<name>.* [\\d]{1,3}) (?<shares>[\\d]{3}) Stk\\. (?<price>[\\.,\\d]+) [A-Z]{3} (?<amount>[\\.,\\d\\s]+) [A-Z]{3}$") //
+                                                        .assign((t, v) -> {
+                                                            var split = splitNameAndShares(v);
+                                                            t.setShares(asShares(split.shares()));
+                                                        }),
                                         // @formatter:off
                                         // Clinuvel Pharmaceuticals Ltd. 80 Stk. 22,82 EUR 1.825,60 EUR
                                         // Tencent Holdings Ltd. 0,3773 titre(s) 53,00 EUR 20,00 EUR
@@ -5376,6 +5423,57 @@ public class TradeRepublicPDFExtractor extends AbstractPDFExtractor
 
             return Optional.empty();
         }
+    }
+
+    private record NameAndShares(String name, String shares)
+    {
+    }
+
+    /**
+     * The Austrian branch writes the number of shares with a space as
+     * thousands separator ("1 000 Stk."). The text does not show whether the
+     * digits in front of the last group still belong to the name of the
+     * security ("Euro Stoxx 50 100 Stk."), so the split whose shares times
+     * price comes closest to the amount wins.
+     */
+    private NameAndShares splitNameAndShares(Map<String, String> v)
+    {
+        var locale = ExtractorUtils.guessNumberLocale(v.get("amount"), Locale.GERMANY);
+        var price = ExtractorUtils.convertToNumberBigDecimal(v.get("price"), Values.Share, locale);
+        var amount = ExtractorUtils.convertToNumberBigDecimal(v.get("amount"), Values.Amount, locale);
+
+        var best = new NameAndShares(v.get("name"), v.get("shares"));
+        var bestDeviation = price.multiply(new BigDecimal(best.shares())).subtract(amount).abs();
+
+        var candidateName = best.name();
+        var candidateShares = best.shares();
+
+        while (true)
+        {
+            var position = candidateName.lastIndexOf(' ');
+            if (position < 0)
+                break;
+
+            var group = candidateName.substring(position + 1);
+            if (!group.matches("[\\d]{1,3}"))
+                break;
+
+            candidateName = candidateName.substring(0, position);
+            candidateShares = group + candidateShares;
+
+            var deviation = price.multiply(new BigDecimal(candidateShares)).subtract(amount).abs();
+            if (deviation.compareTo(bestDeviation) < 0)
+            {
+                best = new NameAndShares(candidateName, candidateShares);
+                bestDeviation = deviation;
+            }
+
+            // only a group of three digits can be preceded by a further group
+            if (group.length() != 3)
+                break;
+        }
+
+        return best;
     }
 
     @Override
