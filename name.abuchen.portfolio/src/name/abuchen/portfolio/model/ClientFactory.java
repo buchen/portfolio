@@ -764,15 +764,19 @@ public class ClientFactory
     }
 
     /**
-     * Uses the size of the existing file as initial buffer size to avoid
-     * repeated copying while the buffer grows.
+     * Uses the size of the existing file plus a reserve as initial buffer size
+     * to avoid copying while the buffer grows. The reserve grows with the file
+     * because a large file can grow by more than a fixed amount between two
+     * saves (for example after loading historical prices). The buffer would
+     * then be copied into an array of twice the size.
      */
     private static int initialBufferSize(File file)
     {
         long length = file.length();
         if (length <= 0)
             return 65536;
-        return (int) Math.min(length + 65536, Integer.MAX_VALUE - 8L);
+        long reserve = Math.max(65536, length / 8);
+        return (int) Math.min(length + reserve, Integer.MAX_VALUE - 8L);
     }
 
     private static ClientPersister buildPersister(Set<SaveFlag> flags, char[] password)
