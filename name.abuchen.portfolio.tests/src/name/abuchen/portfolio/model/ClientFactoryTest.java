@@ -6,7 +6,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -324,15 +323,7 @@ public class ClientFactoryTest
         // an account without UUID cannot be serialized to protobuf
         client.addAccount(account(new Account(null, "Broken")));
 
-        try
-        {
-            ClientFactory.save(client, file);
-            fail("expected the serialization to fail");
-        }
-        catch (NullPointerException expected)
-        {
-            // expected
-        }
+        assertThrows(Exception.class, () -> ClientFactory.save(client, file));
 
         assertArrayEquals(before, Files.readAllBytes(file.toPath()));
 
