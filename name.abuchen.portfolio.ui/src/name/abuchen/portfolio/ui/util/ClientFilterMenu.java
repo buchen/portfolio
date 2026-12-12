@@ -194,18 +194,15 @@ public final class ClientFilterMenu implements IMenuListener
         customItems.forEach(cf -> filterConfig.add(new Configuration(cf.getId(), cf.getLabel(), cf.getUUIDs())));
         client.touch();
 
-        if (isCustomItemSelected)
-        {
-            // previously selected custom filter was deleted in dialog -->
-            // select default filter item
-            if (!customItems.contains(selectedItem))
-                selectedItem = defaultItems.get(0);
+        // previously selected custom filter was deleted in dialog --> select
+        // default filter item
+        if (isCustomItemSelected && !customItems.contains(selectedItem))
+            selectedItem = defaultItems.get(0);
 
-            // always update listeners (when custom filter selected) because
-            // filter may have been changed in edit filter dialog
-            // or default filter was set because selected filter was deleted
-            listeners.forEach(l -> l.accept(selectedItem.filter));
-        }
+        // Always update listeners because filter definitions may also be applied
+        // indirectly, for example as the dashboard filter of a drill-down, even
+        // when this menu keeps a different selection.
+        listeners.forEach(l -> l.accept(selectedItem.filter));
     }
 
     /**
