@@ -59,6 +59,30 @@ public final class CalcParams
     }
 
     /**
+     * The last day the figures of an interval are measured to: the closing
+     * date, or today when it lies in the future. Since #463 the engines stop
+     * every figure at today - the time-weighted ones, the value breakdown and
+     * the IRR alike - so a transaction dated after today is not counted. A
+     * future closing date stays allowed, and this date is what tells a reader
+     * where the figures actually stopped.
+     */
+    public static LocalDate timeWeightedUntil(LocalDate closingDate)
+    {
+        var today = LocalDate.now();
+        return closingDate.isAfter(today) ? today : closingDate;
+    }
+
+    /**
+     * Whether an interval opening on this date has any past to measure. The
+     * time-weighted engine stops at today, and an interval that opens today or
+     * later has no price movement in it: its returns are undefined, not zero.
+     */
+    public static boolean hasAPast(LocalDate openingDate)
+    {
+        return openingDate.isBefore(LocalDate.now());
+    }
+
+    /**
      * The range constraint depends on the two dates having parsed and on nothing
      * else, so it accumulates with the other violations instead of hiding behind
      * them. Skipped when either date is absent or unparseable - the constraint
