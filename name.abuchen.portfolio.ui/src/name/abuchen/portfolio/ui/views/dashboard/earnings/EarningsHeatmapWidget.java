@@ -44,9 +44,10 @@ public class EarningsHeatmapWidget extends AbstractMonthlyHeatmapWidget
         PaymentsViewModel.Mode mode = earningsType.getPaymentsViewModelMode();
         GrossNetType grossNetType = get(GrossNetTypeConfig.class).getValue();
 
-        part.activateView(PaymentsView.class,
-                        new PaymentsViewInput(0 /* monthly table */, startYear, Optional.of(clientFilterId), mode,
-                                        grossNetType == GrossNetType.GROSS, false, CostMethod.FIFO));
+        var viewInput = new PaymentsViewInput(0 /* monthly table */, startYear, Optional.of(clientFilterId), mode,
+                        grossNetType == GrossNetType.GROSS, false, CostMethod.FIFO);
+        viewInput.setDashboardFilterId(getDashboardData().getClientFilterId());
+        part.activateView(PaymentsView.class, viewInput);
     }
 
     @Override

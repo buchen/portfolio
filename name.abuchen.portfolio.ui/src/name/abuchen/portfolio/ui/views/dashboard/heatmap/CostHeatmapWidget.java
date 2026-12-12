@@ -75,9 +75,10 @@ public class CostHeatmapWidget extends AbstractMonthlyHeatmapWidget
 
         String clientFilterId = get(ClientFilterConfig.class).getSelectedItem().getId();
 
-        part.activateView(PaymentsView.class, new PaymentsViewInput(
-                        0 /* monthly table */, startYear, Optional.of(clientFilterId), mode, true, false,
-                        CostMethod.FIFO));
+        var viewInput = new PaymentsViewInput(0 /* monthly table */, startYear, Optional.of(clientFilterId), mode,
+                        true, false, CostMethod.FIFO);
+        viewInput.setDashboardFilterId(getDashboardData().getClientFilterId());
+        part.activateView(PaymentsView.class, viewInput);
     }
 
     @Override
