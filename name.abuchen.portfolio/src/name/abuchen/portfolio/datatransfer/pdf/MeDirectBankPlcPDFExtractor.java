@@ -73,16 +73,33 @@ public class MeDirectBankPlcPDFExtractor extends AbstractPDFExtractor
                                         section -> section //
                                                         .attributes("name", "isin", "currency", "name1", "name2", "name3") //
                                                         .match("^Acheter .* (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9]) (?<name>.*) [\\.,\\d]+ [\\.\\d]+, [\\d]{2} [\\.\\d\\s]+,[\\s]?[\\d]{2} (?<currency>\\p{Sc})$") //
-                                                        .match("^(?<name1>.*)$") //
-                                                        .match("^(?<name2>.*)$") //
-                                                        .match("^(?<name3>.*)$") //
+                                                        .match("^(?!Montant )(?<name1>.*)$") //
+                                                        .match("^(?!Montant )(?<name2>.*)$") //
+                                                        .match("^(?!Montant )(?<name3>.*)$") //
                                                         .match("^Montant [\\.\\d\\s]+,[\\s]?[\\d]{2} \\p{Sc}$") //
                                                         .assign((t, v) -> {
                                                             v.put("nameContinued", trim(v.get("name1")) + " " //
                                                                             + trim(v.get("name2")) + " " //
                                                                             + trim(v.get("name3")));
                                                             t.setSecurity(getOrCreateSecurity(v));
-                                                        }))
+                                                        }),
+                                        section -> section //
+                                                        .attributes("name", "isin", "currency", "name1", "name2") //
+                                                        .match("^Acheter .* (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9]) (?<name>.*) [\\.,\\d]+ [\\.\\d]+, [\\d]{2} [\\.\\d\\s]+,[\\s]?[\\d]{2} (?<currency>\\p{Sc})$") //
+                                                        .match("^(?!Montant )(?<name1>.*)$") //
+                                                        .match("^(?!Montant )(?<name2>.*)$") //
+                                                        .match("^Montant [\\.\\d\\s]+,[\\s]?[\\d]{2} \\p{Sc}$") //
+                                                        .assign((t, v) -> {
+                                                            v.put("nameContinued", trim(v.get("name1")) + " " //
+                                                                            + trim(v.get("name2")));
+                                                            t.setSecurity(getOrCreateSecurity(v));
+                                                        }),
+                                        section -> section //
+                                                        .attributes("name", "isin", "currency", "nameContinued") //
+                                                        .match("^Acheter .* (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9]) (?<name>.*) [\\.,\\d]+ [\\.\\d]+, [\\d]{2} [\\.\\d\\s]+,[\\s]?[\\d]{2} (?<currency>\\p{Sc})$") //
+                                                        .match("^(?!Montant )(?<nameContinued>.*)$") //
+                                                        .match("^Montant [\\.\\d\\s]+,[\\s]?[\\d]{2} \\p{Sc}$") //
+                                                        .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))))
 
                         .optionalOneOf( //
                                         // @formatter:off
@@ -184,13 +201,6 @@ public class MeDirectBankPlcPDFExtractor extends AbstractPDFExtractor
                         // @formatter:on
                         .section("fee", "currency").optional() //
                         .match("^[\\s]*MeDirect commission (?<fee>[\\.\\d\\s]+,[\\s]?[\\d]{2}) (?<currency>\\p{Sc})$") //
-                        .assign((t, v) -> processFeeEntries(t, v, type))
-
-                        // @formatter:off
-                        // Frais liés aux produits 0, 00 €
-                        // @formatter:on
-                        .section("fee", "currency").optional() //
-                        .match("^Frais liés aux produits (?<fee>[\\.\\d\\s]+,[\\s]?[\\d]{2}) (?<currency>\\p{Sc})$") //
                         .assign((t, v) -> processFeeEntries(t, v, type));
     }
 

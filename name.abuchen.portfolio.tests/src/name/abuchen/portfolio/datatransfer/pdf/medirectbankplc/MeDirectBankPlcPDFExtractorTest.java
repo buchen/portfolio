@@ -139,7 +139,7 @@ public class MeDirectBankPlcPDFExtractorTest
                         hasSource("Buy_fr01.txt"), //
                         hasNote("Ref.-Nr.: ORD000969114"), //
                         hasAmount("EUR", 24.70), hasGrossValue("EUR", 24.67), //
-                        hasTaxes("EUR", 0.03), hasFees("EUR", 0.00 + 0.00))));
+                        hasTaxes("EUR", 0.03), hasFees("EUR", 0.00))));
     }
 
     @Test
@@ -173,7 +173,7 @@ public class MeDirectBankPlcPDFExtractorTest
                         hasSource("Buy_fr02.txt"), //
                         hasNote("Ref.-Nr.: ORD000945578"), //
                         hasAmount("EUR", 698.74), hasGrossValue("EUR", 697.90), //
-                        hasTaxes("EUR", 0.84), hasFees("EUR", 0.00 + 0.00))));
+                        hasTaxes("EUR", 0.84), hasFees("EUR", 0.00))));
     }
 
     @Test
@@ -207,6 +207,6 @@ public class MeDirectBankPlcPDFExtractorTest
                         hasSource("Buy_fr03.txt"), //
                         hasNote("Ref.-Nr.: ORD001169125"), //
                         hasAmount("EUR", 1328.64), hasGrossValue("EUR", 1327.05), //
-                        hasTaxes("EUR", 1.59), hasFees("EUR", 0.00 + 0.00))));
+                        hasTaxes("EUR", 1.59), hasFees("EUR", 0.00))));
     }
 }
