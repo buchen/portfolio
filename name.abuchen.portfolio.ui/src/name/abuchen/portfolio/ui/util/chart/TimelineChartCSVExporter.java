@@ -8,8 +8,9 @@ import java.nio.charset.StandardCharsets;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.time.LocalDate;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.TreeSet;
 
 import org.apache.commons.csv.CSVPrinter;
 import org.eclipse.swt.widgets.Shell;
@@ -22,8 +23,6 @@ public class TimelineChartCSVExporter extends AbstractCSVExporter
 {
     private final TimelineChart chart;
 
-    private Set<String> discontinousSeries = new HashSet<>();
-
     private NumberFormat valueFormat = new DecimalFormat("#,##0.00"); //$NON-NLS-1$
 
     public TimelineChartCSVExporter(TimelineChart viewer)
@@ -34,11 +33,6 @@ public class TimelineChartCSVExporter extends AbstractCSVExporter
     public void setValueFormat(NumberFormat valueFormat)
     {
         this.valueFormat = valueFormat;
-    }
-
-    public void addDiscontinousSeries(String seriesId)
-    {
-        discontinousSeries.add(seriesId);
     }
 
     @Override
@@ -53,108 +47,43 @@ public class TimelineChartCSVExporter extends AbstractCSVExporter
         try (CSVPrinter printer = new CSVPrinter(
                         new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8), STRATEGY))
         {
-            ISeries<?>[] series = chart.getSeriesSet().getSeries();
-            int seriescounter = 0;
-
-            // write header
+            // Virtual fill series belong to the chart only.
+            var columns = Arrays.stream(chart.getSeriesSet().getSeries()).filter(ISeries::isVisibleInLegend)
+                            .map(Column::new).toList();
             printer.print(Messages.ColumnDate);
-            for (ISeries<?> s : series)
-            {
-                if (s.isVisibleInLegend())
-                {
-                    printer.print(s.getDescription() != null ? s.getDescription() : s.getId());
-                    seriescounter++;
-                }
-            }
+            for (var column : columns)
+                printer.print(column.label());
             printer.println();
 
-            int j = 0;
-            ISeries<?>[] seriesToExport = new ISeries[seriescounter];
-            for (int i = 0; i < series.length; i++)
+            var dates = new TreeSet<LocalDate>();
+            for (var column : columns)
+                Collections.addAll(dates, column.dates());
+
+            for (var date : dates)
             {
-                // the goal is to NOT export virtual series such as the positive
-                // and negative colored area in Securities Account chart
-                if (series[i].isVisibleInLegend())
+                printer.print(date.toString());
+                for (var column : columns)
                 {
-                    seriesToExport[j] = series[i];
-                    j++;
+                    double value = column.valueAt(date);
+                    printer.print(Double.isFinite(value) ? valueFormat.format(value) : ""); //$NON-NLS-1$
                 }
-            }
-
-            // write body
-            var dataModel = (TimelineSeriesModel) seriesToExport[0].getDataModel();
-            var dateSeries = dataModel.getXDateSeries();
-
-            SeriesAdapter[] adapters = new SeriesAdapter[seriesToExport.length];
-            for (int ii = 0; ii < seriesToExport.length; ii++)
-            {
-                if (discontinousSeries.contains(seriesToExport[ii].getId()))
-                    adapters[ii] = new DiscontinousAdapter(seriesToExport[ii]);
-                else
-                    adapters[ii] = new DefaultAdapter(seriesToExport[ii]);
-            }
-
-            for (int line = 0; line < dateSeries.length; line++)
-            {
-                printer.print(dateSeries[line].toString()); // ISO format
-
-                for (int col = 0; col < adapters.length; col++)
-                    printer.print(adapters[col].format(dateSeries[line], line));
-
                 printer.println();
             }
         }
     }
 
-    private interface SeriesAdapter
+    private record Column(String label, LocalDate[] dates, double[] values)
     {
-        String format(LocalDate date, int line);
-    }
-
-    private class DefaultAdapter implements SeriesAdapter
-    {
-        private double[] values;
-
-        public DefaultAdapter(ISeries<?> series)
+        Column(ISeries<?> series)
         {
-            this.values = series.getYSeries();
+            this(series.getDescription() != null ? series.getDescription() : series.getId(),
+                            ((TimelineSeriesModel) series.getDataModel()).getXDateSeries(), series.getYSeries());
         }
 
-        @Override
-        public String format(LocalDate date, int line)
+        double valueAt(LocalDate date)
         {
-            // benchmark data series might not have all values
-            if (line >= values.length)
-                return ""; //$NON-NLS-1$
-
-            return valueFormat.format(values[line]);
-        }
-    }
-
-    private class DiscontinousAdapter implements SeriesAdapter
-    {
-        private LocalDate[] dates;
-        private double[] values;
-
-        private int next = 0;
-
-        public DiscontinousAdapter(ISeries<?> series)
-        {
-            var dataModel = (TimelineSeriesModel) series.getDataModel();
-            this.dates = dataModel.getXDateSeries();
-            this.values = series.getYSeries();
-        }
-
-        @Override
-        public String format(LocalDate date, int line)
-        {
-            if (next >= dates.length)
-                return ""; //$NON-NLS-1$
-
-            if (!date.equals(dates[next]))
-                return ""; //$NON-NLS-1$
-
-            return valueFormat.format(values[next++]);
+            int position = Arrays.binarySearch(dates, date);
+            return position >= 0 && position < values.length ? values[position] : Double.NaN;
         }
     }
 }

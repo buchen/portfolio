@@ -275,7 +275,6 @@ public class PerformanceChartView extends AbstractHistoricView
                 public void run()
                 {
                     TimelineChartCSVExporter exporter = new TimelineChartCSVExporter(chart);
-                    exporter.addDiscontinousSeries(Messages.PerformanceChartLabelCPI);
                     exporter.setValueFormat(new DecimalFormat("0.##########")); //$NON-NLS-1$
                     exporter.export(getTitle() + ".csv"); //$NON-NLS-1$
                 }
