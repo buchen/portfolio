@@ -12,7 +12,6 @@ import name.abuchen.portfolio.money.DiscreetMode;
  * The discreet mode is a preference of the installation: the addon applies it
  * to DiscreetMode even when no file is open.
  */
-@SuppressWarnings("nls")
 public class DiscreetModePreferenceTest
 {
     @After

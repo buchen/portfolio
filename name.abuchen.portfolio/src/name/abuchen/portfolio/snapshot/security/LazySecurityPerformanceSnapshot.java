@@ -1,5 +1,6 @@
 package name.abuchen.portfolio.snapshot.security;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -11,7 +12,14 @@ import name.abuchen.portfolio.util.Interval;
 
 public class LazySecurityPerformanceSnapshot
 {
+    /** Caps the interval at today, leaving out later transactions (#463). */
     public static LazySecurityPerformanceSnapshot create(Client client, CurrencyConverter converter, Interval interval)
+    {
+        return createUncapped(client, converter, interval.capEnd(LocalDate.now()));
+    }
+
+    public static LazySecurityPerformanceSnapshot createUncapped(Client client, CurrencyConverter converter,
+                    Interval interval)
     {
         var records = new SecurityPerformanceSnapshotBuilder<LazySecurityPerformanceRecord>(client, converter, interval)
                         .create(LazySecurityPerformanceRecord.class);
@@ -19,6 +27,7 @@ public class LazySecurityPerformanceSnapshot
         return new LazySecurityPerformanceSnapshot(records);
     }
 
+    /** Does not cap the interval: it must match the given valuations. */
     public static LazySecurityPerformanceSnapshot create(Client client, CurrencyConverter converter, Interval interval,
                     ClientSnapshot valuationAtStart, ClientSnapshot valuationAtEnd)
     {

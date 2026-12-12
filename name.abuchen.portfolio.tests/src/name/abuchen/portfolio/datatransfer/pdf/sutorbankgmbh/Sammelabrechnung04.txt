@@ -1,0 +1,719 @@
+PDFBox Version: 3.0.8
+Portfolio Performance Version: 0.91.0
+System: macosx | aarch64 | 21.0.5+11-LTS | Azul Systems, Inc.
+-----------------------------------------
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+oLWjti GSHMNEgix yQnFhP Hamburger Allee 14
+drELMhtIQLOSN. 96 60486 Frankfurt am Main
+02632 UbKpMJHo E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: UWxghM ySCRequqY OonDRa
+Depotnummer: 353819233
+WERTPAPIERABRECHNUNG
+Sehr geehrter Herr SbkaEo zSRCYXLyH oxrjDz,
+dieses Dokument ist eine Bestätigung der Transaktion, die wir in Ihrem Namen durchgeführt haben.
+Bei Fragen oder im Falle einer fehlerhaften Abrechnung wenden Sie sich bitte an unseren Kundenservice. Sie
+finden die Kontaktdetails im Briefkopf dieses Schreibens.
+Der Gegenwert der Transaktion wird per Valutatag gebucht.
+Dieses Dokument wurde maschinell erstellt und wird nicht unterschrieben.
+Produktbezeichnung - Globant S.A.
+Internationale Wertpapierkennnummer (ISIN): LU0974299876
+Währung: EUR
+Handels-/Ausführungsplatz: XGAT
+Handelsreferenz: 6b0ddd57b7a30b745ef4483c
+Orderausführung Datum/Zeit: 30 Nov 2026 21:32:23
+Valutatag Datum: 2 Dez 2026
+Transaktionsart: Kauf
+Kurs: €46,9700
+Stück/Nominale: 18,0000
+Kurswert: €845,46
+Orderprovision: €2,90
+Ausgleichszahlung/Rabatt/Zuwendung: - €1,90
+Ausmachender Betrag (einschl. Ausgleichszahlung €846,46
+Dritter):
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+OEMaBY zKdazCLwD lndHHV Hamburger Allee 14
+lvgOytcXPnWlP. 72 60486 Frankfurt am Main
+58472 gDjdErQV E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: sVIsAC VDTqpehqv eitncv
+Depotnummer: 684128931
+WERTPAPIERABRECHNUNG
+Sehr geehrter Herr Pgnjjo xiktAthdj iruRoW,
+dieses Dokument ist eine Bestätigung der Transaktion, die wir in Ihrem Namen durchgeführt haben.
+Bei Fragen oder im Falle einer fehlerhaften Abrechnung wenden Sie sich bitte an unseren Kundenservice. Sie
+finden die Kontaktdetails im Briefkopf dieses Schreibens.
+Der Gegenwert der Transaktion wird per Valutatag gebucht.
+Dieses Dokument wurde maschinell erstellt und wird nicht unterschrieben.
+Produktbezeichnung - Xtrackers MSCI World Information Technology ETF (Acc)
+Internationale Wertpapierkennnummer (ISIN): IE00BM67HT60
+Währung: EUR
+Handels-/Ausführungsplatz: HAMN
+Handelsreferenz: 6b0ed710b0d613c3e2838d4c
+Orderausführung Datum/Zeit: 1 Dez 2026 16:20:08
+Valutatag Datum: 3 Dez 2026
+Transaktionsart: Kauf
+Kurs: €117,5000
+Stück/Nominale: 0,8510
+Kurswert: €99,99
+Ausmachender Betrag (einschl. Ausgleichszahlung €99,99
+Dritter):
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+qzeLaJ nAgLFgpxI oRjrtj Hamburger Allee 14
+IIdkDVqqMKjDT. 62 60486 Frankfurt am Main
+84711 KFDjVBlv E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: UKzleb sGHvPFTLX zTCyMj
+Depotnummer: 555581981
+WERTPAPIERABRECHNUNG
+Sehr geehrter Herr HzKqWmLpXv RfDnTsBqZk CjGvYxMwLn,
+dieses Dokument ist eine Bestätigung der Transaktion, die wir in Ihrem Namen durchgeführt haben.
+Bei Fragen oder im Falle einer fehlerhaften Abrechnung wenden Sie sich bitte an unseren Kundenservice. Sie
+finden die Kontaktdetails im Briefkopf dieses Schreibens.
+Der Gegenwert der Transaktion wird per Valutatag gebucht.
+Dieses Dokument wurde maschinell erstellt und wird nicht unterschrieben.
+Produktbezeichnung - Vanguard S&P 500 ETF (Acc)
+Internationale Wertpapierkennnummer (ISIN): IE00BFMXXD54
+Währung: EUR
+Handels-/Ausführungsplatz: HAMN
+Handelsreferenz: 6b0ed70559a4d99820c09817
+Orderausführung Datum/Zeit: 1 Dez 2026 16:23:32
+Valutatag Datum: 3 Dez 2026
+Transaktionsart: Kauf
+Kurs: €131,3450
+Stück/Nominale: 0,7613
+Kurswert: €99,99
+Ausmachender Betrag (einschl. Ausgleichszahlung €99,99
+Dritter):
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+IRsasd dwXWIBfDk CdXDAE Hamburger Allee 14
+JOOaInXTzcBYZ. 40 60486 Frankfurt am Main
+41838 XkQwVbLmNp E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: NQNoTT MPlqRHkbM KWGVgB
+Depotnummer: 718800958
+WERTPAPIERABRECHNUNG
+Sehr geehrter Herr EphsWY diOovWPHF cWsLeg,
+dieses Dokument ist eine Bestätigung der Transaktion, die wir in Ihrem Namen durchgeführt haben.
+Bei Fragen oder im Falle einer fehlerhaften Abrechnung wenden Sie sich bitte an unseren Kundenservice. Sie
+finden die Kontaktdetails im Briefkopf dieses Schreibens.
+Der Gegenwert der Transaktion wird per Valutatag gebucht.
+Dieses Dokument wurde maschinell erstellt und wird nicht unterschrieben.
+Produktbezeichnung - Kinross Gold Corp.
+Internationale Wertpapierkennnummer (ISIN): CA4969024047
+Währung: EUR
+Handels-/Ausführungsplatz: HAMN
+Handelsreferenz: 6b0dcaccb7a30b745ef3bb85
+Orderausführung Datum/Zeit: 30 Nov 2026 20:13:16
+Valutatag Datum: 2 Dez 2026
+Transaktionsart: Verkauf
+Kurs: €17,9750
+Stück/Nominale: 23,0000
+Kurswert: €413,43
+Orderprovision: €1,00
+Ausmachender Betrag (einschl. Ausgleichszahlung €412,43
+Dritter):
+Hinweise zur steuerlichen Verrechnung: Vorher Aktuell
+Bruttoertrag: - €104,92
+Aktienverlusttopf: €0,00 €104,92
+Verlusttopf Sonstige: €0,00 €0,00
+Freistellungsauftrag: €0,00 €0,00
+Quellensteuertopf: €0,00 €0,00
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+MKLNJW EFHGXlTym SJUgKf Hamburger Allee 14
+sRDSNUWCUAyIT. 35 60486 Frankfurt am Main
+77533 tMNGWDcF E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: lqNevQ jnSevwJhY kUwmUI
+Depotnummer: 454249114
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+YWfgaF llYgbZtXe bmEraw Hamburger Allee 14
+MPHzjKhVbSVgt. 83 60486 Frankfurt am Main
+24902 qyfrHzua E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: SHwlri MqsecKANm XOSlhm
+Depotnummer: 929283243
+WERTPAPIERABRECHNUNG
+Sehr geehrter Herr wZlwUC PVgxAMfII dvqxgD,
+dieses Dokument ist eine Bestätigung der Transaktion, die wir in Ihrem Namen durchgeführt haben.
+Bei Fragen oder im Falle einer fehlerhaften Abrechnung wenden Sie sich bitte an unseren Kundenservice. Sie
+finden die Kontaktdetails im Briefkopf dieses Schreibens.
+Der Gegenwert der Transaktion wird per Valutatag gebucht.
+Dieses Dokument wurde maschinell erstellt und wird nicht unterschrieben.
+Produktbezeichnung - SoftBank Group Corp.
+Internationale Wertpapierkennnummer (ISIN): JP3436100006
+Währung: EUR
+Handels-/Ausführungsplatz: XGAT
+Handelsreferenz: 6b0dd431b7a30b745ef3f835
+Orderausführung Datum/Zeit: 30 Nov 2026 20:53:22
+Valutatag Datum: 2 Dez 2026
+Transaktionsart: Verkauf
+Kurs: €17,8020
+Stück/Nominale: 27,0000
+Kurswert: €480,65
+Orderprovision: €1,00
+Ausmachender Betrag (einschl. Ausgleichszahlung €479,65
+Dritter):
+Hinweise zur steuerlichen Verrechnung: Vorher Aktuell
+Bruttoertrag: - €90,49
+Aktienverlusttopf: €104,92 €195,41
+Verlusttopf Sonstige: €0,00 €0,00
+Freistellungsauftrag: €0,00 €0,00
+Quellensteuertopf: €0,00 €0,00
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+EYJzGM mkghXdWOL nhOHry Hamburger Allee 14
+tUeUikpHLfROu. 09 60486 Frankfurt am Main
+61223 kLWhZHTn E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: GIvyhc xvlNwbTqj wVeUiP
+Depotnummer: 555581981
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+QGukOZ zdfBEaxig zsEVuW Hamburger Allee 14
+bomnXaSVkMUSe. 60 60486 Frankfurt am Main
+41838 XkQwVbLmNp E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: WxsiNA nUcEGoYhx uOPLCj
+Depotnummer: 012163333
+WERTPAPIERABRECHNUNG
+Sehr geehrter Herr fCNwBu iImiHqzcJ ercboH,
+dieses Dokument ist eine Bestätigung der Transaktion, die wir in Ihrem Namen durchgeführt haben.
+Bei Fragen oder im Falle einer fehlerhaften Abrechnung wenden Sie sich bitte an unseren Kundenservice. Sie
+finden die Kontaktdetails im Briefkopf dieses Schreibens.
+Der Gegenwert der Transaktion wird per Valutatag gebucht.
+Dieses Dokument wurde maschinell erstellt und wird nicht unterschrieben.
+Produktbezeichnung - Nidec Corp.
+Internationale Wertpapierkennnummer (ISIN): JP3734800000
+Währung: EUR
+Handels-/Ausführungsplatz: XGAT
+Handelsreferenz: 6b0dd89edd0173ecd6e3a043
+Orderausführung Datum/Zeit: 30 Nov 2026 21:12:15
+Valutatag Datum: 2 Dez 2026
+Transaktionsart: Verkauf
+Kurs: €9,2890
+Stück/Nominale: 70,0000
+Kurswert: €650,23
+Orderprovision: €2,90
+Ausgleichszahlung/Rabatt/Zuwendung: - €1,90
+Ausmachender Betrag (einschl. Ausgleichszahlung €649,23
+Dritter):
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+HzKqWmLpXv RfDnTsBqZk CjGvYxMwLn Hamburger Allee 14
+TzWksnQfJvrd. 42 60486 Frankfurt am Main
+41838 XkQwVbLmNp E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: ijZaSY VeZnspSNj kbCJiZ
+Depotnummer: 809941433
+Hinweise zur steuerlichen Verrechnung: Vorher Aktuell
+Bruttoertrag: - €375,87
+Aktienverlusttopf: €195,41 €571,28
+Verlusttopf Sonstige: €0,00 €0,00
+Freistellungsauftrag: €0,00 €0,00
+Quellensteuertopf: €0,00 €0,00
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+YsfqvT idvVCVAeL zolyda Hamburger Allee 14
+QbdyRcsDlCcSV. 71 60486 Frankfurt am Main
+64859 VcbEdfmc E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: QmMwhV iDfqmGIBt qQohcK
+Depotnummer: 313839900
+WERTPAPIERABRECHNUNG
+Sehr geehrter Herr HzKqWmLpXv RfDnTsBqZk CjGvYxMwLn,
+dieses Dokument ist eine Bestätigung der Transaktion, die wir in Ihrem Namen durchgeführt haben.
+Bei Fragen oder im Falle einer fehlerhaften Abrechnung wenden Sie sich bitte an unseren Kundenservice. Sie
+finden die Kontaktdetails im Briefkopf dieses Schreibens.
+Der Gegenwert der Transaktion wird per Valutatag gebucht.
+Dieses Dokument wurde maschinell erstellt und wird nicht unterschrieben.
+Produktbezeichnung - Strategy Inc. Class A
+Internationale Wertpapierkennnummer (ISIN): US5949724083
+Währung: EUR
+Handels-/Ausführungsplatz: DUSD
+Handelsreferenz: 6b0dd9c367753b80bb56a103
+Orderausführung Datum/Zeit: 30 Nov 2026 21:17:07
+Valutatag Datum: 2 Dez 2026
+Transaktionsart: Verkauf
+Kurs: €72,0000
+Stück/Nominale: 6,0000
+Kurswert: €432,00
+Orderprovision: €2,90
+Ausmachender Betrag (einschl. Ausgleichszahlung €429,10
+Dritter):
+Hinweise zur steuerlichen Verrechnung: Vorher Aktuell
+Bruttoertrag: - €191,90
+Aktienverlusttopf: €571,28 €763,18
+Verlusttopf Sonstige: €0,00 €0,00
+Freistellungsauftrag: €0,00 €0,00
+Quellensteuertopf: €0,00 €0,00
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+HtbIql mMhhDCBDi LPKHNJ Hamburger Allee 14
+pqqNcDwaViKfE. 46 60486 Frankfurt am Main
+59938 FeNsPzhF E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: fCuvQo RUDnijZkU aSPoTU
+Depotnummer: 081629195
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+OVVgJY YofhALQqx UNtdPf Hamburger Allee 14
+TzWksnQfJvrd. 42 60486 Frankfurt am Main
+41838 XkQwVbLmNp E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: LoYPFk UTyZEJVla NamWcv
+Depotnummer: 613103652
+WERTPAPIERABRECHNUNG
+Sehr geehrter Herr vrMuoz NdvsYgfby lHBLvu,
+dieses Dokument ist eine Bestätigung der Transaktion, die wir in Ihrem Namen durchgeführt haben.
+Bei Fragen oder im Falle einer fehlerhaften Abrechnung wenden Sie sich bitte an unseren Kundenservice. Sie
+finden die Kontaktdetails im Briefkopf dieses Schreibens.
+Der Gegenwert der Transaktion wird per Valutatag gebucht.
+Dieses Dokument wurde maschinell erstellt und wird nicht unterschrieben.
+Produktbezeichnung - Nu Holdings Ltd.
+Internationale Wertpapierkennnummer (ISIN): KYG6683N1034
+Währung: EUR
+Handels-/Ausführungsplatz: HAMN
+Handelsreferenz: 6b0ddbaeb7a30b745ef43d13
+Orderausführung Datum/Zeit: 30 Nov 2026 21:25:18
+Valutatag Datum: 2 Dez 2026
+Transaktionsart: Verkauf
+Kurs: €11,8650
+Stück/Nominale: 42,0000
+Kurswert: €498,33
+Orderprovision: €1,00
+Ausmachender Betrag (einschl. Ausgleichszahlung €497,33
+Dritter):
+Hinweise zur steuerlichen Verrechnung: Vorher Aktuell
+Bruttoertrag: - €11,87
+Aktienverlusttopf: €763,18 €775,05
+Verlusttopf Sonstige: €0,00 €0,00
+Freistellungsauftrag: €0,00 €0,00
+Quellensteuertopf: €0,00 €0,00
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+VcCwll bmCNdoKUH wNSCwS Hamburger Allee 14
+QCymmGwImGbyB. 80 60486 Frankfurt am Main
+30272 kcfoGqXr E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: HzKqWmLpXv RfDnTsBqZk CjGvYxMwLn
+Depotnummer: 050081693
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+QiQqLg nzbnQKHym QnKGyt Hamburger Allee 14
+qkcGIfZTduCTj. 13 60486 Frankfurt am Main
+77117 cGYqLmxZ E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: FzXpjV naStUBxQJ XGDUWe
+Depotnummer: 009083080
+WERTPAPIERABRECHNUNG
+Sehr geehrter Herr zbAkdK pgiAYitjT uDUjJO,
+dieses Dokument ist eine zWDTrkxGQdO der Transaktion, die wir in Ihrem Namen durchgeführt haben.
+Bei Fragen oder im Falle einer fehlerhaften Abrechnung wenden Sie sich bitte an unseren Kundenservice. Sie
+finden die Kontaktdetails im Briefkopf dieses Schreibens.
+Der Gegenwert der Transaktion wird per Valutatag gebucht.
+Dieses Dokument wurde maschinell erstellt und wird nicht unterschrieben.
+Produktbezeichnung - Evertec Inc.
+Internationale Wertpapierkennnummer (ISIN): PR30040P1032
+Währung: EUR
+Handels-/Ausführungsplatz: DUSD
+Handelsreferenz: 6b0ddc125aa33c80b063157e
+Orderausführung Datum/Zeit: 30 Nov 2026 21:26:58
+Valutatag Datum: 2 Dez 2026
+Transaktionsart: Verkauf
+Kurs: €29,2000
+Stück/Nominale: 20,0000
+Kurswert: €584,00
+Orderprovision: €2,90
+Ausmachender Betrag (einschl. Ausgleichszahlung €581,10
+Dritter):
+Hinweise zur steuerlichen Verrechnung: Vorher Aktuell
+Bruttoertrag: €38,20
+Aktienverlusttopf: €775,05 €736,85
+Verlusttopf Sonstige: €0,00 €0,00
+Freistellungsauftrag: €0,00 €0,00
+Quellensteuertopf: €0,00 €0,00
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+ABPCKi kqAJNwOAe bfPglV Hamburger Allee 14
+MkiFLxDposXMg. 55 60486 Frankfurt am Main
+72413 keDgjFQT E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: PXSGTx JcaaEwEMf fIjZqm
+Depotnummer: 256067194
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+pdhrgy wUJeTMXDI iIwMZI Hamburger Allee 14
+jtpyIDPfTmKSx. 72 60486 Frankfurt am Main
+10841 EDuZSqte E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: EvSoAa GiwjUJpdl GaQbRt
+Depotnummer: 355916685
+WERTPAPIERABRECHNUNG
+Sehr geehrter Herr lIOiwp vASrwnNGz CMJwyn,
+dieses Dokument ist eine Bestätigung der Transaktion, die wir in Ihrem Namen durchgeführt haben.
+Bei Fragen oder im Falle einer fehlerhaften Abrechnung wenden Sie sich bitte an unseren Kundenservice. Sie
+finden die Kontaktdetails im Briefkopf dieses Schreibens.
+Der Gegenwert der Transaktion wird per Valutatag gebucht.
+Dieses Dokument wurde maschinell erstellt und wird nicht unterschrieben.
+Produktbezeichnung - Softbank Corp.
+Internationale Wertpapierkennnummer (ISIN): JP3732000009
+Währung: EUR
+Handels-/Ausführungsplatz: XGAT
+Handelsreferenz: 6b0de16e67753b80bb56ccd6
+Orderausführung Datum/Zeit: 30 Nov 2026 21:49:50
+Valutatag Datum: 2 Dez 2026
+Transaktionsart: Verkauf
+Kurs: €1,3280
+Stück/Nominale: 1.000,0000
+Kurswert: €1.328,00
+Orderprovision: €2,90
+Ausgleichszahlung/Rabatt/Zuwendung: - €1,90
+Ausmachender Betrag (einschl. Ausgleichszahlung €1.327,00
+Dritter):
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+zXbKqZ YArcsuOAM UilQBO Hamburger Allee 14
+tGoDvqRfvazJa. 59 60486 Frankfurt am Main
+18440 WxvVXqOM E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: csXPjt jvoETnmms IUFCYs
+Depotnummer: 777929291
+Hinweise zur steuerlichen Verrechnung: Vorher Aktuell
+Bruttoertrag: €143,50
+Aktienverlusttopf: €736,85 €593,35
+Verlusttopf Sonstige: €0,00 €0,00
+Freistellungsauftrag: €0,00 €0,00
+Quellensteuertopf: €0,00 €0,00
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+xlPYCd aFIXCRUzL XQUcqS Hamburger Allee 14
+ctcjIylvtWaed. 78 60486 Frankfurt am Main
+34072 BBbcjPnI E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: TFNNEp qHPEJPCqi KjGedT
+Depotnummer: 999784513
+WERTPAPIERABRECHNUNG
+Sehr geehrter Herr dMbGDV LHHYkwwGE LcRkeg,
+dieses Dokument ist eine Bestätigung der Transaktion, die wir in Ihrem Namen durchgeführt haben.
+Bei Fragen oder im Falle einer fehlerhaften Abrechnung wenden Sie sich bitte an unseren Kundenservice. Sie
+finden die Kontaktdetails im Briefkopf dieses Schreibens.
+Der Gegenwert der Transaktion wird per Valutatag gebucht.
+Dieses Dokument wurde maschinell erstellt und wird nicht unterschrieben.
+Produktbezeichnung - Xtrackers FTSE Vietnam Swap ETF (Acc)
+Internationale Wertpapierkennnummer (ISIN): LU0322252924
+Währung: EUR
+Handels-/Ausführungsplatz: HAMN
+Handelsreferenz: 6b0e887df8f3419dd4fb49c8
+Orderausführung Datum/Zeit: 1 Dez 2026 09:42:37
+Valutatag Datum: 3 Dez 2026
+Transaktionsart: Verkauf
+Kurs: €34,1850
+Stück/Nominale: 80,0000
+Kurswert: €2.734,80
+Orderprovision: €2,90
+Ausgleichszahlung/Rabatt/Zuwendung: - €1,90
+Kapitalertragssteuer: €0,01
+Ausmachender Betrag (einschl. Ausgleichszahlung €2.733,79
+Dritter):
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+jgsDLp lVjGBvUFs PAkUCm Hamburger Allee 14
+lGUossZkeuPGo. 33 60486 Frankfurt am Main
+56883 uSNHdfPu E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: LlMdjj wacKxqzlA WzWKmQ
+Depotnummer: 606223345
+Hinweise zur steuerlichen Verrechnung: Vorher Aktuell
+Bruttoertrag: €0,05
+Aktienverlusttopf: €0,00 €0,00
+Verlusttopf Sonstige: €0,00 €0,00
+Freistellungsauftrag: €0,00 €0,00
+Quellensteuertopf: €0,00 €0,00
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+pNZVBB HyPrKZaVV LMWGRw Hamburger Allee 14
+YTXSTzyRBLjIc. 41 60486 Frankfurt am Main
+15691 vfiystyc E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: ZoGAtA sAhXEqrTR tNFWHq
+Depotnummer: 555581981
+WERTPAPIERABRECHNUNG
+Sehr geehrter Herr KjwBit fkfyjYpPR BfRTRZ,
+dieses Dokument ist eine Bestätigung der Transaktion, die wir in Ihrem Namen durchgeführt haben.
+Bei Fragen oder im Falle einer fehlerhaften Abrechnung wenden Sie sich bitte an unseren Kundenservice. Sie
+finden die Kontaktdetails im Briefkopf dieses Schreibens.
+Der Gegenwert der Transaktion wird per Valutatag gebucht.
+Dieses Dokument wurde maschinell erstellt und wird nicht unterschrieben.
+Produktbezeichnung - Adyen N.V.
+Internationale Wertpapierkennnummer (ISIN): NL0012969182
+Währung: EUR
+Handels-/Ausführungsplatz: HAMN
+Handelsreferenz: 6b0e8ef373b8abee5f7fe24d
+Orderausführung Datum/Zeit: 1 Dez 2026 10:10:11
+Valutatag Datum: 3 Dez 2026
+Transaktionsart: Verkauf
+Kurs: €855,8000
+Stück/Nominale: 1,0000
+Kurswert: €855,80
+Orderprovision: €2,90
+Ausgleichszahlung/Rabatt/Zuwendung: - €1,90
+Ausmachender Betrag (einschl. Ausgleichszahlung €854,80
+Dritter):
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+Uhtrnc qyOmosvAE nckAQW Hamburger Allee 14
+WFgtWtSfOoHRi. 14 60486 Frankfurt am Main
+83771 GwZaYHVt E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: bxHpbd PoReHPMAV teCiiM
+Depotnummer: 344526028
+Hinweise zur steuerlichen Verrechnung: Vorher Aktuell
+Bruttoertrag: - €4,50
+Aktienverlusttopf: €0,00 €4,50
+Verlusttopf Sonstige: €0,00 €0,00
+Freistellungsauftrag: €0,00 €0,00
+Quellensteuertopf: €0,00 €0,00
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+KnTVdp oYeQGaEfp WwcLFl Hamburger Allee 14
+TzWksnQfJvrd. 42 60486 Frankfurt am Main
+67188 nJGaqxal E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: mxztbw PpRzwVvHa GtNXEr
+Depotnummer: 555581981
+WERTPAPIERABRECHNUNG
+Sehr geehrter Herr lancqb cuhIaMKgR YHbsMo,
+dieses Dokument ist eine Bestätigung der Transaktion, die wir in Ihrem Namen durchgeführt haben.
+Bei Fragen oder im Falle einer fehlerhaften Abrechnung wenden Sie sich bitte an unseren Kundenservice. Sie
+finden die Kontaktdetails im Briefkopf dieses Schreibens.
+Der Gegenwert der Transaktion wird per Valutatag gebucht.
+Dieses Dokument wurde maschinell erstellt und wird nicht unterschrieben.
+Produktbezeichnung - EnerSys
+Internationale Wertpapierkennnummer (ISIN): US29275Y1029
+Währung: EUR
+Handels-/Ausführungsplatz: HAMN
+Handelsreferenz: 6b0ea1311d55b5ec93fd68d7
+Orderausführung Datum/Zeit: 1 Dez 2026 11:28:01
+Valutatag Datum: 3 Dez 2026
+Transaktionsart: Verkauf
+Kurs: €121,0000
+Stück/Nominale: 4,0000
+Kurswert: €484,00
+Orderprovision: €1,00
+Ausmachender Betrag (einschl. Ausgleichszahlung €483,00
+Dritter):
+Hinweise zur steuerlichen Verrechnung: Vorher Aktuell
+Bruttoertrag: - €89,33
+Aktienverlusttopf: €4,50 €93,83
+Verlusttopf Sonstige: €0,00 €0,00
+Freistellungsauftrag: €0,00 €0,00
+Quellensteuertopf: €0,00 €0,00
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+IURHmG uJeWKwsxb LLeKve Hamburger Allee 14
+LaVcgMAQPLDzL. 87 60486 Frankfurt am Main
+17550 XkyYTtQa E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: DoEcol ptWTilnfl EChibK
+Depotnummer: 047924572
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+zvLmIW iMYnMCFXW kzrDAZ Hamburger Allee 14
+KeWPCCXJfnhaV. 31 60486 Frankfurt am Main
+52758 VNlbawLv E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: kONeOt juAvvHjoT XZswwB
+Depotnummer: 555581981
+WERTPAPIERABRECHNUNG
+Sehr geehrter Herr inolRz uwhYyljsg kWznSn,
+dieses Dokument ist eine Bestätigung der Transaktion, die wir in Ihrem Namen durchgeführt haben.
+Bei Fragen oder im Falle einer fehlerhaften Abrechnung wenden Sie sich bitte an unseren Kundenservice. Sie
+finden die Kontaktdetails im Briefkopf dieses Schreibens.
+Der Gegenwert der Transaktion wird per Valutatag gebucht.
+Dieses Dokument wurde maschinell erstellt und wird nicht unterschrieben.
+Produktbezeichnung - MTU Aero Engines AG
+Internationale Wertpapierkennnummer (ISIN): DE000A0D9PT0
+Währung: EUR
+Handels-/Ausführungsplatz: XGAT
+Handelsreferenz: 6b0ea3ab73b8abee5f806da4
+Orderausführung Datum/Zeit: 1 Dez 2026 11:38:35
+Valutatag Datum: 3 Dez 2026
+Transaktionsart: Verkauf
+Kurs: €341,5000
+Stück/Nominale: 4,0000
+Kurswert: €1.366,00
+Orderprovision: €2,90
+Ausgleichszahlung/Rabatt/Zuwendung: - €1,90
+Ausmachender Betrag (einschl. Ausgleichszahlung €1.365,00
+Dritter):
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX
+justTRADE
+Ein Service der Sutor Bank GmbH
+Herr JT Technologies GmbH
+LRxrlQ eBjHxsvQz LBpETa Hamburger Allee 14
+rmLZxeXaHXanp. 82 60486 Frankfurt am Main
+31117 QlKYDieg E-Mail: service@justtrade.com
+Web: www.justtrade.com
+Name des Kunden: tNrpWh XHPeMyBCs PwzFIR
+Depotnummer: 008836027
+Hinweise zur steuerlichen Verrechnung: Vorher Aktuell
+Bruttoertrag: - €61,27
+Aktienverlusttopf: €93,83 €155,10
+Verlusttopf Sonstige: €0,00 €0,00
+Freistellungsauftrag: €0,00 €0,00
+Quellensteuertopf: €0,00 €0,00
+SUTOR BANK GmbH TELEFON 040-8090685-0 GESCHÄFTSFÜHRUNG FINANZAMT HAMBURG AMTSGERICHT HAMBURG
+HERMANNSTRASSE 46 TELEFAX 040-8090685-810 ROBERT FREITAG STNR: 222721000896 HRB 178357
+20095 HAMBURG THOMAS MEIER UST-IDNR: DE155617009
+POSTFACH 11 33 37 INFO@SUTORBANK.DE BANKLEITZAHL 202 308 00
+20433 HAMBURG WWW.SUTORBANK.DE BIC CODE: MHSBDEHBXXX

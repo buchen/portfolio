@@ -20,6 +20,7 @@ import org.eclipse.swt.widgets.TableItem;
 import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.ui.util.viewers.DateLabelProvider;
 import name.abuchen.portfolio.ui.util.viewers.DateTimeLabelProvider;
+import name.abuchen.portfolio.ui.util.viewers.FillerColumn;
 import name.abuchen.portfolio.ui.util.viewers.SharesLabelProvider;
 import name.abuchen.portfolio.util.TextUtil;
 
@@ -58,7 +59,10 @@ public class TableViewerCSVExporter extends AbstractCSVExporter
 
             // write header
             for (TableColumn column : viewer.getTable().getColumns())
-                printer.print(column.getText());
+            {
+                if (!FillerColumn.isFiller(column))
+                    printer.print(column.getText());
+            }
             printer.println();
 
             // check for "special" label provider
@@ -101,6 +105,9 @@ public class TableViewerCSVExporter extends AbstractCSVExporter
 
                 for (int ii = 0; ii < columnCount; ii++)
                 {
+                    if (FillerColumn.isFiller(viewer.getTable().getColumn(ii)))
+                        continue;
+
                     if (labelProvider[ii] != null)
                     {
                         printer.print(labelProvider[ii].getText(item.getData()));
