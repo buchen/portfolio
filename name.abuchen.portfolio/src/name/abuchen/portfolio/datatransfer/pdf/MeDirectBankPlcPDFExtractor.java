@@ -66,12 +66,23 @@ public class MeDirectBankPlcPDFExtractor extends AbstractPDFExtractor
                                         // @formatter:off
                                         // Acheter ORD000969114 IE0003XJA0J9 AMUNDI PRIME 2 12, 34 24, 67 €
                                         // ALL COUNTRY
+                                        // WORLD UCITS
+                                        // ETF ACC
+                                        // Montant 24, 67 €
                                         // @formatter:on
                                         section -> section //
-                                                        .attributes("name", "isin", "currency", "nameContinued") //
+                                                        .attributes("name", "isin", "currency", "name1", "name2", "name3") //
                                                         .match("^Acheter .* (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9]) (?<name>.*) [\\.,\\d]+ [\\.\\d]+, [\\d]{2} [\\.\\d\\s]+,[\\s]?[\\d]{2} (?<currency>\\p{Sc})$") //
-                                                        .match("^(?<nameContinued>.*)$") //
-                                                        .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))))
+                                                        .match("^(?<name1>.*)$") //
+                                                        .match("^(?<name2>.*)$") //
+                                                        .match("^(?<name3>.*)$") //
+                                                        .match("^Montant [\\.\\d\\s]+,[\\s]?[\\d]{2} \\p{Sc}$") //
+                                                        .assign((t, v) -> {
+                                                            v.put("nameContinued", trim(v.get("name1")) + " " //
+                                                                            + trim(v.get("name2")) + " " //
+                                                                            + trim(v.get("name3")));
+                                                            t.setSecurity(getOrCreateSecurity(v));
+                                                        }))
 
                         .optionalOneOf( //
                                         // @formatter:off

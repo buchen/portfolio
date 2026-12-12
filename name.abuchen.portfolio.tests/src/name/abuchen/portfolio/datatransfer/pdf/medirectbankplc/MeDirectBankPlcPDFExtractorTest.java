@@ -130,7 +130,7 @@ public class MeDirectBankPlcPDFExtractorTest
         // check security
         assertThat(results, hasItem(security( //
                         hasIsin("IE0003XJA0J9"), hasWkn(null), hasTicker(null), //
-                        hasName("AMUNDI PRIME ALL COUNTRY"), //
+                        hasName("AMUNDI PRIME ALL COUNTRY WORLD UCITS ETF ACC"), //
                         hasCurrencyCode("EUR"))));
 
         // check buy sell transaction
@@ -164,7 +164,7 @@ public class MeDirectBankPlcPDFExtractorTest
         // check security
         assertThat(results, hasItem(security( //
                         hasIsin("IE0003XJA0J9"), hasWkn(null), hasTicker(null), //
-                        hasName("AMUNDI PRIME ALL COUNTRY"), //
+                        hasName("AMUNDI PRIME ALL COUNTRY WORLD UCITS ETF ACC"), //
                         hasCurrencyCode("EUR"))));
 
         // check buy sell transaction
@@ -198,7 +198,7 @@ public class MeDirectBankPlcPDFExtractorTest
         // check security
         assertThat(results, hasItem(security( //
                         hasIsin("IE0003XJA0J9"), hasWkn(null), hasTicker(null), //
-                        hasName("AMUNDI PRIME ALL COUNTRY"), //
+                        hasName("AMUNDI PRIME ALL COUNTRY WORLD UCITS ETF ACC"), //
                         hasCurrencyCode("EUR"))));
 
         // check buy sell transaction
