@@ -151,6 +151,47 @@ public class DetectDuplicatesActionTest
         assertThat(action.process(imported, account(existing)).getCode(), is(Code.OK));
     }
 
+    @Test
+    public void testExistingTransactionWithoutDateIsNoDuplicate()
+    {
+        var withoutDate = getTestEntry(AccountTransaction.Type.FEES);
+        withoutDate.setDateTime(null);
+
+        var action = new DetectDuplicatesAction(new Client());
+        assertThat(action.process(getTestEntry(AccountTransaction.Type.FEES), account(withoutDate)).getCode(),
+                        is(Code.OK));
+    }
+
+    @Test
+    public void testTransactionsWithDifferentTimesAreNoDuplicates()
+    {
+        var existing = getTestEntry(AccountTransaction.Type.FEES);
+        existing.setDateTime(LocalDateTime.of(2025, 12, 15, 10, 0));
+
+        var imported = getTestEntry(AccountTransaction.Type.FEES);
+        var action = new DetectDuplicatesAction(new Client());
+
+        imported.setDateTime(LocalDateTime.of(2025, 12, 15, 10, 1));
+        assertThat(action.process(imported, account(existing)).getCode(), is(Code.OK));
+
+        // times are compared with minute precision
+        imported.setDateTime(LocalDateTime.of(2025, 12, 15, 10, 0, 42));
+        assertThat(action.process(imported, account(existing)).getCode(), is(Code.WARNING));
+    }
+
+    @Test
+    public void testTransactionWithoutTimeMatchesAnyTime()
+    {
+        var withTime = getTestEntry(AccountTransaction.Type.FEES);
+        withTime.setDateTime(LocalDateTime.of(2025, 12, 15, 10, 0));
+
+        var withoutTime = getTestEntry(AccountTransaction.Type.FEES);
+
+        var action = new DetectDuplicatesAction(new Client());
+        assertThat(action.process(withoutTime, account(withTime)).getCode(), is(Code.WARNING));
+        assertThat(action.process(withTime, account(withoutTime)).getCode(), is(Code.WARNING));
+    }
+
     private AccountTransaction getTestEntry(AccountTransaction.Type type)
     {
         var transaction = new AccountTransaction();

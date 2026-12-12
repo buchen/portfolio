@@ -1,6 +1,8 @@
 package name.abuchen.portfolio.datatransfer.actions;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
@@ -147,7 +149,15 @@ public class DetectDuplicatesAction implements ImportAction
 
     private boolean isPotentialDuplicate(Transaction subject, Transaction other)
     {
+        // a transaction without date (see MissingTransactionDateCheck) is no
+        // duplicate
+        if (subject.getDateTime() == null || other.getDateTime() == null)
+            return false;
+
         if (!other.getDateTime().toLocalDate().equals(subject.getDateTime().toLocalDate()))
+            return false;
+
+        if (!isSameTime(subject.getDateTime(), other.getDateTime()))
             return false;
 
         if (!other.getCurrencyCode().equals(subject.getCurrencyCode()))
@@ -163,6 +173,20 @@ public class DetectDuplicatesAction implements ImportAction
             return false;
 
         return true;
+    }
+
+    /**
+     * Returns true if both transactions have the same time with minute
+     * precision (some documents state seconds, others do not) or if one of
+     * them has no time. A time of midnight means that the document does not
+     * state a time.
+     */
+    private static boolean isSameTime(LocalDateTime a, LocalDateTime b)
+    {
+        if (a.toLocalTime().equals(LocalTime.MIDNIGHT) || b.toLocalTime().equals(LocalTime.MIDNIGHT))
+            return true;
+
+        return a.truncatedTo(ChronoUnit.MINUTES).equals(b.truncatedTo(ChronoUnit.MINUTES));
     }
 
     private boolean hasEquivalentInterestAmount(Transaction subject, Transaction other)

@@ -601,6 +601,95 @@ public class DuplicatesWithinImportTest
         }
     }
 
+    @Test
+    public void testDifferentTimesAreDifferentTransactions()
+    {
+        // two identical fees on the same day, one minute apart
+        var items = List.of(feeAt("Gebuehr01.pdf", 10, 0), feeAt("Gebuehr02.pdf", 10, 1));
+
+        assertThat(statusOf(items), is(List.of(Code.OK, Code.OK)));
+    }
+
+    @Test
+    public void testTimesAreComparedWithMinutePrecision()
+    {
+        // one document states seconds, the other one does not
+        var items = List.of(feeAt("Gebuehr01.pdf", LocalDateTime.of(2025, 12, 15, 10, 0, 42)),
+                        feeAt("Gebuehr01 (Kopie).pdf", 10, 0));
+
+        assertThat(statusOf(items), is(List.of(Code.WARNING, Code.OK)));
+    }
+
+    @Test
+    public void testIdenticalTransactionsWithTheSameTimeAreKeptPerFile()
+    {
+        // both documents contain two identical fees at 10:00 and one at 15:00
+        var items = List.of(feeAt("Gebuehr01.pdf", 10, 0), feeAt("Gebuehr01.pdf", 10, 0),
+                        feeAt("Gebuehr01.pdf", 15, 0), feeAt("Gebuehr02.pdf", 10, 0),
+                        feeAt("Gebuehr02.pdf", 10, 0), feeAt("Gebuehr02.pdf", 15, 0));
+
+        assertThat(statusOf(items),
+                        is(List.of(Code.OK, Code.OK, Code.OK, Code.WARNING, Code.WARNING, Code.WARNING)));
+    }
+
+    @Test
+    public void testTransactionsWithoutTimeMatchAnyTime()
+    {
+        // the account statement states no times, the fee documents do
+        var items = List.of(feeAt("Kontoauszug01.pdf", 0, 0), feeAt("Kontoauszug01.pdf", 0, 0),
+                        feeAt("Gebuehr01.pdf", 10, 0), feeAt("Gebuehr02.pdf", 15, 0));
+
+        assertThat(statusOf(items), is(List.of(Code.WARNING, Code.WARNING, Code.OK, Code.OK)));
+    }
+
+    @Test
+    public void testStatementWithoutTimeAndOneDocumentWithTime()
+    {
+        // the account statement lists two fees, only one of them is also
+        // documented separately: two fees are kept
+        var items = List.of(feeAt("Kontoauszug01.pdf", 0, 0), feeAt("Kontoauszug01.pdf", 0, 0),
+                        feeAt("Gebuehr01.pdf", 10, 0));
+
+        assertThat(statusOf(items), is(List.of(Code.WARNING, Code.OK, Code.OK)));
+    }
+
+    @Test
+    public void testDetailedDocumentWithoutTimeIsKeptRatherThanStatementWithTime()
+    {
+        // by path, the statement would be kept ("Depotauszug01.pdf" <
+        // "Gebuehr01.pdf")
+        var statement = feeAt("Depotauszug01.pdf", 10, 0);
+        var fee = getTestEntry(AccountTransaction.Type.FEES, "Gebuehr01.pdf");
+        fee.addUnit(new Unit(Unit.Type.TAX, Money.of("EUR", 10)));
+
+        var items = List.<Extractor.Item>of(statement, new TransactionItem(fee));
+
+        assertThat(statusOf(items), is(List.of(Code.WARNING, Code.OK)));
+    }
+
+    @Test
+    public void testResultWithTimesDoesNotDependOnOrderOfFiles()
+    {
+        // an account statement without times lists two fees, the fee
+        // documents (one of them twice) state the times
+        var statement1 = feeAt("Kontoauszug01.pdf", 0, 0);
+        var statement2 = feeAt("Kontoauszug01.pdf", 0, 0);
+        var fee1 = feeAt("Gebuehr01.pdf", 10, 0);
+        var fee2 = feeAt("Gebuehr02.pdf", 15, 0);
+        var fee2Copy = feeAt("Gebuehr02 (Kopie).pdf", 15, 0);
+
+        for (var order : permutations(List.of(statement1, statement2, fee1, fee2, fee2Copy)))
+        {
+            var duplicates = DuplicatesWithinImport.of(order);
+
+            assertThat(order.toString(), order.stream().filter(item -> !duplicates.isDuplicate(item)).count(),
+                            is(2L));
+            assertThat(order.toString(), duplicates.isDuplicate(statement1), is(true));
+            assertThat(order.toString(), duplicates.isDuplicate(statement2), is(true));
+            assertThat(order.toString(), duplicates.isDuplicate(fee1), is(false));
+        }
+    }
+
     /**
      * Returns WARNING for duplicates and OK for kept items (as shown in the
      * review of the import).
@@ -628,6 +717,18 @@ public class DuplicatesWithinImportTest
                         .<Extractor.Item>map(source -> new TransactionItem(
                                         getTestEntry(AccountTransaction.Type.FEES, source)))
                         .toList();
+    }
+
+    private Extractor.Item feeAt(String source, int hour, int minute)
+    {
+        return feeAt(source, LocalDateTime.of(2025, 12, 15, hour, minute));
+    }
+
+    private Extractor.Item feeAt(String source, LocalDateTime dateTime)
+    {
+        var transaction = getTestEntry(AccountTransaction.Type.FEES, source);
+        transaction.setDateTime(dateTime);
+        return new TransactionItem(transaction);
     }
 
     private AccountTransaction dividend(Security security, String source)

@@ -1,7 +1,11 @@
 package name.abuchen.portfolio.datatransfer;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -11,7 +15,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import name.abuchen.portfolio.model.AccountTransaction;
 import name.abuchen.portfolio.model.AccountTransferEntry;
@@ -30,7 +36,8 @@ import name.abuchen.portfolio.model.Transaction.Unit;
  * The detection consists of three parts:
  * <ul>
  * <li>Matching: which items describe the same transaction (see
- * {@link DuplicateKey}).</li>
+ * {@link DuplicateKey}). Transactions with different times are different
+ * transactions (see {@link #markDuplicates}).</li>
  * <li>Which copy to keep: a copy without import errors first, then the more
  * detailed document (see {@link #BY_DETAIL}), then a fixed order of input
  * file and position.</li>
@@ -79,12 +86,37 @@ public final class DuplicatesWithinImport
 
     /**
      * An item of the import together with the input file it stems from, its
-     * position within that file and whether the import actions reported an
-     * error for it.
+     * position within that file, the date and time of its transaction and
+     * whether the import actions reported an error for it.
      */
-    private record Candidate(Extractor.Item item, String sourceKey, int position, boolean hasErrors)
+    private record Candidate(Extractor.Item item, String sourceKey, int position, LocalDateTime dateTime,
+                    boolean hasErrors)
     {
+        /**
+         * Returns true if the document states a time. A time of midnight means
+         * that the document does not state a time.
+         */
+        boolean hasTime()
+        {
+            return !dateTime.toLocalTime().equals(LocalTime.MIDNIGHT);
+        }
+
+        /**
+         * Returns the time with minute precision, because some documents state
+         * seconds and others do not.
+         */
+        LocalDateTime timeInMinutes()
+        {
+            return dateTime.truncatedTo(ChronoUnit.MINUTES);
+        }
     }
+
+    /**
+     * Fixed order of the candidates by input file and position within the
+     * file.
+     */
+    private static final Comparator<Candidate> FILE_ORDER = Comparator.comparing(Candidate::sourceKey)
+                    .thenComparingInt(Candidate::position);
 
     /**
      * Order in which the copies are kept: a copy without import errors first
@@ -134,6 +166,9 @@ public final class DuplicatesWithinImport
      * the kept transactions can stem from different input files, and
      * occurrences in the input file with the most occurrences can be marked as
      * duplicates.</li>
+     * <li>Transactions with different times (minute precision) are different
+     * transactions; a transaction without time can be the same as any other
+     * one (see {@link #markDuplicates}).</li>
      * </ul>
      * All items are treated as importable, see
      * {@link #of(List, Predicate)}.
@@ -173,7 +208,8 @@ public final class DuplicatesWithinImport
             var position = positions.merge(sourceKey, 1, Integer::sum);
 
             groups.computeIfAbsent(duplicateKeyOf(transaction), k -> new ArrayList<>())
-                            .add(new Candidate(item, sourceKey, position, hasErrors.test(item)));
+                            .add(new Candidate(item, sourceKey, position, transaction.getDateTime(),
+                                            hasErrors.test(item)));
         }
 
         Map<Extractor.Item, Extractor.Item> duplicates = new IdentityHashMap<>();
@@ -185,20 +221,53 @@ public final class DuplicatesWithinImport
     }
 
     /**
-     * Keeps as many candidates of the group as the input file with the most
-     * occurrences contains and maps the others to a kept copy from another
-     * input file.
+     * Marks the duplicates within a group of identical transactions of the same
+     * day.
+     * <p>
+     * Transactions with different times (compared with minute precision) are
+     * different transactions. A transaction without time (midnight) can be the
+     * same transaction as any other one.
+     * <ul>
+     * <li>Without times, the group keeps as many copies as the input file with
+     * the most occurrences contains (see {@link #keepCopies}).</li>
+     * <li>With times only, the same applies to each time.</li>
+     * <li>If only some transactions have a time, see
+     * {@link #keepCopiesOfExecutions}.</li>
+     * </ul>
      */
     private static void markDuplicates(List<Candidate> group, Map<Extractor.Item, Extractor.Item> duplicates)
     {
         if (group.size() < 2)
             return;
 
-        Map<String, Integer> occurrencesPerSource = new HashMap<>();
-        group.forEach(c -> occurrencesPerSource.merge(c.sourceKey(), 1, Integer::sum));
-        var numberToKeep = Collections.max(occurrencesPerSource.values());
+        var withoutTime = group.stream().filter(c -> !c.hasTime()).toList();
+        if (withoutTime.size() == group.size())
+        {
+            keepCopies(group, duplicates);
+            return;
+        }
 
-        var sorted = group.stream().sorted(KEEP_ORDER).toList();
+        var byTime = group.stream().filter(Candidate::hasTime) //
+                        .collect(Collectors.groupingBy(Candidate::timeInMinutes, TreeMap::new, Collectors.toList()));
+
+        if (withoutTime.isEmpty())
+            byTime.values().forEach(sameTime -> keepCopies(sameTime, duplicates));
+        else
+            keepCopiesOfExecutions(byTime.values(), withoutTime, maxOccurrencesPerSource(group), duplicates);
+    }
+
+    /**
+     * Keeps as many candidates as the input file with the most occurrences
+     * contains and maps the others to a kept copy from another input file.
+     */
+    private static void keepCopies(List<Candidate> candidates, Map<Extractor.Item, Extractor.Item> duplicates)
+    {
+        if (candidates.size() < 2)
+            return;
+
+        var numberToKeep = maxOccurrencesPerSource(candidates);
+
+        var sorted = candidates.stream().sorted(KEEP_ORDER).toList();
         var kept = sorted.subList(0, numberToKeep);
 
         var index = 0;
@@ -211,6 +280,72 @@ public final class DuplicatesWithinImport
             // than are kept
             duplicates.put(duplicate.item(), others.get(index++ % others.size()).item());
         }
+    }
+
+    /**
+     * Keeps one copy per execution if only some transactions of the group have
+     * a time, e.g. an account statement without times and purchase documents
+     * with times:
+     * <ul>
+     * <li>Each time is executed as often as the input file with the most
+     * occurrences of that time contains. The n-th occurrence of an input file
+     * belongs to the n-th execution of that time.</li>
+     * <li>The group has at least as many executions as the input file with the
+     * most occurrences in the whole group contains.</li>
+     * <li>A transaction without time belongs to the first execution which has
+     * no transaction from the same input file yet - executions with a time
+     * first.</li>
+     * </ul>
+     * Each execution keeps its first copy by {@link #KEEP_ORDER}, e.g. the
+     * more detailed document even if it does not state a time.
+     */
+    private static void keepCopiesOfExecutions(Collection<List<Candidate>> byTime, List<Candidate> withoutTime,
+                    int numberOfExecutions, Map<Extractor.Item, Extractor.Item> duplicates)
+    {
+        List<List<Candidate>> executions = new ArrayList<>();
+
+        for (var sameTime : byTime)
+        {
+            var first = executions.size();
+            for (var i = 0; i < maxOccurrencesPerSource(sameTime); i++)
+                executions.add(new ArrayList<>());
+
+            Map<String, Integer> occurrences = new HashMap<>();
+            sameTime.stream().sorted(FILE_ORDER).forEach(c -> {
+                var index = occurrences.merge(c.sourceKey(), 1, Integer::sum) - 1;
+                executions.get(first + index).add(c);
+            });
+        }
+
+        while (executions.size() < numberOfExecutions)
+            executions.add(new ArrayList<>());
+
+        for (var candidate : withoutTime.stream().sorted(FILE_ORDER).toList())
+        {
+            // there is always such an execution: the input file contains at
+            // most as many transactions as there are executions
+            var execution = executions.stream()
+                            .filter(e -> e.stream().noneMatch(c -> c.sourceKey().equals(candidate.sourceKey())))
+                            .findFirst().orElseThrow();
+            execution.add(candidate);
+        }
+
+        for (var execution : executions)
+        {
+            var sorted = execution.stream().sorted(KEEP_ORDER).toList();
+            sorted.stream().skip(1).forEach(c -> duplicates.put(c.item(), sorted.get(0).item()));
+        }
+    }
+
+    /**
+     * Returns the largest number of candidates which stem from the same input
+     * file.
+     */
+    private static int maxOccurrencesPerSource(List<Candidate> candidates)
+    {
+        Map<String, Integer> occurrencesPerSource = new HashMap<>();
+        candidates.forEach(c -> occurrencesPerSource.merge(c.sourceKey(), 1, Integer::sum));
+        return Collections.max(occurrencesPerSource.values());
     }
 
     /**
