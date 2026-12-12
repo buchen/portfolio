@@ -100,8 +100,9 @@ info:
     - **No browser origin.** Any request that carries an `Origin` header is rejected
       `403 browser-origin-forbidden`. A web page therefore cannot reach this API.
     - **Bounded request body.** A body larger than 1 MiB is rejected
-      `413 request-too-large` without being read to the end. Every legitimate
-      request is far smaller; the limit exists because bodies are buffered whole.
+      `413 request-too-large`. Every legitimate request is far smaller; the limit
+      exists because bodies are buffered whole. A body that does not end within
+      another MiB gets no answer at all: the connection is closed.
     - **Per-file access.** Only files the user has individually enabled are visible.
       A file that exists but is not enabled answers exactly like one that does not
       exist (`404 not-found`) — the token must not let a client enumerate files the
@@ -120,9 +121,9 @@ info:
     `-0.000000000002438937940496544`.
 
     A rate the model cannot define for the interval is `null`, never `0` — handle
-    it rather than assuming a number. A **weight** is not a rate and is not
-    rounded: a dust holding is a legitimately tiny fraction of a portfolio, where
-    a rate that small is only ever noise.
+    it rather than assuming a number. A **weight** is not a rate, but it is
+    served at the same 8 decimal places: 1e-8 is a millionth of a percent, and a
+    holding below that still carries its exact `valuation`.
 
     ## Methods
 
@@ -168,6 +169,24 @@ info:
     rejected with `423 user-interaction` rather than silently clobbered. This is
     **normal and temporary**: respect the `Retry-After` header and try again. Reads
     are unaffected.
+
+    ## Busy, slow or overloaded
+
+    Any request may be answered with a `503`, whose `type` says what to do:
+
+    - `ui-busy`: the application did not take the request on within 10 seconds.
+      It was not executed and never will be — retry after `Retry-After`. A read
+      gets this answer even when it had started: it changes nothing, so sending
+      it again is safe.
+    - `ui-request-underway`: a write was already running when the wait expired
+      and will complete. There is no `Retry-After`: do not send it again, read
+      the state back instead.
+    - `calculation-timeout`: a calculation did not finish within 120 seconds.
+      The same question takes just as long again — ask a smaller one.
+    - `server-busy`: more requests are in flight than the server serves at once,
+      or no calculation slot came free while the request waited for one (up to
+      30 seconds, a few requests at most) — a calculation keeps its slot until it
+      really ends, even past its deadline. Retry after `Retry-After`.
 
 servers:
   - url: http://127.0.0.1:{port}
@@ -228,6 +247,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /v1/version:
     get:
@@ -277,6 +298,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /v1/auth/requests:
     post:
@@ -332,6 +355,8 @@ paths:
           $ref: "#/components/responses/TooManyPairingRequests"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /v1/auth/requests/{id}:
     get:
@@ -375,6 +400,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /v1/files:
     get:
@@ -413,6 +440,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /v1/files/{file}/instruments:
     parameters:
@@ -446,6 +475,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /v1/files/{file}/instruments/{uuid}:
     parameters:
@@ -484,6 +515,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     patch:
       operationId: patchInstrument
       tags: [Instruments]
@@ -531,6 +564,8 @@ paths:
           $ref: "#/components/responses/Locked"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     delete:
       operationId: deleteInstrument
       tags: [Instruments]
@@ -557,6 +592,8 @@ paths:
           $ref: "#/components/responses/Locked"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /v1/files/{file}/instruments/attribute-types:
     parameters:
@@ -596,6 +633,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /v1/files/{file}/cash-accounts:
     parameters:
@@ -629,6 +668,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /v1/files/{file}/cash-accounts/{uuid}:
     parameters:
@@ -664,6 +705,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /v1/files/{file}/investment-accounts:
     parameters:
@@ -697,6 +740,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /v1/files/{file}/investment-accounts/{uuid}:
     parameters:
@@ -735,6 +780,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /v1/files/{file}/holdings:
     parameters:
@@ -768,7 +815,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [date, reportingCurrency, totalAssets, items]
+                required: [date, reportingCurrency, totalAssets, fxWarnings, fxStaleRates, items]
                 properties:
                   date:
                     type: string
@@ -784,6 +831,10 @@ paths:
                       `currencyCode` (its own declared currency).
                   totalAssets:
                     $ref: "#/components/schemas/MonetaryValue"
+                  fxWarnings:
+                    $ref: "#/components/schemas/FxWarnings"
+                  fxStaleRates:
+                    $ref: "#/components/schemas/FxStaleRates"
                   items:
                     type: array
                     items:
@@ -794,12 +845,17 @@ paths:
                     date: "2026-07-20"
                     reportingCurrency: EUR
                     totalAssets: { value: 1600, currency: EUR }
+                    fxWarnings: []
+                    fxStaleRates: []
                     items:
                       - type: instrument
                         uuid: 8a1e0c4b-2f5d-4e6a-b1c3-7d9f0a2e4c68
                         name: Apple Inc.
                         shares: 10
                         price: { value: 110.5, currency: USD, date: "2026-07-17" }
+                        priceStale: false
+                        priceAgeDays: 3
+                        priceMissedTradingDays: 0
                         valuation: { value: 1100, currency: EUR }
                         localValuation: { value: 1105, currency: USD }
                         weight: 0.6875
@@ -820,6 +876,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /v1/files/{file}/performance:
     parameters:
@@ -838,12 +896,24 @@ paths:
         closing value:
         `openingValue + unrealizedCapitalGains + realizedCapitalGains + income +
         fees + taxes + currencyGains + netDeposits = closingValue`. `fees` and
-        `taxes` are therefore negative. `netDeposits` is the external capital
+        `taxes` are therefore negative when they cost money, and positive for a
+        refund. The identity usually holds to the cent; first-in-first-out
+        rounding can leave a few cents, and with foreign currencies the terms
+        are converted at the dates they happened and the opening and closing
+        values at the interval's ends, which can leave a larger residual — the
+        application's own calculation shows the same figures.
+
+        Capital gains are stated before fees and taxes, which stand as terms of
+        their own — the same as the per-instrument report with
+        `taxesAndFees=excluded`, and the only way the sum can add up. `taxes` is
+        what was booked in the period (withholding, advance lump sums, taxes on
+        sales), not a tax computed from the period's gains, so it can exceed them. `netDeposits` is the external capital
         flow (deposits less removals) over the period; it is *not* part of the
         performance-driven change, but is required for the value reconciliation.
 
         `costMethod` chooses how a security's gains split into realized and
-        unrealized; it does not affect their sum, nor the returns.
+        unrealized; it does not affect their sum beyond rounding, nor the
+        returns.
 
         `openingDate` and `closingDate` are **valuation snapshot dates, not a
         record range**. The opening balance is measured as of the end of
@@ -869,10 +939,13 @@ paths:
           in: query
           required: false
           description: |
-            The closing valuation date (default: today). `closingValue` equals
-            `GET .../holdings?date={closingDate}`'s `totalAssets`. Must be
-            strictly after `openingDate`; an empty or inverted range is rejected
-            `400 invalid-range`.
+            The closing valuation date (default: today). Up to today,
+            `closingValue` equals `GET .../holdings?date={closingDate}`'s
+            `totalAssets`. Must be strictly after `openingDate`; an empty or
+            inverted range is rejected `400 invalid-range`. Future dates are
+            accepted, but every figure stops at today - a transaction dated
+            after today is not counted - which the response states as
+            `timeWeightedUntil`.
           schema:
             type: string
             format: date
@@ -899,6 +972,7 @@ paths:
                   value:
                     openingDate: "2024-01-01"
                     closingDate: "2024-12-31"
+                    timeWeightedUntil: "2024-12-31"
                     reportingCurrency: EUR
                     costMethod: fifo
                     ttwror: 0.0723
@@ -913,6 +987,8 @@ paths:
                       currencyGains: { value: 210, currency: EUR }
                       netDeposits: { value: 5000, currency: EUR }
                       closingValue: { value: 111390, currency: EUR }
+                    fxWarnings: []
+                    fxStaleRates: []
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -925,6 +1001,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /v1/files/{file}/performance/instruments:
     parameters:
@@ -936,7 +1014,8 @@ paths:
       description: |
         Per-instrument return, valuation, gains, income, expenses and risk over
         the same interval the aggregate `GET .../performance` covers, in the
-        reporting currency. Items are sorted by name.
+        reporting currency. Items are sorted by name, then by `uuid` for
+        instruments of the same name.
 
         **Which instruments appear.** Every instrument the interval touched:
         any transaction inside it, or a non-zero position at either end. A
@@ -951,6 +1030,11 @@ paths:
         `risk` together costs no more than asking for either, as they share one
         series. A request for all groups over every instrument of a large file
         with a long interval is slow; there is no pagination.
+
+        **Matching the aggregate report.** Capital gains match the aggregate
+        endpoint with `taxesAndFees=excluded`, its fees and taxes being separate
+        terms there. The rows still do not add up to it: cash accounts, account
+        fees and fees on transfers belong to no instrument.
 
         **Signs.** Every money field here is a magnitude: `fees` is the sum of
         the fees charged and is positive. Only fields that are terms of a
@@ -987,11 +1071,14 @@ paths:
                   value:
                     openingDate: "2025-01-01"
                     closingDate: "2025-12-31"
+                    timeWeightedUntil: "2025-12-31"
                     reportingCurrency: EUR
                     costMethod: fifo
                     taxesAndFees: included
                     metrics:
                       [valuation, gains, income, expenses, moneyWeighted, timeWeighted, risk]
+                    fxWarnings: []
+                    fxStaleRates: []
                     items:
                       - uuid: 5c1a0b7e-3d4f-4a2b-9c8e-1f0a2b3c4d5e
                         name: iShares Core MSCI World
@@ -1032,6 +1119,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /v1/files/{file}/performance/instruments/{uuid}:
     parameters:
@@ -1055,6 +1144,14 @@ paths:
 
         Note that `reportingCurrency` and `currencyCode` sit next to each other
         here and mean different things — see `MonetaryValue.currency`.
+
+        `fxWarnings` and `fxStaleRates` cover the conversions behind this
+        instrument's figures and those made while the file's shared calculation
+        is built, so they can name a pair that only another instrument was
+        converted with. Figures of other instruments are not computed for this
+        response, and conversions only they need are not covered: an empty list
+        says nothing fell back or used a stale rate for this instrument, not
+        for the file - the collection covers the file.
       parameters:
         - $ref: "#/components/parameters/OpeningDate"
         - $ref: "#/components/parameters/ClosingDate"
@@ -1076,10 +1173,20 @@ paths:
                   value:
                     openingDate: "2025-01-01"
                     closingDate: "2025-12-31"
+                    timeWeightedUntil: "2025-12-31"
                     reportingCurrency: EUR
                     costMethod: fifo
                     taxesAndFees: included
                     metrics: [valuation]
+                    # one pair with nothing to convert with: its ARS amounts are
+                    # shown at face value, not exchanged into EUR. USD would be
+                    # the more familiar example, but the built-in ECB series
+                    # covers it, so it would not be a fallback.
+                    fxWarnings:
+                      - currency: ARS
+                        reportingCurrency: EUR
+                        reason: no-series
+                    fxStaleRates: []
                     uuid: 5c1a0b7e-3d4f-4a2b-9c8e-1f0a2b3c4d5e
                     name: iShares Core MSCI World
                     currencyCode: USD
@@ -1108,6 +1215,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /v1/files/{file}/trades:
     parameters:
@@ -1168,6 +1277,8 @@ paths:
                     grouping: combined
                     valuationDate: "2026-08-27"
                     status: [open, closed]
+                    fxWarnings: []
+                    fxStaleRates: []
                     warnings: []
                     items:
                       - status: closed
@@ -1202,6 +1313,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /v1/files/{file}/instruments/{uuid}/trades:
     parameters:
@@ -1269,6 +1382,8 @@ paths:
                     grouping: combined
                     valuationDate: "2026-08-27"
                     status: [open, closed]
+                    fxWarnings: []
+                    fxStaleRates: []
                     warnings: []
                     items:
                       - status: closed
@@ -1303,6 +1418,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
 components:
   securitySchemes:
@@ -1349,8 +1466,9 @@ components:
       description: |
         The closing valuation date (default: today). Must be strictly after
         `openingDate`; an empty or inverted range is rejected `400
-        invalid-range`. Future dates are accepted and value at the last known
-        prices.
+        invalid-range`. Future dates are accepted, but every figure stops at
+        today - a transaction dated after today is not counted - which the
+        response states as `timeWeightedUntil`.
       schema:
         type: string
         format: date
@@ -1463,8 +1581,11 @@ components:
         average cost of the shares rather than the matched lots.
 
         It does **not** change `irr`, which is derived from the actual cash
-        flows and has no moving-average counterpart — so a request with
-        `moving-average` returns a deliberately mixed-basis item. Nor does it
+        flows of the lots matched first in, first out — as in the
+        application's trades view — and has no moving-average counterpart. A
+        request with `moving-average` therefore returns a deliberately
+        mixed-basis item, whose `irr` can even differ in sign from its
+        `profitLoss`. Nor does it
         change `exitValue`, which is what the shares realized or are worth.
 
         `entryValue`, `profitLoss` and `return` are `null` — always all three
@@ -1510,6 +1631,8 @@ components:
           grouping,
           valuationDate,
           status,
+          fxWarnings,
+          fxStaleRates,
           warnings,
           items,
         ]
@@ -1543,6 +1666,18 @@ components:
           items:
             type: string
             enum: [open, closed]
+        fxWarnings:
+          $ref: "#/components/schemas/FxWarnings"
+          description: |
+            As on every report - here for every trade the collector matched for
+            the instruments of the request, also one that `status` leaves out
+            of `items`: the collector matches all of an instrument's trades, and
+            a conversion cannot be traced back to one of them.
+        fxStaleRates:
+          $ref: "#/components/schemas/FxStaleRates"
+          description: |
+            Like `fxWarnings`, for every trade matched, also one that `status`
+            leaves out of `items`.
         warnings:
           type: array
           description: |
@@ -1711,13 +1846,26 @@ components:
           description: |
             The share-weighted average number of days the shares were held,
             counted to `end` or, for an open trade, to `valuationDate`.
+        transactionsAfterValuationDate:
+          type: integer
+          description: |
+            How many of the trade's transactions are dated after
+            `valuationDate` — a savings plan booked ahead, say. Omitted when
+            none is. Trades are matched over every transaction, as in the
+            application's trades view, while an open trade is valued at the
+            price of `valuationDate`: with such transactions, `shares`,
+            `entryValue`, `exitValue` and `profitLoss` are those after the last
+            of them, not the position held on `valuationDate`. That position is
+            in `GET .../holdings`.
         irr:
           type: [number, "null"]
           description: |
             The internal rate of return as a fraction (0.0523 is 5.23 %),
-            annualized, from the trade's actual cash flows. Does **not** follow
-            `costMethod` or `taxesAndFees` — there is no variant of it. `null`
-            when the model cannot define it.
+            annualized, from the actual cash flows of the lots matched first
+            in, first out. Does **not** follow `costMethod` or `taxesAndFees` —
+            there is no variant of it — so under `moving-average` it can differ
+            in sign from `profitLoss`. Annualizing makes it extreme for a short
+            holding period. `null` when the model cannot define it.
         return:
           type: [number, "null"]
           description: |
@@ -1988,6 +2136,92 @@ components:
           format: date
           description: The date the price is from.
 
+    FxWarning:
+      type: object
+      description: |
+        One currency pair a report converted at a rate of 1 because the file has
+        nothing to convert with — amounts of `currency` are shown at face value in
+        `reportingCurrency`, not exchanged. Only pairs the report's calculation
+        actually converted are named: an empty account or an instrument not held
+        never is.
+      required: [currency, reportingCurrency, reason]
+      properties:
+        currency:
+          type: string
+          description: The currency the amounts are natively in, shown unconverted.
+        reportingCurrency:
+          type: string
+          description: |
+            The currency the amounts were converted into: the report's reporting
+            currency, or an instrument's own currency for the figures stated in
+            it (such as `localValuation`).
+        reason:
+          type: string
+          description: |
+            **Open set:** further reasons may be added within v1; treat an unknown
+            one as "this pair was converted at 1:1, for a reason not described
+            here". `no-series` — no exchange rate series exists for the pair at
+            all. `no-rate` — a series exists but answered no rate for at least one
+            date the report converted at (it holds no rates, or — for a series
+            built from an exchange-rate instrument — its quote for that day is
+            zero). Neither is the case where a series holds rates and answers a
+            date before its first quote with that first quote, which is a
+            different inaccuracy and not reported here.
+          x-extensible-enum: [no-series, no-rate]
+
+    FxWarnings:
+      type: array
+      description: |
+        Every currency pair this report converted at 1:1 because nothing to
+        convert with was configured. Always present, empty when every pair has
+        rates — the same rule as `warnings` on a computed collection, so a client
+        can tell "nothing fell back" apart from "this report did not look". A
+        pair can be named whose only amount came out as zero: some calculations
+        look up the rate before they know the amount.
+      items:
+        $ref: "#/components/schemas/FxWarning"
+
+    FxStaleRates:
+      type: array
+      description: |
+        Every currency pair this report converted at a rate more than seven
+        days older than the date it converted at (or than today, for a later
+        date) — a series that stopped being published goes on answering with
+        its last rate, and the currency effect of those amounts is then frozen
+        at it rather than measured. A stale conversion is not 1:1, so it is
+        no `fxWarnings` entry itself; the same pair can still be one for
+        another conversion that fell back. Always present, empty when every
+        rate used was recent.
+      items:
+        $ref: "#/components/schemas/FxStaleRate"
+
+    FxStaleRate:
+      type: object
+      required: [currency, reportingCurrency, rateDate, daysOld]
+      properties:
+        currency:
+          type: string
+          description: The currency the amounts were natively in.
+        reportingCurrency:
+          type: string
+          description: |
+            The currency they were converted into: the report's reporting
+            currency, or an instrument's own currency for its local figures.
+        rateDate:
+          type: string
+          format: date
+          description: |
+            The date of the oldest rate a stale conversion of this pair used;
+            a conversion at a rate that was recent for its date does not count,
+            however old that date. For a pair reached through a third currency
+            (USD to CHF through EUR), the oldest of its steps.
+        daysOld:
+          type: integer
+          description: |
+            How many days a rate was older than the date it converted at — the
+            largest gap the stale conversions of this pair met, not necessarily
+            that of the conversion at `rateDate`.
+
     Holding:
       type: object
       description: |
@@ -2016,13 +2250,57 @@ components:
           allOf:
             - $ref: "#/components/schemas/Price"
           description: Instruments only.
+        priceStale:
+          type: boolean
+          description: |
+            Instruments only, when `price.date` is known. Whether the quote behind
+            this valuation is out of date: `true` when more than one trading day
+            passed without a quote (`priceMissedTradingDays` > 1) — a quote feed
+            that stopped, or a valuation that fell back to the price of the last
+            transaction. A weekend or a holiday does not make a quote stale, and
+            one missed trading day is tolerated because funds publish their price
+            a day late. Never `true` for an instrument priced by hand (quote feed
+            `MANUAL`): its price changes when the user decides, as in the
+            application's data quality view — its age fields still say how old
+            the price is.
+        priceAgeDays:
+          type: integer
+          description: |
+            Instruments only, when `price.date` is known. Calendar days between
+            `price.date` and the response's `date` — or today, when `date` lies
+            in the future, since no quote can be younger than today's. Never
+            negative, so a quote dated after `date` reads 0 rather than implying
+            the valuation happened before it.
+        priceMissedTradingDays:
+          type: integer
+          description: |
+            Instruments only, when `price.date` is known. The trading days strictly
+            between `price.date` and the response's `date` — or today, when
+            `date` lies in the future — counted in the instrument's own trade
+            calendar. That end day itself does not count: its close cannot be
+            known before the day is over. On a Sunday, Friday's quote has missed
+            none, and valued at a future date today's quote has missed none
+            either.
+        priceManual:
+          type: boolean
+          description: |
+            Instruments only, present and `true` when the instrument is priced
+            by hand (quote feed `MANUAL`). Such a price changes when the user
+            decides, so `priceStale` is never `true` for it however old it is —
+            this field says why; the age fields still say how old it is.
         valuation:
           allOf:
             - $ref: "#/components/schemas/MonetaryValue"
           description: The holding's value in the reporting currency.
         weight:
           type: number
-          description: The holding's fraction (0–1) of total assets — not a percentage.
+          description: |
+            The holding's fraction of total assets — not a percentage. A cash
+            account can hold a negative balance (a loan, a credit card); its
+            weight is then negative and the others are divided by the smaller
+            net total, so a weight can exceed 1. Rounded to 8 decimal places, so
+            the weights add up to 1 within that rounding, unless total assets are
+            zero - then every weight is 0.
         localValuation:
           allOf:
             - $ref: "#/components/schemas/MonetaryValue"
@@ -2037,11 +2315,14 @@ components:
       required:
         - openingDate
         - closingDate
+        - timeWeightedUntil
         - reportingCurrency
         - costMethod
         - ttwror
         - irr
         - breakdown
+        - fxWarnings
+        - fxStaleRates
       properties:
         openingDate:
           type: string
@@ -2051,6 +2332,16 @@ components:
           type: string
           format: date
           description: The effective closing valuation date.
+        timeWeightedUntil:
+          type: string
+          format: date
+          description: |
+            The last day every figure is measured to: `closingDate`, or today
+            when `closingDate` lies in the future. `ttwror`, `irr` and the
+            breakdown all stop there, as in the application; a transaction
+            dated after today is not counted, and no figure is a forecast. When
+            `openingDate` is today or later nothing could be measured, and
+            `ttwror` and `irr` are `null`.
         reportingCurrency:
           type: string
           description: |
@@ -2070,15 +2361,24 @@ components:
           description: |
             The true time-weighted rate of return over the interval, as a
             fraction (0.0723 is 7.23 %) — not a percentage. `null` when the
-            model cannot define it for the interval.
+            model cannot define it for the interval, when `openingDate` is
+            today or later - such a period has no price movement to measure -
+            and when the file held nothing and moved no money at any time in
+            the interval, which leaves no capital to measure a return on.
         irr:
           type: [number, "null"]
           description: |
             The internal (money-weighted) rate of return over the interval, as a
-            fraction — not a percentage. `null` when the model cannot define it
-            for the interval.
+            fraction — not a percentage, and annualized, so over a period of a
+            few days it can be extreme. `null` when `openingDate` is today or
+            later, when the file held nothing in the interval (see `ttwror`),
+            and when the model cannot define it for the interval.
         breakdown:
           $ref: "#/components/schemas/PerformanceBreakdown"
+        fxWarnings:
+          $ref: "#/components/schemas/FxWarnings"
+        fxStaleRates:
+          $ref: "#/components/schemas/FxStaleRates"
 
     PerformanceBreakdown:
       type: object
@@ -2142,15 +2442,19 @@ components:
       type: object
       description: |
         The interval and the parameters a per-instrument report was computed
-        with. All six are echoed, so that a stored or forwarded response stays
-        interpretable — three of them move the numbers.
+        with, plus the currency pairs it converted at 1:1. All six parameters are
+        echoed, so that a stored or forwarded response stays interpretable —
+        three of them move the numbers.
       required:
         - openingDate
         - closingDate
+        - timeWeightedUntil
         - reportingCurrency
         - costMethod
         - taxesAndFees
         - metrics
+        - fxWarnings
+        - fxStaleRates
       properties:
         openingDate:
           type: string
@@ -2160,6 +2464,18 @@ components:
           type: string
           format: date
           description: The effective closing valuation date.
+        timeWeightedUntil:
+          type: string
+          format: date
+          description: |
+            The last day every figure is measured to: `closingDate`, or today
+            when `closingDate` lies in the future. Valuation, gains, income,
+            expenses, `moneyWeighted`, `timeWeighted` and `risk` all stop there,
+            as in the application; a transaction dated after today is not
+            counted, and no figure is a forecast. When `openingDate` is today or
+            later nothing could be measured: every return and every risk ratio
+            is `null`; `longestDrawdownDays`, which the 1.0 contract keeps
+            non-null, is `0`.
         reportingCurrency:
           type: string
           description: |
@@ -2184,6 +2500,10 @@ components:
             type: string
             enum:
               [valuation, gains, income, expenses, moneyWeighted, timeWeighted, risk]
+        fxWarnings:
+          $ref: "#/components/schemas/FxWarnings"
+        fxStaleRates:
+          $ref: "#/components/schemas/FxStaleRates"
 
     InstrumentPerformance:
       type: object
@@ -2344,20 +2664,25 @@ components:
       description: |
         What the instrument cost during the interval: the charges embedded in
         its trades and dividends, plus the standalone fee and tax bookings
-        attributed to it, net of refunds.
+        attributed to it, net of refunds. Both are positive magnitudes as a
+        rule, but negative when refunds outweigh the charges in the interval —
+        a tax refund booked against the instrument, for example.
       required: [fees, taxes]
       properties:
         fees:
           allOf:
             - $ref: "#/components/schemas/MonetaryValue"
           description: |
-            The fees charged, as a positive magnitude — unlike the aggregate
-            endpoint's `breakdown.fees`, which is negated so that its
-            decomposition adds up.
+            The fees charged net of fee refunds, as a positive magnitude unless
+            refunds outweigh them — unlike the aggregate endpoint's
+            `breakdown.fees`, which is negated so that its decomposition adds
+            up.
         taxes:
           allOf:
             - $ref: "#/components/schemas/MonetaryValue"
-          description: The taxes charged, as a positive magnitude.
+          description: |
+            The taxes charged net of tax refunds, as a positive magnitude
+            unless refunds outweigh them.
 
     InstrumentRisk:
       type: object
@@ -2368,10 +2693,23 @@ components:
       properties:
         volatility:
           type: [number, "null"]
-          description: The standard deviation of the return series.
+          description: |
+            The spread of the daily returns over the whole interval - not per
+            day, and not annualized. With r = ln(1 + daily return) for each of
+            the n returns that count and m their mean, it is
+            sqrt(n · Σ (r − m)² / (n − 1)), as the application computes it,
+            rounded. Only days the instrument was held on, as was the day
+            before, and that are no holiday count, up to `timeWeightedUntil`.
+            `null` when fewer than two returns count: one return has no spread,
+            and 0 would read as a measured absence of risk.
         semiVolatility:
           type: [number, "null"]
-          description: The standard deviation of the negative returns only.
+          description: |
+            The downside spread: the same formula with the sum taken only over
+            the returns with r below m - which can be positive ones, so a
+            series that only rose can have a semi-volatility above 0. The
+            divisor stays n − 1 for all n returns. `null` under the same
+            condition as `volatility`.
         maxDrawdown:
           type: [number, "null"]
           description: |
@@ -2387,7 +2725,9 @@ components:
             between data points, it is never shorter than the sampling interval
             — a period with no drawdown at all still reports 1. This is **not**
             the duration of the deepest drawdown, which is a different and
-            shorter interval — hence the name.
+            shorter interval — hence the name. `0` when `openingDate` is today
+            or later: nothing could be measured, and the 1.0 contract keeps this
+            field non-null — the `null` ratios next to it say so.
 
     FieldError:
       type: object
@@ -2466,6 +2806,10 @@ components:
             - https://portfolio-performance.info/rest/problems/pairing-pending
             - https://portfolio-performance.info/rest/problems/pairing-cooldown
             - https://portfolio-performance.info/rest/problems/internal-error
+            - https://portfolio-performance.info/rest/problems/ui-busy
+            - https://portfolio-performance.info/rest/problems/ui-request-underway
+            - https://portfolio-performance.info/rest/problems/calculation-timeout
+            - https://portfolio-performance.info/rest/problems/server-busy
         title:
           type: string
           description: Short, human-readable summary of the problem kind.
@@ -2610,6 +2954,27 @@ components:
 
     InternalError:
       description: An unexpected error (`internal-error`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+
+    ServiceUnavailable:
+      description: |
+        Not answered now; see the overview of 503 answers above. `server-busy`
+        (more requests in flight than the server serves at once, or no
+        calculation slot came free in time) can reach every operation. `ui-busy`
+        can reach every operation that runs on the application's UI thread -
+        the file list and everything under a file - but not the version or this
+        document; `ui-request-underway` only the writes among them, as a read
+        that had started is refused as `ui-busy`; `calculation-timeout` only the
+        calculations. Every one but `ui-request-underway` and
+        `calculation-timeout` carries a `Retry-After` and is safe to send again.
+      headers:
+        Retry-After:
+          description: Seconds to wait before sending the same request again.
+          schema:
+            type: integer
       content:
         application/problem+json:
           schema:
