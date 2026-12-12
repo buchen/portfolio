@@ -57,6 +57,10 @@ public class PaymentsView extends AbstractFinanceView
     private ClientFilterMenu clientFilterMenu;
     private PaymentsViewModel model;
 
+    // true while the menu selection only mirrors the dashboard filter because
+    // the widget did not select a filter of its own
+    private boolean usesDashboardFilterFallback;
+
     private CTabFolder folder;
 
     @Inject
@@ -79,6 +83,7 @@ public class PaymentsView extends AbstractFinanceView
         // setup filter
         clientFilterMenu = new ClientFilterMenu(client, preferences, filter -> {
             viewInput.setClientFilterId(clientFilterMenu.getSelectedItem().getId());
+            usesDashboardFilterFallback = false;
             updateFilteredClient();
             model.recalculate();
         });
@@ -117,8 +122,10 @@ public class PaymentsView extends AbstractFinanceView
         var selectedItem = viewInput.getClientFilterId().filter(id -> !id.isEmpty())
                         .flatMap(clientFilterMenu::selectItemFromClientFilterId);
 
+        usesDashboardFilterFallback = selectedItem.isEmpty();
+
         // without a widget filter the dashboard filter determines the view
-        if (selectedItem.isEmpty())
+        if (usesDashboardFilterFallback)
             viewInput.getDashboardFilterId().filter(id -> !id.isEmpty())
                             .flatMap(clientFilterMenu::selectItemFromClientFilterId);
 
@@ -128,18 +135,20 @@ public class PaymentsView extends AbstractFinanceView
     /**
      * Applies the widget filter on top of the dashboard filter, if both are
      * active. The dashboard filter remains the outer boundary, so the drill-down
-     * includes only accounts and portfolios selected in both places.
+     * includes only accounts and portfolios selected in both places. The
+     * filters are composed even when they have the same ID, because two
+     * identical explicit selections narrow the result twice. Only the fallback
+     * selection, which merely mirrors the dashboard filter, is applied once.
      */
     private void updateFilteredClient()
     {
         ClientFilterMenu.Item widgetItem = clientFilterMenu.getSelectedItem();
 
         ClientFilterMenu.Item dashboardItem = viewInput.getDashboardFilterId().filter(id -> !id.isEmpty())
-                        .filter(id -> !id.equals(widgetItem.getId()))
                         .flatMap(id -> clientFilterMenu.getAllItems().filter(item -> item.getId().equals(id)).findAny())
                         .orElse(null);
 
-        if (dashboardItem == null)
+        if (dashboardItem == null || usesDashboardFilterFallback)
         {
             setFilteredClientToModel(widgetItem.getFilter());
         }
