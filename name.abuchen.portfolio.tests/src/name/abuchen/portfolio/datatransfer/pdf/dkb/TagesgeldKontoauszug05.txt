@@ -1,0 +1,78 @@
+```
+PDFBox Version: 3.0.8
+Portfolio Performance Version: 0.91.0
+System: win32 | x86_64 | 21.0.5+11-LTS | Azul Systems, Inc.
+-----------------------------------------
+Deutsche Kreditbank AG
+Herrn Internes Zeichen:
+Max Mustermann 180 41 00
+Muster Str. 3  
+01234 City  
+ 
+ 
+ 
+ 
+ 
+ 
+ 7. Dezember 2026
+Kontoauszug 10/2026 Seite 1 von 2
+T  agesgeld 1024430666, DE82 1203 0000 1024 4306 66 
+Datum Erläuterung Betrag Soll EUR Betrag Haben EUR
+ Kontostand am 04.11.2026, Auszug Nr.    9               8.000,00
+27.11.2026 Echtzeitüberweisung              -500,00
+Max Mustermann DATUM 27.11.2026, 08.15 UHR
+01.12.2026 Pflichtinformation / Wert: 30.11.2026                 0,00
+siehe Anlage Nr. 1
+03.12.2026 Echtzeitüberweisung            -5.000,00
+Max Mustermann DATUM 03.12.2026, 17.20 UHR
+ Kontostand am 04.12.2026 um 18:05 Uhr               2.500,00
+Anzahl Anlagen 1
+Gesamtumsatzsummen Summe Soll EUR Anzahl Summe Haben EUR Anzahl
+ . -5.500,00 2 0,00 0
+Deutsche Kreditbank AG Vorsitzender des Aufsichtsrats Telefon 030 120 300 00 BIC: BYLADEM1001 
+Heidestraße 26 – 28 Stephan Winkelmeier Telefax 030 120 300 01  
+10557 Berlin Vorstand  USt-ID-Nr.: DE137178746 
+ Dr. Sven Deglow (Vorsitzender) info@dkb.de Handelsregister 
+Ein Unternehmen der Tilo Hacke, Jan Walther, www.dkb.de Berlin-Charlottenburg 
+Bayerischen Landesbank Arnulf Keese, Kristina Trink (HRB 34165 B)
+Kontoauszug 10/2026 Seite 2 von 2
+Tagesgeld 1024430666, DE82 1203 0000 1024 4306 66,  Max Mustermann
+Rechnungsabschluss: Anlage     1
+Kontostand in EUR am 30.11.2026                                 7.500,00 +
+                                                            --------------
+Abrechnungszeitraum vom 01.10.2026 bis 30.11.2026
+Zinsen für Guthaben                                                 13,93+
+ 1,0000 v.H. Haben-Zins bis 30.11.2026
+                                                            --------------
+Pflichtinformation 30.11.2026                                       13,93+
+Die Buchung der hier ausgewiesenen Zinsen erfolgt zum Ende der
+Abrechnungsperiode im Rahmen des Rechnungsabschlusses. Bei dieser
+  Pflichtinformation handelt es sich um keine Rechnung im umsatzsteuerlichen
+Sinne.
+Der Saldo zum Zeitpunkt Ihrer letzten Unterrichtung vom 30.09.2026
+betrug               9.020,32
+Bitte beachten Sie die Hinweise zum Kontoauszug.
+Hinweise zum Kontoauszug:
+l Bitte den Kontoauszug prüfen. Nicht autorisierte oder fehlerhaft ausgeführte Aufträge müssen uns unverzüglich angezeigt 
+werden.
+l Der Kontoauszug am Ende eines Kalenderquartals beinhaltet regelmäßig einen Rechnungsabschluss. Dieser gilt als genehmigt, 
+wenn ihm nicht vor Ablauf von sechs Wochen nach Zugang widersprochen wird. Einwendungen gegen Rechnungsabschlüsse 
+müssen der Deutschen Kreditbank AG in Textform zugehen. Zur Fristwahrung genügt die rechtzeitige Absendung (Nr. 7 Abs. 3 
+der Allgemeinen Geschäftsbedingungen).
+l Der angegebene Kontostand berücksichtigt nicht die Wertstellung der einzelnen Buchungen. Dies bedeutet, dass der genannte 
+Betrag nicht dem für die Zinsrechnung maßgeblichen Kontostand entsprechen muss und bei Verfügungen möglicherweise 
+Zinsen für die Inanspruchnahme einer eingeräumten oder geduldeten Kontoüberziehung anfallen können.
+l Die Gutschrift von Schecks, Lastschriften oder anderen Einzugspapieren vor ihrer Einlösung geschieht unter Vorbehalt 
+(E.v.-Gutschrift). Werden Schecks oder Lastschriften nicht eingelöst oder geht der DKB der Gegenwert nicht zu, so macht sie die 
+Gutschrift gemäß Nr. 23 der AGB rückgängig (Stornobuchung), und zwar auch nach einem zwischenzeitlich erfolgten 
+Rechnungsabschluss.
+l Guthaben sind als Einlagen nach Maßgabe des Einlagensicherungsgesetzes entschädigungsfähig. Nähere Informationen: im 
+"Informationsbogen für Einleger" sowie auf unserer Webseite unter dkb.de/kundenservice/einlagensicherung.
+Deutsche Kreditbank AG Vorsitzender des Aufsichtsrats Telefon 030 120 300 00 BIC: BYLADEM1001 
+Heidestraße 26 – 28 Stephan Winkelmeier Telefax 030 120 300 01  
+10557 Berlin Vorstand  USt-ID-Nr.: DE137178746 
+ Dr. Sven Deglow (Vorsitzender) info@dkb.de Handelsregister 
+Ein Unternehmen der Tilo Hacke, Jan Walther, www.dkb.de Berlin-Charlottenburg 
+Bayerischen Landesbank Arnulf Keese, Kristina Trink (HRB 34165 B)
+
+```
