@@ -751,11 +751,14 @@ public class ReviewExtractedItemsPage extends AbstractWizardPage implements Impo
 
     /**
      * Checks for duplicates after the other import actions, because copies
-     * with import errors must not be kept rather than a usable copy:
+     * with import errors must neither be kept rather than a usable copy nor
+     * use up an existing transaction:
      * <ul>
      * <li>Duplicates between the files of the import (if enabled). The item
      * shows which file contains the kept copy.</li>
-     * <li>Duplicates of existing transactions.</li>
+     * <li>Duplicates of existing transactions: an existing transaction marks
+     * at most one imported item. Items with errors and duplicates within the
+     * import do not take part in this assignment.</li>
      * </ul>
      */
     private void checkDuplicates(List<ExtractedEntry> entries, List<Exception> allErrors)
@@ -765,11 +768,14 @@ public class ReviewExtractedItemsPage extends AbstractWizardPage implements Impo
                         .filter(entry -> entry.getStatus().anyMatch(s -> s.getCode() == Code.ERROR)) //
                         .forEach(entry -> itemsWithErrors.add(entry.getItem()));
 
+        var importedItems = importedItems(entries);
+
         var duplicatesWithinImport = detectDuplicatesWithinImport
-                        ? DuplicatesWithinImport.of(importedItems(entries), itemsWithErrors::contains)
+                        ? DuplicatesWithinImport.of(importedItems, itemsWithErrors::contains)
                         : DuplicatesWithinImport.none();
 
-        var detectDuplicates = new DetectDuplicatesAction(client);
+        var detectDuplicates = new DetectDuplicatesAction(client, importedItems, this,
+                        item -> itemsWithErrors.contains(item) || duplicatesWithinImport.isDuplicate(item));
 
         for (ExtractedEntry entry : entries)
         {
