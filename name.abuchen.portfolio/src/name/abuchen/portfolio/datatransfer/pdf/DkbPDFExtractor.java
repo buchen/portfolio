@@ -32,6 +32,9 @@ import name.abuchen.portfolio.money.Values;
  *              XXX_Format01
  *           and
  *              XXX_Format02
+ *
+ * @implNote The document contains only a "Pflichtinformation" (mandatory information), not an invoice.
+ *           Therefore, this booking is skipped. As a precaution, the amount is also set to 0.00 EUR.
  * @formatter:on
  */
 
@@ -39,6 +42,7 @@ import name.abuchen.portfolio.money.Values;
 public class DkbPDFExtractor extends AbstractPDFExtractor
 {
     private static final String IS_JOINT_ACCOUNT = "isJointAccount";
+    private static final String SKIP_TRANSACTION = "skipTransaction";
 
     BiConsumer<DocumentContext, String[]> isJointAccount = (context, lines) -> {
         var pJointAccount = Pattern.compile("^Anteilige Berechnungsgrundlage f.r \\([\\d]{2},[\\d]{2}[\\s]*%\\).*$");
@@ -1032,15 +1036,23 @@ public class DkbPDFExtractor extends AbstractPDFExtractor
                                         .assign((ctx, v) -> ctx.put("currency", asCurrencyCode(v.get("currency"))))
 
                                         // @formatter:off
-                                        // This is for interest charge
+                                        // This is for interest charge:
+                                        // "Pflichtinformation" is not an invoice or a relevant transaction. Skip processing and set the
+                                        // amount to 0.00 EUR as a precaution.
                                         //
                                         // 02.10.2023 Abrechnung 29.09.2023 / Wert: 01.10.2023
                                         // 01.07.2024 Abrechnung 28.06.2024
                                         //  01.04.2025 Abrechnung 31.03.2025                -0,04
+                                        // 01.12.2026 Pflichtinformation / Wert: 30.11.2026                 0,00
                                         // @formatter:on
-                                        .section("date").optional() //
-                                        .match("^(?<date>[\\d\\s]{1,4}\\.[\\d]{2}\\.[\\d]{4}) Abrechnung [\\d]{2}\\.[\\d]{2}\\.[\\d]{4}.*") //
-                                        .assign((ctx, v) -> ctx.put("date", stripBlanks(v.get("date")))));
+                                        .section("date", "type").optional() //
+                                        .match("^(?<date>[\\d\\s]{1,4}\\.[\\d]{2}\\.[\\d]{4}) (?<type>(Abrechnung|Pflichtinformation))( \\/ Wert:)? [\\d]{2}\\.[\\d]{2}\\.[\\d]{4}.*") //
+                                        .assign((ctx, v) -> {
+                                            if ("Pflichtinformation".equals(v.get("type")))
+                                                ctx.put(SKIP_TRANSACTION, Messages.MsgErrorTransactionTypeNotSupportedOrRequired);
+
+                                            ctx.put("date", stripBlanks(v.get("date")));
+                                        }));
 
         this.addDocumentTyp(type);
 
@@ -1539,8 +1551,18 @@ public class DkbPDFExtractor extends AbstractPDFExtractor
                         })
 
                         .wrap(t -> {
+                            var item = new TransactionItem(t);
+
+                            if (type.getCurrentContext().containsKey(SKIP_TRANSACTION))
+                            {
+                                type.getCurrentContext().remove(SKIP_TRANSACTION);
+                                t.setAmount(0L);
+                                return new SkippedItem(item, Messages.MsgErrorTransactionTypeNotSupportedOrRequired);
+                            }
+
                             if (t.getCurrencyCode() != null && t.getAmount() != 0)
-                                return new TransactionItem(t);
+                                return item;
+
                             return null;
                         }));
 
