@@ -106,7 +106,6 @@ public class StatementOfAssetsHistoryView extends AbstractHistoricView
     {
         manager.add(new SimpleAction(Messages.MenuExportChartData, a -> {
             TimelineChartCSVExporter exporter = new TimelineChartCSVExporter(chart);
-            exporter.addDiscontinousSeries(Messages.LabelTransferals);
             exporter.export(getTitle() + ".csv"); //$NON-NLS-1$
         }));
         manager.add(new Separator());
