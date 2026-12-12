@@ -316,9 +316,9 @@ public class InstrumentPerformanceTest
     }
 
     /**
-     * A closing date in the future stays allowed - a planned transaction is how
-     * a user simulates - but the time-weighted and risk figures stop at today,
-     * and the context says so on the collection and on the item route alike.
+     * A closing date in the future stays allowed, but every figure stops at
+     * today (as in the application since #463), and the context says so on the
+     * collection and on the item route alike.
      */
     @Test
     public void testAFutureClosingDateSaysWhereTheTimeWeightedFiguresStopped()
@@ -342,15 +342,16 @@ public class InstrumentPerformanceTest
 
     /**
      * A period that opens today or later has no price movement to measure:
-     * every return and risk ratio is null rather than a measured zero, and the
-     * money figures are still there.
+     * every return and risk ratio is null rather than a measured zero. The
+     * valuation is the one of today - a planned purchase in the period is not
+     * counted, as every figure stops at today.
      */
     @Test
     public void testAPeriodEntirelyAfterTodayHasNoReturnsOrRiskRatios()
     {
         var opening = LocalDate.now().plusDays(1).toString();
         var closing = LocalDate.now().plusDays(60).toString();
-        // a planned purchase inside the period: the money figures count it
+        // a planned purchase inside the period, after today: not counted
         var planned = LocalDate.now().plusDays(10).toString();
         var client = tradedPosition((portfolio, security) -> portfolio.buy(security, planned,
                         Values.Share.factorize(5), Values.Amount.factorize(600)));
@@ -365,9 +366,9 @@ public class InstrumentPerformanceTest
         assertThat(row.getAsJsonObject("risk").get("maxDrawdown").isJsonNull(), is(true));
         // non-null in the 1.0 contract, so 0 rather than null
         assertThat(row.getAsJsonObject("risk").get("longestDrawdownDays").getAsInt(), is(0));
-        // 15 shares at the last price, 120: the planned five included
-        assertThat(row.getAsJsonObject("valuation").get("shares").getAsDouble(), is(15d));
-        assertThat(money(row.getAsJsonObject("valuation"), "closingValue"), is(1800d));
+        // 10 shares at the last price, 120: the planned five not included
+        assertThat(row.getAsJsonObject("valuation").get("shares").getAsDouble(), is(10d));
+        assertThat(money(row.getAsJsonObject("valuation"), "closingValue"), is(1200d));
     }
 
     /** the echo states the value that was applied, not an omitted property */

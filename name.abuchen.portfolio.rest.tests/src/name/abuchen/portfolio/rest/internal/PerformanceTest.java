@@ -223,14 +223,13 @@ public class PerformanceTest
     }
 
     /**
-     * Reported from a test run: with a closing date in the future, the closing
-     * value and the deposits grew with planned transactions while `ttwror` stood
-     * still - the time-weighted engine stops at today. The future date stays
-     * allowed, because a planned transaction is how a user simulates, and
-     * `timeWeightedUntil` says where the time-weighted figure stopped.
+     * A closing date in the future stays allowed, but every figure stops at
+     * today, as in the application since #463: a transaction dated after today
+     * is not counted, the report equals the one closing today, and
+     * `timeWeightedUntil` says where the figures stopped.
      */
     @Test
-    public void testAFutureClosingDateKeepsPlannedTransactionsAndSaysWhereTtwrorStopped()
+    public void testAFutureClosingDateStopsEveryFigureAtToday()
     {
         var today = LocalDate.now();
         var future = today.plusDays(30);
@@ -244,20 +243,23 @@ public class PerformanceTest
         assertThat(result.get("timeWeightedUntil").getAsString(),
                         anyOf(is(today.toString()), is(LocalDate.now().toString())));
 
-        // the planned deposit is in the money figures, and they still reconcile
+        // the planned deposit is not in the money figures, and they still reconcile
         var breakdown = result.get("breakdown").getAsJsonObject();
-        assertThat(value(breakdown, "netDeposits"), is(500.0));
+        assertThat(value(breakdown, "netDeposits"), is(0.0));
         assertReconciles(breakdown);
 
-        // ... and the time-weighted figure ignores it, as the engine always did
+        // ... and every figure is the one up to today
         var untilToday = perf(client, "2024-01-01", today.toString(), null, null);
         assertThat(result.get("ttwror").getAsDouble(), closeTo(untilToday.get("ttwror").getAsDouble(), 1e-12));
+        assertThat(result.get("irr"), is(untilToday.get("irr")));
+        assertThat(result.get("breakdown"), is(untilToday.get("breakdown")));
     }
 
     /**
      * A period that opens today or later has no price movement in it. The
      * engines would report 0 - a measured flat return - so both returns are
-     * null, while the money figures still show the planned transactions.
+     * null, and as every figure stops at today, a planned transaction in the
+     * period is not counted either.
      */
     @Test
     public void testAPeriodEntirelyAfterTodayHasNoReturns()
@@ -277,7 +279,7 @@ public class PerformanceTest
             assertThat(result.get("irr").isJsonNull(), is(true));
 
             var breakdown = result.get("breakdown").getAsJsonObject();
-            assertThat(value(breakdown, "netDeposits"), is(500.0));
+            assertThat(value(breakdown, "netDeposits"), is(0.0));
             assertReconciles(breakdown);
         }
 

@@ -939,11 +939,12 @@ paths:
           in: query
           required: false
           description: |
-            The closing valuation date (default: today). `closingValue` equals
-            `GET .../holdings?date={closingDate}`'s `totalAssets`. Must be
-            strictly after `openingDate`; an empty or inverted range is rejected
-            `400 invalid-range`. Future dates are accepted and value at the last
-            known prices; `ttwror` stops at today, which the response states as
+            The closing valuation date (default: today). Up to today,
+            `closingValue` equals `GET .../holdings?date={closingDate}`'s
+            `totalAssets`. Must be strictly after `openingDate`; an empty or
+            inverted range is rejected `400 invalid-range`. Future dates are
+            accepted, but every figure stops at today - a transaction dated
+            after today is not counted - which the response states as
             `timeWeightedUntil`.
           schema:
             type: string
@@ -1465,9 +1466,9 @@ components:
       description: |
         The closing valuation date (default: today). Must be strictly after
         `openingDate`; an empty or inverted range is rejected `400
-        invalid-range`. Future dates are accepted and value at the last known
-        prices; the time-weighted figures stop at today, which the response
-        states as `timeWeightedUntil`.
+        invalid-range`. Future dates are accepted, but every figure stops at
+        today - a transaction dated after today is not counted - which the
+        response states as `timeWeightedUntil`.
       schema:
         type: string
         format: date
@@ -2335,14 +2336,12 @@ components:
           type: string
           format: date
           description: |
-            The last day `ttwror` is measured to: `closingDate`, or today when
-            `closingDate` lies in the future, because the time-weighted engine
-            never runs past today. The breakdown and `irr` run to `closingDate`
-            and include the transactions dated after today, valued at the
-            latest known prices — a planned transaction shows its effect there.
-            When the two dates differ the report mixes two periods, and neither
-            return is a forecast. When `openingDate` is today or later nothing
-            could be measured, and `ttwror` and `irr` are `null`.
+            The last day every figure is measured to: `closingDate`, or today
+            when `closingDate` lies in the future. `ttwror`, `irr` and the
+            breakdown all stop there, as in the application; a transaction
+            dated after today is not counted, and no figure is a forecast. When
+            `openingDate` is today or later nothing could be measured, and
+            `ttwror` and `irr` are `null`.
         reportingCurrency:
           type: string
           description: |
@@ -2469,16 +2468,14 @@ components:
           type: string
           format: date
           description: |
-            The last day the `timeWeighted` and `risk` figures are measured to:
-            `closingDate`, or today when `closingDate` lies in the future,
-            because the time-weighted engine never runs past today. Valuation,
-            gains, income, expenses and `moneyWeighted` run to `closingDate`
-            and include the transactions dated after today, valued at the latest
-            known prices. When the two dates differ the report mixes two
-            periods, and neither return is a forecast. When `openingDate` is
-            today or later nothing could be measured: every return and every
-            risk ratio is `null`; `longestDrawdownDays`, which the 1.0 contract
-            keeps non-null, is `0`.
+            The last day every figure is measured to: `closingDate`, or today
+            when `closingDate` lies in the future. Valuation, gains, income,
+            expenses, `moneyWeighted`, `timeWeighted` and `risk` all stop there,
+            as in the application; a transaction dated after today is not
+            counted, and no figure is a forecast. When `openingDate` is today or
+            later nothing could be measured: every return and every risk ratio
+            is `null`; `longestDrawdownDays`, which the 1.0 contract keeps
+            non-null, is `0`.
         reportingCurrency:
           type: string
           description: |

@@ -59,12 +59,12 @@ public final class CalcParams
     }
 
     /**
-     * The last day the time-weighted figures of an interval are measured to. The
-     * engine behind them ({@code ClientIndex}) never runs past today, while the
-     * value breakdown and the IRR run to the closing date and include the
-     * transactions dated after today. A future closing date stays allowed - a
-     * planned transaction is how a user simulates - and this date is what lets
-     * a reader see that the two kinds of figure cover different periods.
+     * The last day the figures of an interval are measured to: the closing
+     * date, or today when it lies in the future. Since #463 the engines stop
+     * every figure at today - the time-weighted ones, the value breakdown and
+     * the IRR alike - so a transaction dated after today is not counted. A
+     * future closing date stays allowed, and this date is what tells a reader
+     * where the figures actually stopped.
      */
     public static LocalDate timeWeightedUntil(LocalDate closingDate)
     {
