@@ -7,6 +7,7 @@ import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -37,6 +38,7 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Label;
 
+import name.abuchen.portfolio.datatransfer.DuplicatesWithinImport;
 import name.abuchen.portfolio.datatransfer.Extractor;
 import name.abuchen.portfolio.datatransfer.Extractor.SkippedItem;
 import name.abuchen.portfolio.datatransfer.ImportAction;
@@ -125,6 +127,12 @@ public class ReviewExtractedItemsPage extends AbstractWizardPage implements Impo
     private List<Extractor.InputFile> files;
     private Account account;
     private Portfolio portfolio;
+
+    /**
+     * If true, the extracted items are also checked for duplicates among each
+     * other (only between items from different source files)
+     */
+    private boolean detectDuplicatesWithinImport = false;
 
     private List<ExtractedEntry> allEntries = new ArrayList<>();
 
@@ -492,6 +500,11 @@ public class ReviewExtractedItemsPage extends AbstractWizardPage implements Impo
         this.portfolio = portfolio;
     }
 
+    public void setDetectDuplicatesWithinImport(boolean detectDuplicatesWithinImport)
+    {
+        this.detectDuplicatesWithinImport = detectDuplicatesWithinImport;
+    }
+
     private void setResults(List<ExtractedEntry> entries, List<Exception> errors)
     {
         allEntries.addAll(entries);
@@ -652,13 +665,24 @@ public class ReviewExtractedItemsPage extends AbstractWizardPage implements Impo
         }
     }
 
+    /**
+     * Returns the items which are checked for duplicates within the import,
+     * i.e. without failures and skipped items
+     */
+    private static List<Extractor.Item> importedItems(List<ExtractedEntry> entries)
+    {
+        return entries.stream() //
+                        .map(ExtractedEntry::getItem) //
+                        .filter(item -> !item.isFailure() && !item.isSkipped()) //
+                        .toList();
+    }
+
     private void checkEntries(List<ExtractedEntry> entries)
     {
         List<ImportAction> actions = new ArrayList<>();
         actions.add(new CheckTransactionDateAction());
         actions.add(new CheckValidTypesAction());
         actions.add(new CheckSecurityRelatedValuesAction());
-        actions.add(new DetectDuplicatesAction(client));
         actions.add(new CheckCurrenciesAction());
         actions.add(new CheckForexGrossValueAction());
 
@@ -680,35 +704,91 @@ public class ReviewExtractedItemsPage extends AbstractWizardPage implements Impo
             else
             {
                 for (ImportAction action : actions)
-                {
-                    try
-                    {
-                        ImportAction.Status actionStatus = entry.getItem().apply(action, this);
-                        entry.addStatus(actionStatus);
-                    }
-                    catch (Exception e)
-                    {
-                        // if any of the import action fails to due unexpected
-                        // error, we must not abort but mark the item as not
-                        // importable and continue
-
-                        entry.addStatus(new ImportAction.Status(ImportAction.Status.Code.ERROR, e.getMessage()));
-                        allErrors.add(e);
-
-                        // write to application log as this is most likely than
-                        // not a programming error
-                        PortfolioPlugin.log(e);
-                    }
-                }
-
-                entry.getStatus().filter(s -> s.getCode() == ImportAction.Status.Code.ERROR)
-                                .forEach(status -> allErrors
-                                                .add(new IOException(MessageFormat.format(Messages.LabelColonSeparated,
-                                                                status.getMessage(), entry.getItem().toString()))));
+                    apply(entry, action, allErrors);
             }
         }
 
+        checkDuplicates(entries, allErrors);
+
+        for (ExtractedEntry entry : entries)
+        {
+            if (entry.getItem().isFailure() || entry.getItem().isSkipped())
+                continue;
+
+            entry.getStatus().filter(s -> s.getCode() == ImportAction.Status.Code.ERROR)
+                            .forEach(status -> allErrors
+                                            .add(new IOException(MessageFormat.format(Messages.LabelColonSeparated,
+                                                            status.getMessage(), entry.getItem().toString()))));
+        }
+
         errorTableViewer.setInput(allErrors);
+    }
+
+    /**
+     * Applies the import action to the entry and adds the resulting status.
+     */
+    private void apply(ExtractedEntry entry, ImportAction action, List<Exception> allErrors)
+    {
+        try
+        {
+            ImportAction.Status actionStatus = entry.getItem().apply(action, this);
+            entry.addStatus(actionStatus);
+        }
+        catch (Exception e)
+        {
+            // if any of the import action fails to due unexpected
+            // error, we must not abort but mark the item as not
+            // importable and continue
+
+            entry.addStatus(new ImportAction.Status(ImportAction.Status.Code.ERROR, e.getMessage()));
+            allErrors.add(e);
+
+            // write to application log as this is most likely than
+            // not a programming error
+            PortfolioPlugin.log(e);
+        }
+    }
+
+    /**
+     * Checks for duplicates after the other import actions, because copies
+     * with import errors must neither be kept rather than a usable copy nor
+     * use up an existing transaction:
+     * <ul>
+     * <li>Duplicates between the files of the import (if enabled). The item
+     * shows which file contains the kept copy.</li>
+     * <li>Duplicates of existing transactions: an existing transaction marks
+     * at most one imported item. Items with errors and duplicates within the
+     * import do not take part in this assignment.</li>
+     * </ul>
+     */
+    private void checkDuplicates(List<ExtractedEntry> entries, List<Exception> allErrors)
+    {
+        Set<Extractor.Item> itemsWithErrors = Collections.newSetFromMap(new IdentityHashMap<>());
+        entries.stream() //
+                        .filter(entry -> entry.getStatus().anyMatch(s -> s.getCode() == Code.ERROR)) //
+                        .forEach(entry -> itemsWithErrors.add(entry.getItem()));
+
+        var importedItems = importedItems(entries);
+
+        var duplicatesWithinImport = detectDuplicatesWithinImport
+                        ? DuplicatesWithinImport.of(importedItems, itemsWithErrors::contains)
+                        : DuplicatesWithinImport.none();
+
+        var detectDuplicates = new DetectDuplicatesAction(client, importedItems, this,
+                        item -> itemsWithErrors.contains(item) || duplicatesWithinImport.isDuplicate(item));
+
+        for (ExtractedEntry entry : entries)
+        {
+            if (entry.getItem().isFailure() || entry.getItem().isSkipped())
+                continue;
+
+            apply(entry, detectDuplicates, allErrors);
+
+            duplicatesWithinImport.keptCopyOf(entry.getItem())
+                            .ifPresent(kept -> entry.addStatus(new ImportAction.Status(Code.WARNING,
+                                            MessageFormat.format(Messages.LabelAlsoContainedInFile,
+                                                            kept.getSource()))));
+        }
     }
 
 }
