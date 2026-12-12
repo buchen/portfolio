@@ -107,4 +107,106 @@ public class MeDirectBankPlcPDFExtractorTest
                         hasAmount("EUR", 684.46), hasGrossValue("EUR", 687.17), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 2.71))));
     }
+
+    @Test
+    public void testBuy_fr01()
+    {
+        var extractor = new MeDirectBankPlcPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Buy_fr01.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(1L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("IE0003XJA0J9"), hasWkn(null), hasTicker(null), //
+                        hasName("AMUNDI PRIME ALL COUNTRY"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-05-21T09:31:58"), hasShares(2.00), //
+                        hasSource("Buy_fr01.txt"), //
+                        hasNote("Ref.-Nr.: ORD000969114"), //
+                        hasAmount("EUR", 24.70), hasGrossValue("EUR", 24.67), //
+                        hasTaxes("EUR", 0.03), hasFees("EUR", 0.00 + 0.00))));
+    }
+
+    @Test
+    public void testBuy_fr02()
+    {
+        var extractor = new MeDirectBankPlcPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Buy_fr02.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(1L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("IE0003XJA0J9"), hasWkn(null), hasTicker(null), //
+                        hasName("AMUNDI PRIME ALL COUNTRY"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-05-07T09:05:11"), hasShares(57.00), //
+                        hasSource("Buy_fr02.txt"), //
+                        hasNote("Ref.-Nr.: ORD000945578"), //
+                        hasAmount("EUR", 698.74), hasGrossValue("EUR", 697.90), //
+                        hasTaxes("EUR", 0.84), hasFees("EUR", 0.00 + 0.00))));
+    }
+
+    @Test
+    public void testBuy_fr03()
+    {
+        var extractor = new MeDirectBankPlcPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Buy_fr03.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(1L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security
+        assertThat(results, hasItem(security( //
+                        hasIsin("IE0003XJA0J9"), hasWkn(null), hasTicker(null), //
+                        hasName("AMUNDI PRIME ALL COUNTRY"), //
+                        hasCurrencyCode("EUR"))));
+
+        // check buy sell transaction
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-09-17T09:05:11"), hasShares(103.00), //
+                        hasSource("Buy_fr03.txt"), //
+                        hasNote("Ref.-Nr.: ORD001169125"), //
+                        hasAmount("EUR", 1328.64), hasGrossValue("EUR", 1327.05), //
+                        hasTaxes("EUR", 1.59), hasFees("EUR", 0.00 + 0.00))));
+    }
 }
