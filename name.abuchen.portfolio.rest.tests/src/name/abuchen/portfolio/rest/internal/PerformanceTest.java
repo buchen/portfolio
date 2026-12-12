@@ -1,6 +1,7 @@
 package name.abuchen.portfolio.rest.internal;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.anyOf;
 import static org.hamcrest.Matchers.closeTo;
 import static org.hamcrest.Matchers.is;
 
@@ -9,6 +10,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import org.junit.Assert;
+import org.junit.Assume;
 import org.junit.Test;
 
 import com.google.gson.JsonObject;
@@ -32,6 +34,36 @@ public class PerformanceTest
     {
         return PerformanceHandler.list(client, new ExchangeRateProviderFactory(client), from, to, currency, costMethod)
                         .getAsJsonObject();
+    }
+
+    /**
+     * A performance report is computed in one reporting currency, and a currency
+     * the file holds without rates is converted at 1:1 - so the report carries
+     * `fxWarnings`, always present and empty when every pair has rates. ARS is
+     * the example because no shipped provider has a series for it.
+     */
+    @Test
+    public void testFxWarningsNameCurrencyWithoutRates()
+    {
+        var client = new Client();
+        new AccountBuilder("EUR").deposit_("2024-01-01", Values.Amount.factorize(1000)).addTo(client);
+        new AccountBuilder("ARS").deposit_("2024-01-01", Values.Amount.factorize(500)).addTo(client);
+
+        var result = perf(client, "2024-01-01", "2024-12-31", null, null);
+
+        var warnings = result.get("fxWarnings").getAsJsonArray();
+        assertThat(warnings.size(), is(1));
+        assertThat(warnings.get(0).getAsJsonObject().get("currency").getAsString(), is("ARS"));
+        assertThat(warnings.get(0).getAsJsonObject().get("reason").getAsString(), is("no-series"));
+    }
+
+    @Test
+    public void testFxWarningsEmptyWhenTheFileIsSingleCurrency()
+    {
+        var client = heldPosition();
+
+        var result = perf(client, "2024-01-01", "2024-12-31", null, null);
+        assertThat(result.get("fxWarnings").getAsJsonArray().size(), is(0));
     }
 
     /**
@@ -188,6 +220,108 @@ public class PerformanceTest
     {
         var result = perf(heldPosition(), "2024-01-01", null, null, null);
         assertThat(result.get("closingDate").getAsString(), is(LocalDate.now().toString()));
+    }
+
+    /**
+     * A closing date in the future stays allowed, but every figure stops at
+     * today, as in the application since #463: a transaction dated after today
+     * is not counted, the report equals the one closing today, and
+     * `timeWeightedUntil` says where the figures stopped.
+     */
+    @Test
+    public void testAFutureClosingDateStopsEveryFigureAtToday()
+    {
+        var today = LocalDate.now();
+        var future = today.plusDays(30);
+        var client = heldPosition(account -> account.deposit_(today.plusDays(10).toString(),
+                        Values.Amount.factorize(500)));
+
+        var result = perf(client, "2024-01-01", future.toString(), null, null);
+
+        assertThat(result.get("closingDate").getAsString(), is(future.toString()));
+        // the handler reads today itself; across midnight it may answer the next day
+        assertThat(result.get("timeWeightedUntil").getAsString(),
+                        anyOf(is(today.toString()), is(LocalDate.now().toString())));
+
+        // the planned deposit is not in the money figures, and they still reconcile
+        var breakdown = result.get("breakdown").getAsJsonObject();
+        assertThat(value(breakdown, "netDeposits"), is(0.0));
+        assertReconciles(breakdown);
+
+        // ... and every figure is the one up to today
+        var untilToday = perf(client, "2024-01-01", today.toString(), null, null);
+        assertThat(result.get("ttwror").getAsDouble(), closeTo(untilToday.get("ttwror").getAsDouble(), 1e-12));
+        assertThat(result.get("irr"), is(untilToday.get("irr")));
+        assertThat(result.get("breakdown"), is(untilToday.get("breakdown")));
+    }
+
+    /**
+     * A period that opens today or later has no price movement in it. The
+     * engines would report 0 - a measured flat return - so both returns are
+     * null, and as every figure stops at today, a planned transaction in the
+     * period is not counted either.
+     */
+    @Test
+    public void testAPeriodEntirelyAfterTodayHasNoReturns()
+    {
+        var today = LocalDate.now();
+        var client = heldPosition(account -> account.deposit_(today.plusDays(40).toString(),
+                        Values.Amount.factorize(500)));
+
+        for (var opening : List.of(today, today.plusDays(30)))
+        {
+            var result = perf(client, opening.toString(), today.plusDays(90).toString(), null, null);
+
+            // past midnight a period opening on the day the test started has a past
+            Assume.assumeTrue("the date changed during the test", LocalDate.now().equals(today));
+            assertThat(result.get("timeWeightedUntil").getAsString(), is(today.toString()));
+            assertThat(result.get("ttwror").isJsonNull(), is(true));
+            assertThat(result.get("irr").isJsonNull(), is(true));
+
+            var breakdown = result.get("breakdown").getAsJsonObject();
+            assertThat(value(breakdown, "netDeposits"), is(0.0));
+            assertReconciles(breakdown);
+        }
+
+        // a period that opened yesterday has a past, and its returns are measured
+        var yesterday = perf(client, today.minusDays(1).toString(), today.plusDays(90).toString(), null, null);
+        assertThat(yesterday.get("ttwror").isJsonNull(), is(false));
+    }
+
+    /**
+     * Before the file's first transaction there is no capital to measure a
+     * return on. The engines answer 0 there, which would read as a measured
+     * flat result - the returns are null instead, and the breakdown is all 0.
+     */
+    @Test
+    public void testAPeriodBeforeAnyHoldingHasNoReturns()
+    {
+        var result = perf(heldPosition(), "2020-01-01", "2021-01-01", null, null);
+
+        assertThat(result.get("ttwror").isJsonNull(), is(true));
+        assertThat(result.get("irr").isJsonNull(), is(true));
+        var breakdown = result.get("breakdown").getAsJsonObject();
+        assertThat(value(breakdown, "closingValue"), is(0.0));
+        assertReconciles(breakdown);
+
+        // the same file over a period it held something in is measured
+        var held = perf(heldPosition(), "2024-01-01", "2024-12-31", null, null);
+        assertThat(held.get("ttwror").isJsonNull(), is(false));
+        assertThat(held.get("irr").isJsonNull(), is(false));
+    }
+
+    /** a closing date up to today is where the time-weighted figure stops, too */
+    @Test
+    public void testTimeWeightedUntilIsTheClosingDateWhenItIsNotInTheFuture()
+    {
+        var result = perf(heldPosition(), "2024-01-01", "2024-12-31", null, null);
+        assertThat(result.get("timeWeightedUntil").getAsString(), is("2024-12-31"));
+
+        // the handler reads today itself; across midnight it may answer either day
+        var before = LocalDate.now();
+        var today = perf(heldPosition(), "2024-01-01", null, null, null);
+        assertThat(today.get("timeWeightedUntil").getAsString(),
+                        anyOf(is(before.toString()), is(LocalDate.now().toString())));
     }
 
     /**
