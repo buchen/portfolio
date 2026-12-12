@@ -71,7 +71,8 @@ public class MeDirectBankPlcPDFExtractor extends AbstractPDFExtractor
                                         // Montant 24, 67 €
                                         // @formatter:on
                                         section -> section //
-                                                        .attributes("name", "isin", "currency", "name1", "name2", "name3") //
+                                                        .attributes("name", "isin", "currency", //
+                                                                        "name1", "name2", "name3") //
                                                         .match("^Acheter .* (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9]) (?<name>.*) [\\.,\\d]+ [\\.\\d]+, [\\d]{2} [\\.\\d\\s]+,[\\s]?[\\d]{2} (?<currency>\\p{Sc})$") //
                                                         .match("^(?!Montant )(?<name1>.*)$") //
                                                         .match("^(?!Montant )(?<name2>.*)$") //
