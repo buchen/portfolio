@@ -220,6 +220,18 @@ public class ClientFactoryTest
     }
 
     @Test
+    public void testUpgradesVersion70ToCurrentVersion()
+    {
+        var client = new Client();
+        client.setVersion(70);
+
+        ClientFactory.upgradeModel(client);
+
+        assertEquals(70, client.getFileVersionAfterRead());
+        assertEquals(Client.CURRENT_VERSION, client.getVersion());
+    }
+
+    @Test
     public void testSaveBinaryWithoutUpdatedAt() throws IOException
     {
         var client = new Client();

@@ -8,6 +8,7 @@ import name.abuchen.portfolio.model.AccountTransaction;
 import name.abuchen.portfolio.model.AccountTransferEntry;
 import name.abuchen.portfolio.model.BuySellEntry;
 import name.abuchen.portfolio.model.Client;
+import name.abuchen.portfolio.model.FundTransferEntry;
 import name.abuchen.portfolio.model.Portfolio;
 import name.abuchen.portfolio.model.PortfolioTransaction;
 import name.abuchen.portfolio.model.PortfolioTransferEntry;
@@ -71,6 +72,34 @@ public class WithoutTaxesFilter implements ClientFilter
                                     portfolio2pseudo.get(t.getCrossEntry().getCrossOwner(t)), pseudoPortfolio);
                     break;
                 case TRANSFER_OUT:
+                    break;
+                case FUND_TRANSFER_IN:
+                    FundTransferEntry inboundFundTransfer = (FundTransferEntry) t.getCrossEntry();
+                    ReadOnlyPortfolio pseudoSource = portfolio2pseudo.get(inboundFundTransfer.getSourcePortfolio());
+                    if (ClientFilterHelper.hasSourceLeg(inboundFundTransfer, pseudoSource))
+                    {
+                        // Fund transfers have no tax units, but they still need
+                        // a copied cross entry so carried lots keep the
+                        // filtered read-only portfolios as their transaction
+                        // owners.
+                        ClientFilterHelper.recreateFundTransfer(inboundFundTransfer, pseudoSource, pseudoPortfolio);
+                    }
+                    else
+                    {
+                        FundTransferEntry copy = ClientFilterHelper.copyFundTransfer(inboundFundTransfer,
+                                        inboundFundTransfer.getSourcePortfolio(), pseudoPortfolio);
+                        pseudoPortfolio.internalAddTransaction(copy.getTargetTransaction());
+                    }
+                    break;
+                case FUND_TRANSFER_OUT:
+                    FundTransferEntry outboundFundTransfer = (FundTransferEntry) t.getCrossEntry();
+                    ReadOnlyPortfolio pseudoTarget = portfolio2pseudo.get(outboundFundTransfer.getTargetPortfolio());
+                    if (!ClientFilterHelper.hasTargetLeg(outboundFundTransfer, pseudoTarget))
+                    {
+                        FundTransferEntry copy = ClientFilterHelper.copyFundTransfer(outboundFundTransfer,
+                                        pseudoPortfolio, outboundFundTransfer.getTargetPortfolio());
+                        pseudoPortfolio.internalAddTransaction(copy.getSourceTransaction());
+                    }
                     break;
                 default:
                     throw new UnsupportedOperationException();

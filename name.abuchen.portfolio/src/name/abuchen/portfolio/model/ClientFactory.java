@@ -36,6 +36,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -148,6 +149,15 @@ public class ClientFactory
                                     client.getVersion()));
 
                 upgradeModel(client);
+
+                try
+                {
+                    validateFundTransfers(client);
+                }
+                catch (IllegalArgumentException e)
+                {
+                    throw new IOException(MessageFormat.format(Messages.MsgXMLFormatInvalid, e.getMessage()), e);
+                }
 
                 return client;
             }
@@ -779,6 +789,28 @@ public class ClientFactory
             return body;
     }
 
+    /* package */ static void validateFundTransfers(Client client)
+    {
+        Set<FundTransferEntry> validated = Collections.newSetFromMap(new IdentityHashMap<>());
+
+        for (Portfolio portfolio : client.getPortfolios())
+        {
+            for (PortfolioTransaction t : portfolio.getTransactions())
+            {
+                if (t.getType() != PortfolioTransaction.Type.FUND_TRANSFER_OUT
+                                && t.getType() != PortfolioTransaction.Type.FUND_TRANSFER_IN)
+                    continue;
+
+                if (!(t.getCrossEntry() instanceof FundTransferEntry entry))
+                    throw new IllegalArgumentException(
+                                    "fund transfer transaction is missing its fund transfer entry"); //$NON-NLS-1$
+
+                if (validated.add(entry))
+                    entry.validateCarriedLots();
+            }
+        }
+    }
+
     /* package */ static void upgradeModel(Client client)
     {
         client.doPostLoadInitialization();
@@ -963,6 +995,8 @@ public class ClientFactory
                 // added exDate date field
             case 69: // NOSONAR
                 // add (optional) weight to client filter
+            case 70: // NOSONAR
+                // added fund transfers
 
                 client.setVersion(Client.CURRENT_VERSION);
                 break;
@@ -1934,6 +1968,8 @@ public class ClientFactory
         xstream.alias("buysell", BuySellEntry.class);
         xstream.alias("account-transfer", AccountTransferEntry.class);
         xstream.alias("portfolio-transfer", PortfolioTransferEntry.class);
+        xstream.alias("fund-transfer", FundTransferEntry.class);
+        xstream.alias("carried-lot", FundTransferEntry.CarriedLot.class);
 
         xstream.alias("taxonomy", Taxonomy.class);
         xstream.alias("classification", Classification.class);

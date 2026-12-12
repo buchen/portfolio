@@ -18,8 +18,10 @@ import name.abuchen.portfolio.model.AccountTransaction;
 import name.abuchen.portfolio.model.Adaptable;
 import name.abuchen.portfolio.model.Adaptor;
 import name.abuchen.portfolio.model.Client;
+import name.abuchen.portfolio.model.FundTransferEntry;
 import name.abuchen.portfolio.model.Portfolio;
 import name.abuchen.portfolio.model.PortfolioTransaction;
+import name.abuchen.portfolio.model.PortfolioTransferEntry;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.model.Transaction;
 import name.abuchen.portfolio.model.Transaction.Unit;
@@ -371,8 +373,7 @@ public class ClientPerformanceSnapshot
      */
     private void addCapitalGainsFifo()
     {
-        LazySecurityPerformanceSnapshot securityPerformance = LazySecurityPerformanceSnapshot.create(client, converter,
-                        period, snapshotStart, snapshotEnd);
+        LazySecurityPerformanceSnapshot securityPerformance = createSecurityPerformanceSnapshot();
 
         Category realizedCapitalGains = categories.get(CategoryType.REALIZED_CAPITAL_GAINS);
         addCapitalGains(realizedCapitalGains, securityPerformance,
@@ -392,8 +393,7 @@ public class ClientPerformanceSnapshot
      */
     private void addCapitalGainsMovingAverage()
     {
-        LazySecurityPerformanceSnapshot securityPerformance = LazySecurityPerformanceSnapshot.create(client, converter,
-                        period, snapshotStart, snapshotEnd);
+        LazySecurityPerformanceSnapshot securityPerformance = createSecurityPerformanceSnapshot();
 
         Category realizedCapitalGains = categories.get(CategoryType.REALIZED_CAPITAL_GAINS);
         addCapitalGains(realizedCapitalGains, securityPerformance,
@@ -404,6 +404,160 @@ public class ClientPerformanceSnapshot
         Category capitalGains = categories.get(CategoryType.CAPITAL_GAINS);
         addCapitalGains(capitalGains, securityPerformance,
                         record -> record.getUnrealizedCapitalGains(CostMethod.MOVING_AVERAGE));
+    }
+
+    /**
+     * Builds the security performance snapshot used for the period performance
+     * breakdown. When a filtered client contains one-sided (external) fund
+     * transfers during the period, those legs are booked as market-value
+     * deposits/removals in {@link CategoryType#TRANSFERS}; measuring their
+     * period capital gains against that same market value keeps the breakdown
+     * reconciled to {@link CategoryType#FINAL_VALUE} while leaving tax-basis
+     * calculations on the client untouched.
+     */
+    private LazySecurityPerformanceSnapshot createSecurityPerformanceSnapshot()
+    {
+        if (!hasExternalFundTransferInPeriod())
+            return LazySecurityPerformanceSnapshot.create(client, converter, period, snapshotStart, snapshotEnd);
+
+        return LazySecurityPerformanceSnapshot.create(createPerformanceCapitalGainsClient(), converter, period);
+    }
+
+    private boolean hasExternalFundTransferInPeriod()
+    {
+        for (Portfolio portfolio : client.getPortfolios())
+        {
+            for (PortfolioTransaction t : portfolio.getTransactions())
+            {
+                if (!period.contains(t.getDateTime()))
+                    continue;
+
+                if ((t.getType() == PortfolioTransaction.Type.FUND_TRANSFER_IN
+                                || t.getType() == PortfolioTransaction.Type.FUND_TRANSFER_OUT)
+                                && t.getCrossEntry() instanceof FundTransferEntry entry && !entry.isInternalTo(client))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    private Client createPerformanceCapitalGainsClient()
+    {
+        Client perfClient = new Client();
+        for (Security security : client.getSecurities())
+            perfClient.addSecurity(security);
+
+        Map<Portfolio, Portfolio> portfolioMap = new HashMap<>();
+        for (Portfolio portfolio : client.getPortfolios())
+        {
+            Portfolio copy = new Portfolio(portfolio.getName());
+            perfClient.addPortfolio(copy);
+            portfolioMap.put(portfolio, copy);
+        }
+
+        for (Portfolio portfolio : client.getPortfolios())
+        {
+            Portfolio copy = portfolioMap.get(portfolio);
+            for (PortfolioTransaction t : portfolio.getTransactions())
+            {
+                switch (t.getType())
+                {
+                    case FUND_TRANSFER_IN:
+                        FundTransferEntry inbound = (FundTransferEntry) t.getCrossEntry();
+                        if (inbound.isInternalTo(client))
+                        {
+                            recreateInternalFundTransfer(inbound, portfolioMap.get(inbound.getSourcePortfolio()), copy);
+                        }
+                        else
+                        {
+                            copy.addTransaction(copyAsDelivery(t, PortfolioTransaction.Type.DELIVERY_INBOUND));
+                        }
+                        break;
+                    case FUND_TRANSFER_OUT:
+                        FundTransferEntry outbound = (FundTransferEntry) t.getCrossEntry();
+                        if (!outbound.isInternalTo(client))
+                            copy.addTransaction(copyAsDelivery(t, PortfolioTransaction.Type.DELIVERY_OUTBOUND));
+                        break;
+                    case TRANSFER_IN:
+                        PortfolioTransferEntry transferIn = (PortfolioTransferEntry) t.getCrossEntry();
+                        Portfolio sourceCopy = portfolioMap.get(transferIn.getSourcePortfolio());
+                        if (sourceCopy != null)
+                        {
+                            recreateInternalTransfer(transferIn, sourceCopy, copy);
+                        }
+                        else
+                        {
+                            copy.addTransaction(copyAsDelivery(t, PortfolioTransaction.Type.DELIVERY_INBOUND));
+                        }
+                        break;
+                    case TRANSFER_OUT:
+                        PortfolioTransferEntry transferOut = (PortfolioTransferEntry) t.getCrossEntry();
+                        if (!portfolioMap.containsKey(transferOut.getTargetPortfolio()))
+                            copy.addTransaction(copyAsDelivery(t, PortfolioTransaction.Type.DELIVERY_OUTBOUND));
+                        break;
+                    default:
+                        copy.addTransaction(t);
+                        break;
+                }
+            }
+        }
+
+        return perfClient;
+    }
+
+    private static PortfolioTransaction copyAsDelivery(PortfolioTransaction t, PortfolioTransaction.Type targetType)
+    {
+        PortfolioTransaction delivery = new PortfolioTransaction();
+        delivery.setType(targetType);
+        delivery.setDateTime(t.getDateTime());
+        delivery.setSecurity(t.getSecurity());
+        delivery.setCurrencyCode(t.getCurrencyCode());
+        delivery.setAmount(t.getAmount());
+        delivery.setShares(t.getShares());
+        delivery.setNote(t.getNote());
+        delivery.setSource(t.getSource());
+        t.getUnits().forEach(delivery::addUnit);
+        return delivery;
+    }
+
+    private static void recreateInternalTransfer(PortfolioTransferEntry entry, Portfolio sourcePortfolio,
+                    Portfolio targetPortfolio)
+    {
+        PortfolioTransaction sourceTx = entry.getSourceTransaction();
+        PortfolioTransferEntry copy = new PortfolioTransferEntry(sourcePortfolio, targetPortfolio);
+        copy.setDate(sourceTx.getDateTime());
+        copy.setCurrencyCode(sourceTx.getCurrencyCode());
+        copy.setSecurity(sourceTx.getSecurity());
+        copy.setNote(sourceTx.getNote());
+        copy.setSource(sourceTx.getSource());
+        copy.setShares(sourceTx.getShares());
+        copy.setAmount(sourceTx.getAmount());
+        sourceTx.getUnits().forEach(copy.getSourceTransaction()::addUnit);
+        entry.getTargetTransaction().getUnits().forEach(copy.getTargetTransaction()::addUnit);
+        copy.insert();
+    }
+
+    private static void recreateInternalFundTransfer(FundTransferEntry entry, Portfolio sourcePortfolio,
+                    Portfolio targetPortfolio)
+    {
+        PortfolioTransaction sourceTx = entry.getSourceTransaction();
+        PortfolioTransaction targetTx = entry.getTargetTransaction();
+
+        FundTransferEntry copy = new FundTransferEntry(sourcePortfolio, targetPortfolio);
+        copy.setDate(sourceTx.getDateTime());
+        copy.setSourceSecurity(sourceTx.getSecurity());
+        copy.setTargetSecurity(targetTx.getSecurity());
+        copy.setSourceShares(sourceTx.getShares());
+        copy.setTargetShares(targetTx.getShares());
+        copy.setSourceMonetaryAmount(sourceTx.getMonetaryAmount());
+        copy.setTargetMonetaryAmount(targetTx.getMonetaryAmount());
+        copy.setNote(sourceTx.getNote());
+        copy.setSource(sourceTx.getSource());
+        sourceTx.getUnits().forEach(copy.getSourceTransaction()::addUnit);
+        targetTx.getUnits().forEach(copy.getTargetTransaction()::addUnit);
+        for (FundTransferEntry.CarriedLot lot : entry.getCarriedLots())
+            copy.addCarriedLot(lot.copy());
+        copy.insert();
     }
 
     private void addCapitalGains(Category category, LazySecurityPerformanceSnapshot securityPerformance,
@@ -533,6 +687,14 @@ public class ClientPerformanceSnapshot
                     case SELL:
                     case TRANSFER_IN:
                     case TRANSFER_OUT:
+                        break;
+                    case FUND_TRANSFER_IN:
+                        if (!((FundTransferEntry) t.getCrossEntry()).isInternalTo(client))
+                            mDeposits.add(t.getMonetaryAmount().with(converter.at(t.getDateTime())));
+                        break;
+                    case FUND_TRANSFER_OUT:
+                        if (!((FundTransferEntry) t.getCrossEntry()).isInternalTo(client))
+                            mRemovals.add(t.getMonetaryAmount().with(converter.at(t.getDateTime())));
                         break;
                     default:
                         throw new UnsupportedOperationException();

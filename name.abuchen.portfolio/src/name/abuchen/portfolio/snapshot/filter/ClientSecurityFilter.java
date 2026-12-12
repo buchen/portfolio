@@ -9,6 +9,7 @@ import java.util.function.Function;
 import name.abuchen.portfolio.model.Account;
 import name.abuchen.portfolio.model.AccountTransaction;
 import name.abuchen.portfolio.model.Client;
+import name.abuchen.portfolio.model.FundTransferEntry;
 import name.abuchen.portfolio.model.Portfolio;
 import name.abuchen.portfolio.model.PortfolioTransaction;
 import name.abuchen.portfolio.model.PortfolioTransaction.Type;
@@ -69,14 +70,14 @@ public class ClientSecurityFilter implements ClientFilter
         for (TransactionPair<?> pair : transactions)
         {
             if (pair.getTransaction() instanceof PortfolioTransaction)
-                addPortfolioTransaction(getPortfolio, (TransactionPair<PortfolioTransaction>) pair);
+                addPortfolioTransaction(client, getPortfolio, (TransactionPair<PortfolioTransaction>) pair);
             else if (pair.getTransaction() instanceof AccountTransaction)
                 addAccountTransaction(getAccount, (TransactionPair<AccountTransaction>) pair);
         }
 
     }
 
-    private void addPortfolioTransaction(Function<Portfolio, ReadOnlyPortfolio> getPortfolio,
+    private void addPortfolioTransaction(Client client, Function<Portfolio, ReadOnlyPortfolio> getPortfolio,
                     TransactionPair<PortfolioTransaction> pair)
     {
         Type type = pair.getTransaction().getType();
@@ -96,6 +97,12 @@ public class ClientSecurityFilter implements ClientFilter
                 convertTransfer(getPortfolio, pair);
             case TRANSFER_OUT:
                 // handled via TRANSFER_IN
+                break;
+            case FUND_TRANSFER_IN:
+                convertFundTransferIn(client, getPortfolio, pair);
+                break;
+            case FUND_TRANSFER_OUT:
+                convertFundTransferOut(client, getPortfolio, pair);
                 break;
             default:
                 throw new IllegalArgumentException("unsupported type " + type); //$NON-NLS-1$
@@ -189,5 +196,44 @@ public class ClientSecurityFilter implements ClientFilter
         ReadOnlyPortfolio target = getPortfolio.apply(entry.getTargetPortfolio());
 
         ClientFilterHelper.recreateTransfer(entry, source, target);
+    }
+
+    private void convertFundTransferIn(Client client, Function<Portfolio, ReadOnlyPortfolio> getPortfolio,
+                    TransactionPair<PortfolioTransaction> pair)
+    {
+        FundTransferEntry entry = (FundTransferEntry) pair.getTransaction().getCrossEntry();
+
+        ReadOnlyPortfolio target = getPortfolio.apply(entry.getTargetPortfolio());
+
+        if (ClientFilterHelper.hasSourceLeg(client, entry)
+                        && securities.contains(entry.getSourceTransaction().getSecurity()))
+        {
+            ClientFilterHelper.recreateFundTransfer(entry, getPortfolio.apply(entry.getSourcePortfolio()), target);
+        }
+        else
+        {
+            // A target-only security filter or an already filtered client still
+            // needs the carried acquisition lots; a plain inbound delivery
+            // would incorrectly reset cost basis.
+            target.internalAddTransaction(ClientFilterHelper
+                            .copyFundTransfer(entry, entry.getSourcePortfolio(), target).getTargetTransaction());
+        }
+    }
+
+    private void convertFundTransferOut(Client client, Function<Portfolio, ReadOnlyPortfolio> getPortfolio,
+                    TransactionPair<PortfolioTransaction> pair)
+    {
+        FundTransferEntry entry = (FundTransferEntry) pair.getTransaction().getCrossEntry();
+
+        // If the target leg exists in the input client and the target security
+        // is selected too, the inbound side recreates both transactions so the
+        // cross entry is only copied once.
+        if (!ClientFilterHelper.hasTargetLeg(client, entry)
+                        || !securities.contains(entry.getTargetTransaction().getSecurity()))
+        {
+            ReadOnlyPortfolio source = getPortfolio.apply(entry.getSourcePortfolio());
+            source.internalAddTransaction(ClientFilterHelper
+                            .copyFundTransfer(entry, source, entry.getTargetPortfolio()).getSourceTransaction());
+        }
     }
 }
