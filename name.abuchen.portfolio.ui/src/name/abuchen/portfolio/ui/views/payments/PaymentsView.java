@@ -57,10 +57,6 @@ public class PaymentsView extends AbstractFinanceView
     private ClientFilterMenu clientFilterMenu;
     private PaymentsViewModel model;
 
-    // true while the menu selection only mirrors the dashboard filter because
-    // the widget did not select a filter of its own
-    private boolean usesDashboardFilterFallback;
-
     private CTabFolder folder;
 
     @Inject
@@ -83,7 +79,6 @@ public class PaymentsView extends AbstractFinanceView
         // setup filter
         clientFilterMenu = new ClientFilterMenu(client, preferences, filter -> {
             viewInput.setClientFilterId(clientFilterMenu.getSelectedItem().getId());
-            usesDashboardFilterFallback = false;
             updateFilteredClient();
             model.recalculate();
         });
@@ -119,15 +114,10 @@ public class PaymentsView extends AbstractFinanceView
 
     private void loadSavedFilterIdAndSetFilteredClientToModel()
     {
-        var selectedItem = viewInput.getClientFilterId().filter(id -> !id.isEmpty())
+        // only the widget's own selection belongs in the menu; the dashboard
+        // filter is applied separately and would otherwise show up as checked
+        viewInput.getClientFilterId().filter(id -> !id.isEmpty())
                         .flatMap(clientFilterMenu::selectItemFromClientFilterId);
-
-        usesDashboardFilterFallback = selectedItem.isEmpty();
-
-        // without a widget filter the dashboard filter determines the view
-        if (usesDashboardFilterFallback)
-            viewInput.getDashboardFilterId().filter(id -> !id.isEmpty())
-                            .flatMap(clientFilterMenu::selectItemFromClientFilterId);
 
         updateFilteredClient();
     }
@@ -135,10 +125,10 @@ public class PaymentsView extends AbstractFinanceView
     /**
      * Applies the widget filter on top of the dashboard filter, if both are
      * active. The dashboard filter remains the outer boundary, so the drill-down
-     * includes only accounts and portfolios selected in both places. The
-     * filters are composed even when they have the same ID, because two
-     * identical explicit selections narrow the result twice. Only the fallback
-     * selection, which merely mirrors the dashboard filter, is applied once.
+     * includes only accounts and portfolios selected in both places. An explicit
+     * widget filter narrows the result again even when it has the same ID as the
+     * dashboard filter. Without a widget filter only the dashboard filter
+     * applies.
      */
     private void updateFilteredClient()
     {
@@ -148,7 +138,7 @@ public class PaymentsView extends AbstractFinanceView
                         .flatMap(id -> clientFilterMenu.getAllItems().filter(item -> item.getId().equals(id)).findAny())
                         .orElse(null);
 
-        if (dashboardItem == null || usesDashboardFilterFallback)
+        if (dashboardItem == null)
         {
             setFilteredClientToModel(widgetItem.getFilter());
         }
